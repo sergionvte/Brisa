@@ -113,7 +113,10 @@ final class Monitor {
     }
 
     func sampleDisk() {
-        if let new = SystemStats.disk(), new.free.distance(to: disk.free).magnitude > 10_000_000 || new.total != disk.total { disk = new }
+        Task {
+            let new = await Task.detached(priority: .utility) { SystemStats.disk() }.value
+            if let new, new.free.distance(to: disk.free).magnitude > 10_000_000 || new.total != disk.total { disk = new }
+        }
     }
 
     private func append(_ value: Double, to history: ReferenceWritableKeyPath<Monitor, [Double]>) {

@@ -139,12 +139,18 @@ struct IconView: View {
     var size: CGFloat = 20
 
     var body: some View {
-        // Se dibuja una vez y se reutiliza: no depende de ningún dato en vivo.
-        Canvas { context, canvas in
-            context.scaleBy(x: canvas.width / 24, y: canvas.height / 24)
-            for layer in icon.layers {
-                let shading = GraphicsContext.Shading.style(.foreground.opacity(layer.isSecondary ? 0.45 : 1))
-                if let stroke = layer.stroke { context.stroke(layer.path, with: shading, style: stroke) } else { context.fill(layer.path, with: shading) }
+        // Formas y no `Canvas`: en el panel real de la barra, los iconos en `.primary` dibujados con `Canvas` desaparecían.
+        let layers = icon.layers, scale = CGAffineTransform(scaleX: size / 24, y: size / 24)
+        ZStack {
+            ForEach(layers.indices, id: \.self) { index in
+                let layer = layers[index], path = layer.path.applying(scale)
+                Group {
+                    if let stroke = layer.stroke {
+                        path.stroke(style: StrokeStyle(lineWidth: stroke.lineWidth * size / 24, lineCap: stroke.lineCap, lineJoin: stroke.lineJoin,
+                                                       dash: stroke.dash.map { $0 * size / 24 }))
+                    } else { path.fill() }
+                }
+                .opacity(layer.isSecondary ? 0.45 : 1)
             }
         }
         .frame(width: size, height: size)

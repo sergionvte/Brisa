@@ -127,18 +127,22 @@ struct QuickUtilities: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            tile(.coffee, "Despierto", utilities.isAwake, help: "Mantener despierto: \(utilities.awakeStatus.lowercased())") { utilities.toggleAwake() }
+            tile(.coffee, "Despierto", utilities.isAwake, status: utilities.awakeUntil.map { "Hasta \($0.formatted(date: .omitted, time: .shortened))" }, help: "Mantener despierto: \(utilities.awakeStatus.lowercased())") { utilities.toggleAwake() }
             tile(.scroll, "Invertir", utilities.reversesWheel, needsPermission: true, help: "Invertir el desplazamiento") { utilities.reversesWheel.toggle() }
             tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, help: "Clic central") { utilities.middleClick.toggle() }
         }
     }
 
-    private func tile(_ icon: BrisaIcon, _ title: String, _ isOn: Bool, needsPermission: Bool = false, help: String, action: @escaping () -> Void) -> some View {
+    private func tile(_ icon: BrisaIcon, _ title: String, _ isOn: Bool, status: String? = nil, needsPermission: Bool = false, help: String, action: @escaping () -> Void) -> some View {
         let isBlocked = isOn && needsPermission && (!utilities.isTrusted || utilities.hasFailed)
         return Button(action: action) {
             VStack(spacing: 5) {
                 IconView(icon: icon, size: 22)
-                Text(isBlocked ? "Falta permiso" : title).font(.caption.weight(.medium)).lineLimit(1)
+                VStack(spacing: 1) {
+                    Text(title).font(.caption.weight(.medium))
+                    Text(isBlocked ? "Falta permiso" : isOn ? status ?? "Encendido" : "Apagado").font(.caption2).opacity(0.75).monospacedDigit()
+                }
+                .lineLimit(1).minimumScaleFactor(0.8)
             }
             .foregroundStyle(isOn && !isBlocked ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
             .frame(maxWidth: .infinity).padding(.vertical, 9)

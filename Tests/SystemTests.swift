@@ -9,6 +9,9 @@ final class SystemTests: XCTestCase {
         let disk = try XCTUnwrap(SystemStats.disk())
         XCTAssertGreaterThan(disk.free, 0)
         XCTAssertLessThan(disk.free, disk.total)
+        // La misma cifra que Ajustes del Sistema, con margen por si algo escribe entre medias.
+        let shown = try XCTUnwrap(URL(filePath: "/").resourceValues(forKeys: [.volumeAvailableCapacityForImportantUsageKey]).volumeAvailableCapacityForImportantUsage)
+        XCTAssertEqual(Double(disk.free), Double(shown), accuracy: 500_000_000)
     }
 
     func testCPUUsageComesFromTheDifference() {

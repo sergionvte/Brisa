@@ -10,6 +10,9 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
   - **Invertir el desplazamiento** del ratón y del trackpad por separado.
   - **Clic central** con tres dedos en el trackpad o, como en Linux, con los botones izquierdo y derecho del ratón a la vez.
 
+### Cambiado
+- El espacio libre coincide con el de Ajustes del Sistema: cuenta también lo que macOS puede borrar solo cuando haga falta.
+
 ## [1.1.0]
 
 Rediseño completo, pensado también para quien abre Brisa por primera vez.

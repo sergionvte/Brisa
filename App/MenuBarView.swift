@@ -6,8 +6,14 @@ struct MenuBarIcon: View {
     @Environment(Utilities.self) private var utilities
     @Environment(\.openWindow) private var openWindow
 
+    /// Solo una memoria al límite tapa la taza: si no, parecería que ya no se mantiene despierto.
+    private var symbol: String {
+        if utilities.isAwake && monitor.pressure != .critical { return "cup.and.saucer.fill" }
+        return monitor.pressure == .normal ? "wind" : monitor.pressure.symbol
+    }
+
     var body: some View {
-        Image(systemName: monitor.pressure != .normal ? monitor.pressure.symbol : utilities.isAwake ? "cup.and.saucer.fill" : "wind")
+        Image(systemName: symbol)
             .accessibilityLabel("Brisa. Memoria: \(monitor.pressure.title.lowercased())\(utilities.isAwake ? ". Manteniendo el Mac despierto" : "")")
             .task {
                 AppDelegate.openMainWindow = {

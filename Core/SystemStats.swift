@@ -69,12 +69,14 @@ enum SystemStats {
         return CPUTicks(busy: UInt64(user) + UInt64(system) + UInt64(nice), idle: UInt64(idle))
     }
 
+    /// El espacio libre es el de Ajustes del Sistema: cuenta también lo que macOS puede borrar solo cuando haga falta.
+    /// Tarda unos milisegundos, así que mejor fuera del hilo principal.
     static func disk() -> DiskSnapshot? {
         // URL nueva cada vez: URL guarda en caché sus valores.
         let values = try? URL(filePath: "/System/Volumes/Data").resourceValues(
-            forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey])
+            forKeys: [.volumeTotalCapacityKey, .volumeAvailableCapacityKey, .volumeAvailableCapacityForImportantUsageKey])
         guard let total = values?.volumeTotalCapacity, let free = values?.volumeAvailableCapacity, total > 0 else { return nil }
-        return DiskSnapshot(total: Int64(total), free: Int64(free))
+        return DiskSnapshot(total: Int64(total), free: max(Int64(free), values?.volumeAvailableCapacityForImportantUsage ?? 0))
     }
 
     private static func sysctl<T: BitwiseCopyable>(_ name: String, _ initial: T) -> T? {
