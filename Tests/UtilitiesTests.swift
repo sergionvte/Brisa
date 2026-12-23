@@ -47,7 +47,7 @@ final class UtilitiesTests: XCTestCase {
     }
 
     func testPressingWithThreeFingersBecomesAMiddleClickUntilRelease() throws {
-        let input = InputTap(options: .init(middleClick: true)), now = ProcessInfo.processInfo.systemUptime
+        let input = InputTap(options: .init(threeFingers: true)), now = ProcessInfo.processInfo.systemUptime
         func send(_ type: CGEventType) throws -> CGEvent {
             let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: .left))
             input.handle(type, event)
@@ -63,6 +63,47 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(try send(.leftMouseDown).type, .leftMouseDown, "sin tres dedos, un clic normal")
         _ = input.touchesChanged(three, at: now - 5)
         XCTAssertEqual(try send(.leftMouseDown).type, .leftMouseDown, "un dato viejo del trackpad no afecta al ratón")
+    }
+
+    /// Envía los eventos como lo haría macOS y devuelve lo que vería la app.
+    private func delivered(_ types: [CGEventType], by input: InputTap = InputTap(options: .init(buttonChord: true))) throws -> [CGEventType] {
+        try types.flatMap { type in
+            let button: CGMouseButton = [.rightMouseDown, .rightMouseUp, .rightMouseDragged].contains(type) ? .right : .left
+            let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: button))
+            let result = input.handle(type, event)
+            return [result.first?.type, result.deliversCurrent ? event.type : nil].compactMap(\.self)
+        }
+    }
+
+    func testBothButtonsTogetherAreOneMiddleClick() throws {
+        let middle: [CGEventType] = [.otherMouseDown, .otherMouseUp]
+        XCTAssertEqual(try delivered([.leftMouseDown, .rightMouseDown, .leftMouseUp, .rightMouseUp]), middle)
+        XCTAssertEqual(try delivered([.rightMouseDown, .leftMouseDown, .leftMouseUp, .rightMouseUp]), middle)
+        XCTAssertEqual(try delivered([.leftMouseDown, .leftMouseDragged, .rightMouseDown, .rightMouseDragged, .rightMouseUp, .leftMouseDragged, .leftMouseUp]),
+                       [.mouseMoved, .otherMouseDown, .otherMouseDragged, .otherMouseUp, .mouseMoved], "un temblor no lo estropea ni arrastra nada")
+    }
+
+    func testNormalClicksArriveWholeAndInOrder() throws {
+        let left: [CGEventType] = [.leftMouseDown, .leftMouseUp], right: [CGEventType] = [.rightMouseDown, .rightMouseUp]
+        XCTAssertEqual(try delivered(left + left + right), left + left + right)
+        let input = InputTap(options: .init(buttonChord: true))
+        XCTAssertEqual(try delivered([.leftMouseDown, .rightMouseDown, .rightMouseUp, .leftMouseUp] + left, by: input), [.otherMouseDown, .otherMouseUp] + left,
+                       "tras un clic central todo vuelve a la normalidad")
+    }
+
+    func testHoldingAButtonIsReleasedWhenTheWaitEnds() {
+        var chord = ButtonChord()
+        guard case .hold = chord.handle(.down(.left)) else { return XCTFail("debe retenerse") }
+        XCTAssertTrue(chord.expire())
+        XCTAssertFalse(chord.expire(), "solo se entrega una vez")
+        guard case .pass = chord.handle(.dragged(.left)), case .pass = chord.handle(.up(.left)) else { return XCTFail("arrastrar debe funcionar") }
+    }
+
+    func testAReplayedClickIsNotHeldAgain() throws {
+        let input = InputTap(options: .init(buttonChord: true))
+        let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left))
+        event.setIntegerValueField(.eventSourceUserData, value: InputTap.replayed)
+        XCTAssertTrue(input.handle(.leftMouseDown, event).deliversCurrent)
     }
 
     // MARK: Despierto

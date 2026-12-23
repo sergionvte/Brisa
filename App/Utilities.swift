@@ -22,6 +22,8 @@ final class Utilities {
 
     var reversesWheel: Bool { didSet { save(reversesWheel, "reversesWheel") } }
     var middleClick: Bool { didSet { save(middleClick, "middleClick") } }
+    var middleWithFingers: Bool { didSet { save(middleWithFingers, "middleWithFingers") } }
+    var middleWithButtons: Bool { didSet { save(middleWithButtons, "middleWithButtons") } }
     var duration: Duration {
         didSet {
             defaults.set(duration.rawValue, forKey: "awakeDuration")
@@ -44,7 +46,7 @@ final class Utilities {
     private(set) var hasFailed = false
 
     var needsPermission: Bool { !options.isEmpty && !isTrusted }
-    private var options: InputTap.Options { .init(reversesWheel: reversesWheel, middleClick: middleClick) }
+    private var options: InputTap.Options { .init(reversesWheel: reversesWheel, threeFingers: middleClick && middleWithFingers, buttonChord: middleClick && middleWithButtons) }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var tap: InputTap?
@@ -55,6 +57,8 @@ final class Utilities {
     private init() {
         reversesWheel = defaults.bool(forKey: "reversesWheel")
         middleClick = defaults.bool(forKey: "middleClick")
+        middleWithFingers = defaults.object(forKey: "middleWithFingers") as? Bool ?? true
+        middleWithButtons = defaults.bool(forKey: "middleWithButtons")
         duration = Duration(rawValue: defaults.object(forKey: "awakeDuration") as? Int ?? Duration.hour.rawValue) ?? .hour
         allowsDisplaySleep = defaults.bool(forKey: "awakeAllowsDisplaySleep")
         // macOS avisa cuando cambia el permiso: no hace falta ir preguntando.
@@ -73,7 +77,7 @@ final class Utilities {
 
     private func save(_ isOn: Bool, _ key: String) {
         defaults.set(isOn, forKey: key)
-        if isOn && !AXIsProcessTrusted() { requestPermission() }
+        if isOn && !options.isEmpty && !AXIsProcessTrusted() { requestPermission() }
         refreshPermission()
     }
 

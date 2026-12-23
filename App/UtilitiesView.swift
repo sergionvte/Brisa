@@ -26,12 +26,18 @@ struct UtilitiesView: View {
                 card(.scroll, theme.rings[1], "Invertir la rueda del ratón",
                      "La rueda va al revés que el trackpad, como en Windows. El trackpad y el Magic Mouse siguen igual.",
                      isOn: $utilities.reversesWheel) { rivalNote(.wheel) }
-                card(.middleClick, theme.rings[2], "Clic central con tres dedos",
-                     "Toca o pulsa el trackpad con tres dedos para abrir enlaces en otra pestaña o cerrar pestañas.",
+                card(.middleClick, theme.rings[2], "Clic central",
+                     "Abre enlaces en otra pestaña o cierra pestañas sin tener botón central.",
                      isOn: $utilities.middleClick) {
-                    Text("Si usas «Consultar» o «Arrastrar con tres dedos» en los ajustes del trackpad, coincidirán con este gesto.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                    rivalNote(.middleClick)
+                    Toggle(isOn: $utilities.middleWithFingers) {
+                        Text("Con tres dedos en el trackpad")
+                        Text("Tocando o pulsando. Coincide con «Consultar» y «Arrastrar con tres dedos», si los usas.")
+                    }
+                    Toggle(isOn: $utilities.middleWithButtons) {
+                        Text("Con los botones izquierdo y derecho a la vez")
+                        Text("Como en Linux. Al mantener pulsado un botón, el clic tarda 0,05 segundos más en llegar.")
+                    }
+                    if utilities.middleWithFingers { rivalNote(.middleClick) }
                 }
             }
             .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)
@@ -101,7 +107,7 @@ struct QuickUtilities: View {
         HStack(spacing: 8) {
             tile(.coffee, "Despierto", utilities.isAwake, help: "Mantener despierto: \(utilities.awakeStatus.lowercased())") { utilities.toggleAwake() }
             tile(.scroll, "Rueda", utilities.reversesWheel, needsPermission: true, help: "Invertir la rueda del ratón") { utilities.reversesWheel.toggle() }
-            tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, help: "Clic central con tres dedos") { utilities.middleClick.toggle() }
+            tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, help: "Clic central") { utilities.middleClick.toggle() }
         }
     }
 
