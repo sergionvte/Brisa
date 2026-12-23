@@ -98,4 +98,21 @@ final class ScannerTests: XCTestCase {
         let noID = InstalledApp(name: "", bundleID: "", url: URL(filePath: "/Applications/X.app"))
         XCTAssertTrue(Uninstaller(home: home).leftovers(of: noID, installed: [noID]).isEmpty)
     }
+
+    func testSizeMatchesFileManagerAndIgnoresLinks() throws {
+        let manager = FileManager.default, base = manager.temporaryDirectory.appending(path: "brisa-\(UUID())")
+        defer { try? manager.removeItem(at: base) }
+        let folder = base.appending(path: "carpeta"), deep = folder.appending(path: "a/b c/ñ")
+        try manager.createDirectory(at: deep, withIntermediateDirectories: true)
+        try Data(count: 3_000_000).write(to: base.appending(path: "fuera"))
+        try Data(repeating: 7, count: 1_234_567).write(to: deep.appending(path: "grande"))
+        try Data(repeating: 7, count: 10).write(to: folder.appending(path: ".oculto"))
+        try manager.createSymbolicLink(at: folder.appending(path: "enlace"), withDestinationURL: base.appending(path: "fuera"))
+        let files = [deep.appending(path: "grande"), folder.appending(path: ".oculto")]
+        let expected = try files.reduce(Int64(0)) { $0 + Int64(try $1.resourceValues(forKeys: [.totalFileAllocatedSizeKey]).totalFileAllocatedSize ?? 0) }
+        XCTAssertGreaterThan(expected, 1_234_567)
+        XCTAssertEqual(CleanupScanner.size(of: folder), expected)
+        XCTAssertEqual(CleanupScanner.size(of: files[0]), expected - CleanupScanner.size(of: files[1]))
+        XCTAssertEqual(CleanupScanner.size(of: base.appending(path: "no existe")), 0)
+    }
 }

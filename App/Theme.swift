@@ -34,7 +34,7 @@ enum Theme: String, CaseIterable, Identifiable {
     }
 }
 
-/// Fondo de toda la ventana. Es una imagen fija: solo se recalcula al cambiar de tema, de aspecto o de sección.
+/// Fondo de toda la ventana: una imagen diminuta estirada. Un degradado en vivo reservaría memoria gráfica para toda la ventana.
 struct Backdrop: View {
     @Environment(\.colorScheme) private var scheme
     let theme: Theme
@@ -42,18 +42,40 @@ struct Backdrop: View {
     var turn = 0
 
     var body: some View {
-        let colors = theme.rings, isDark = scheme == .dark
+        Group { if let image = Mesh.image(theme: theme, turn: turn % 3, scheme: scheme) { Image(decorative: image, scale: 1).resizable().interpolation(.high) } }
+            .ignoresSafeArea().accessibilityHidden(true)
+    }
+}
+
+private struct Mesh: View {
+    let theme: Theme
+    let turn: Int
+    let isDark: Bool
+
+    private struct Key: Hashable { let theme: Theme, turn: Int, scheme: ColorScheme }
+    @MainActor private static var cache: [Key: CGImage] = [:]
+
+    @MainActor static func image(theme: Theme, turn: Int, scheme: ColorScheme) -> CGImage? {
+        let key = Key(theme: theme, turn: turn, scheme: scheme)
+        if let image = cache[key] { return image }
+        let mesh = Mesh(theme: theme, turn: turn, isDark: scheme == .dark).frame(width: 160, height: 120).environment(\.colorScheme, scheme)
+        let image = ImageRenderer(content: mesh).cgImage
+        cache[key] = image
+        return image
+    }
+
+    var body: some View {
+        let colors = theme.rings
         let tones = (0..<3).map { index in
             let color = colors[(index + turn) % 3]
             return isDark ? color.mix(with: .black, by: 0.4) : color.mix(with: .white, by: 0.62)
         }
-        let base = isDark ? colors[turn % 3].mix(with: Color(red: 0.05, green: 0.05, blue: 0.1), by: 0.8) : Color(red: 0.965, green: 0.972, blue: 0.985)
+        let base = isDark ? colors[turn].mix(with: Color(red: 0.05, green: 0.05, blue: 0.1), by: 0.8) : Color(red: 0.965, green: 0.972, blue: 0.985)
         MeshGradient(width: 3, height: 3,
                      points: [[0, 0], [0.45, 0], [1, 0], [0, 0.55], [0.6, 0.42], [1, 0.5], [0, 1], [0.5, 1], [1, 1]],
                      colors: [tones[0], tones[0].mix(with: tones[1], by: 0.5), tones[1],
                               tones[0].mix(with: base, by: 0.45), base.mix(with: tones[1], by: 0.35), tones[1].mix(with: base, by: 0.5),
                               base, base.mix(with: tones[2], by: 0.45), tones[2]])
-            .ignoresSafeArea().accessibilityHidden(true)
     }
 }
 

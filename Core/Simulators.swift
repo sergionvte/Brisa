@@ -21,9 +21,11 @@ enum Simulators {
         }.sorted { $0.bytes > $1.bytes }
     }
 
-    static func list() -> [CleanupItem] {
-        guard let data = try? simctl(["list", "devices", "-j"]) else { return [] }
-        return (try? parse(data)) ?? []
+    /// Simuladores y sistemas descargados, con una sola consulta de cada.
+    static func all() -> [CleanupItem] {
+        guard let devices = try? simctl(["list", "devices", "-j"]) else { return [] }
+        let runtimes = (try? simctl(["runtime", "list", "-j"])).flatMap { try? parseRuntimes($0, devices: devices) }
+        return ((try? parse(devices)) ?? []) + (runtimes ?? [])
     }
 
     // MARK: Sistemas descargados
@@ -49,8 +51,6 @@ enum Simulators {
                                blockedReason: users.contains { $0.state != "Shutdown" } ? "Tiene un simulador encendido." : nil)
         }.sorted { $0.bytes > $1.bytes }
     }
-
-    static func listRuntimes() -> [CleanupItem] { (try? currentRuntimes()) ?? [] }
 
     private static func currentRuntimes() throws -> [CleanupItem] {
         try parseRuntimes(simctl(["runtime", "list", "-j"]), devices: simctl(["list", "devices", "-j"]))

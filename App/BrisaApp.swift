@@ -9,7 +9,7 @@ struct BrisaApp: App {
 
     var body: some Scene {
         Window("Brisa", id: "main") {
-            RootView().environment(model).environment(monitor).environment(utilities).themed()
+            WindowContent().environment(model).environment(monitor).environment(utilities).themed()
         }
         .defaultSize(width: 1000, height: 720)
         .commands {
@@ -92,6 +92,13 @@ struct AppsSection: View {
                     }.pickerStyle(.segmented)
                 }
             }
+    }
+}
+
+/// Con la ventana cerrada no se guarda la interfaz en memoria.
+private struct WindowContent: View {
+    var body: some View {
+        if WindowState.shared.isInUse { RootView() } else { Color.clear.frame(minWidth: 860, minHeight: 600) }
     }
 }
 

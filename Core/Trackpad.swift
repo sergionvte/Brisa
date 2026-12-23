@@ -36,8 +36,12 @@ final class Trackpad {
         let handler: Handler
         init(_ handler: @escaping Handler) { self.handler = handler }
     }
+    nonisolated private static let lastFingers = Atomic(0)
     nonisolated private static let callback: Callback = { _, touches, count, _, _ in
         let fingers = Int(count)
+        // Llegan más de cien avisos por segundo: solo importan los cambios y, con tres dedos, el movimiento.
+        guard fingers == 3 || fingers != Trackpad.lastFingers.exchange(fingers, ordering: .relaxed) else { return }
+        if fingers == 3 { Trackpad.lastFingers.store(3, ordering: .relaxed) }
         let center = fingers == 3 ? touches.map { Trackpad.center(of: $0, count: fingers) } ?? .zero : .zero
         Trackpad.deliver(fingers: fingers, center: center)
     }

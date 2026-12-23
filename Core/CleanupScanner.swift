@@ -2,7 +2,7 @@ import Foundation
 
 struct CleanupScanner: Sendable {
     let policy: SafetyPolicy
-    var simulators: @Sendable () -> [CleanupItem] = { Simulators.list() + Simulators.listRuntimes() }
+    var simulators: @Sendable () -> [CleanupItem] = { Simulators.all() }
     var orphans: Orphans?
 
     private static let minimumBytes: Int64 = 100_000
@@ -63,19 +63,20 @@ struct CleanupScanner: Sendable {
         (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)) ?? []
     }
 
-    /// Espacio ocupado en disco, sin seguir enlaces.
+    /// Espacio ocupado en disco, sin seguir enlaces ni salir a otros discos. Con `fts`, mucho más ligero que `FileManager`.
     static func size(of url: URL) -> Int64 {
-        let keys: Set<URLResourceKey> = [.totalFileAllocatedSizeKey, .isDirectoryKey]
-        func allocated(_ url: URL) -> Int64 {
-            Int64((try? url.resourceValues(forKeys: keys))?.totalFileAllocatedSize ?? 0)
+        guard let path = strdup(url.path) else { return 0 }
+        defer { free(path) }
+        var paths: [UnsafeMutablePointer<CChar>?] = [path, nil]
+        guard let tree = fts_open(&paths, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return 0 }
+        defer { fts_close(tree) }
+        var blocks: Int64 = 0
+        while let entry = fts_read(tree) {
+            switch Int32(entry.pointee.fts_info) {
+            case FTS_F, FTS_SL, FTS_SLNONE, FTS_DEFAULT: blocks += entry.pointee.fts_statp.pointee.st_blocks
+            default: break
+            }
         }
-        let isDirectory = (try? url.resourceValues(forKeys: keys))?.isDirectory ?? false
-        guard isDirectory, let files = FileManager.default.enumerator(
-            at: url, includingPropertiesForKeys: Array(keys), errorHandler: { _, _ in true }) else { return allocated(url) }
-        var total: Int64 = 0
-        while let file = files.nextObject() as? URL {
-            autoreleasepool { total += allocated(file) }
-        }
-        return total
+        return blocks * 512
     }
 }

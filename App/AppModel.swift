@@ -37,7 +37,8 @@ final class AppModel {
     private func performScan() async {
         let home = home, running = running, isDeveloper = DeveloperTools.isOn
         let result = await Task.detached(priority: .userInitiated) {
-            (CleanupScanner(policy: SafetyPolicy(home: home), orphans: .live(home: home)).scan(running: running)
+            // Quien no programa no espera a Xcode.
+            (CleanupScanner(policy: SafetyPolicy(home: home), simulators: { isDeveloper ? Simulators.all() : [] }, orphans: .live(home: home)).scan(running: running)
                 .filter { isDeveloper || !$0.category.isForDevelopers }.map(Self.withReadableName),
              (try? FileManager.default.contentsOfDirectory(atPath: home.appending(path: SafetyPolicy.trashRoot).path)) != nil)
         }.value

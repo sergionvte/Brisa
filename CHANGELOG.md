@@ -11,6 +11,8 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
   - **Clic central** con tres dedos en el trackpad o, como en Linux, con los botones izquierdo y derecho del ratón a la vez.
 
 ### Cambiado
+- Gasta menos: el fondo ya no reserva memoria gráfica para toda la ventana, y al cerrarla la interfaz se suelta a los pocos segundos.
+- El análisis de limpieza es más ligero y no consulta Xcode si no programas.
 - El espacio libre coincide con el de Ajustes del Sistema: cuenta también lo que macOS puede borrar solo cuando haga falta.
 
 ## [1.1.0]
