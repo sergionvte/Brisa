@@ -39,7 +39,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Apps por consumo de memoria; destaca las que llevas 30 minutos sin usar. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
-| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento y hacer clic central sin botón central. |
+| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central y usar gestos con el ratón. |
 
 También tiene un panel en la **barra de menús**, seis temas de color y aspecto claro, oscuro o automático.
 
@@ -81,7 +81,7 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 |---|---|---|
 | Acceso total al disco | Ver la papelera y algunas cachés protegidas, como la de Safari | No; sin él, Brisa muestra lo que puede leer |
 | Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
-| Accesibilidad | Invertir el desplazamiento y el clic central. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca el teclado | Solo para esas dos utilidades |
+| Accesibilidad | Invertir el desplazamiento, el clic central y los gestos con el ratón. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca el teclado | Solo para esas tres utilidades |
 | Abrir al iniciar sesión | Arrancar con el Mac | No |
 
 El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
@@ -194,9 +194,11 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Mantener despierto** | Evita que el Mac se duerma solo durante 30 minutos, 1 hora, 2 horas o sin límite. Al cerrar la tapa se duerme igual | Lo gestiona macOS; Brisa no comprueba nada mientras tanto |
 | **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
 | **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
+| **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo es un clic central | Solo se ejecuta con los botones pulsados |
 
-- El desplazamiento y el clic central necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
+- El desplazamiento, el clic central y los gestos necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
 - El clic con dos botones funciona como `Emulate3Buttons` en Linux: retiene el primer botón hasta 50 ms por si llega el otro. Un clic rápido se entrega al soltar el botón. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado.
+- Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos lee el trackpad con `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
 - «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.

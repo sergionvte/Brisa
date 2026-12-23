@@ -26,6 +26,7 @@ final class Utilities {
     var middleClick: Bool { didSet { save(middleClick, "middleClick") } }
     var middleWithFingers: Bool { didSet { save(middleWithFingers, "middleWithFingers") } }
     var middleWithButtons: Bool { didSet { save(middleWithButtons, "middleWithButtons") } }
+    var mouseGestures: Bool { didSet { save(mouseGestures, "mouseGestures") } }
     var duration: Duration {
         didSet {
             defaults.set(duration.rawValue, forKey: "awakeDuration")
@@ -50,7 +51,8 @@ final class Utilities {
     var needsPermission: Bool { !options.isEmpty && !isTrusted }
     private var options: InputTap.Options {
         .init(reversesMouse: reversesWheel && reversesMouse, reversesTrackpad: reversesWheel && reversesTrackpad,
-              threeFingers: middleClick && middleWithFingers, buttonChord: middleClick && middleWithButtons)
+              threeFingers: middleClick && middleWithFingers, buttonChord: middleClick && middleWithButtons,
+              buttonGestures: mouseGestures)
     }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -67,6 +69,7 @@ final class Utilities {
         middleClick = defaults.bool(forKey: "middleClick")
         middleWithFingers = defaults.object(forKey: "middleWithFingers") as? Bool ?? true
         middleWithButtons = defaults.bool(forKey: "middleWithButtons")
+        mouseGestures = defaults.bool(forKey: "mouseGestures")
         duration = Duration(rawValue: defaults.object(forKey: "awakeDuration") as? Int ?? Duration.hour.rawValue) ?? .hour
         allowsDisplaySleep = defaults.bool(forKey: "awakeAllowsDisplaySleep")
         // macOS avisa cuando cambia el permiso: no hace falta ir preguntando.

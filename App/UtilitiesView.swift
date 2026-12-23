@@ -42,6 +42,12 @@ struct UtilitiesView: View {
                     }
                     if utilities.middleWithFingers { rivalNote(.middleClick) }
                 }
+                card(.gestures, theme.rings[0], "Gestos con el ratón",
+                     "Pulsa a la vez los botones izquierdo y derecho y mueve el ratón, como si deslizaras tres dedos en el trackpad.",
+                     isOn: $utilities.mouseGestures) {
+                    Text("A los lados cambia de escritorio, hacia arriba abre Mission Control y hacia abajo muestra las ventanas de la app. Sin moverlo es un clic central.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)
         }
@@ -120,7 +126,7 @@ struct ScrollOptions: View {
     }
 }
 
-/// Los tres interruptores, a mano en la barra de menús.
+/// Los interruptores, a mano en la barra de menús.
 struct QuickUtilities: View {
     @Environment(Utilities.self) private var utilities
     @Environment(\.theme) private var theme
@@ -130,6 +136,7 @@ struct QuickUtilities: View {
             tile(.coffee, "Despierto", utilities.isAwake, status: utilities.awakeUntil.map { "Hasta \($0.formatted(date: .omitted, time: .shortened))" }, help: "Mantener despierto: \(utilities.awakeStatus.lowercased())") { utilities.toggleAwake() }
             tile(.scroll, "Invertir", utilities.reversesWheel, needsPermission: true, help: "Invertir el desplazamiento") { utilities.reversesWheel.toggle() }
             tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, help: "Clic central") { utilities.middleClick.toggle() }
+            tile(.gestures, "Gestos", utilities.mouseGestures, needsPermission: true, help: "Gestos con el ratón") { utilities.mouseGestures.toggle() }
         }
     }
 

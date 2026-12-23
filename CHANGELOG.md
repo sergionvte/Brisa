@@ -9,6 +9,7 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
   - **Mantener despierto** durante 30 minutos, 1 o 2 horas, o sin límite, con opción de dejar apagar la pantalla.
   - **Invertir el desplazamiento** del ratón y del trackpad por separado.
   - **Clic central** con tres dedos en el trackpad o, como en Linux, con los botones izquierdo y derecho del ratón a la vez.
+  - **Gestos con el ratón**: con esos dos botones pulsados, moverlo cambia de escritorio, abre Mission Control o muestra las ventanas de la app. Sin moverlo es un clic central.
 
 ### Cambiado
 - Gasta menos: el fondo ya no reserva memoria gráfica para toda la ventana, y al cerrarla la interfaz se suelta a los pocos segundos.

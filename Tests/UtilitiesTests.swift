@@ -138,6 +138,67 @@ final class UtilitiesTests: XCTestCase {
         }
     }
 
+    // MARK: Gestos con el ratón
+
+    func testAGestureWithoutMovingIsATap() {
+        var gesture = MouseGesture()
+        XCTAssertTrue(gesture.move(dx: 3, dy: -4, at: 0).isEmpty)
+        guard case .tap = gesture.end(at: 0.1) else { return XCTFail("Debía ser un toque") }
+    }
+
+    func testAGestureFollowsTheHandAndKeepsItsDirection() {
+        for (dx, dy, axis, sign) in [(20.0, 3.0, DockSwipe.Axis.horizontal, 1.0), (-20, 3, .horizontal, -1), (2, -20, .vertical, 1), (2, 20, .vertical, -1)] {
+            var gesture = MouseGesture()
+            XCTAssertEqual(gesture.move(dx: dx, dy: dy, at: 0).count, 2)
+            XCTAssertEqual(gesture.axis, axis)
+            let first = gesture.progress
+            XCTAssertGreaterThan(first * sign, 0)
+            _ = gesture.move(dx: dx, dy: dy, at: 0.01)
+            XCTAssertEqual(gesture.progress, 2 * first, accuracy: 0.0001)
+            // Un movimiento de lado ya no cambia de gesto.
+            _ = gesture.move(dx: axis == .horizontal ? 0 : 300, dy: axis == .horizontal ? 300 : 0, at: 0.02)
+            XCTAssertEqual(gesture.axis, axis)
+            XCTAssertEqual(gesture.progress, 2 * first, accuracy: 0.0001)
+            guard case .swipe(let events) = gesture.end(at: 0.03) else { return XCTFail("Debía ser un deslizamiento") }
+            XCTAssertEqual(events.count, 2)
+        }
+    }
+
+    func testAFastMouseSendsOneStepPerFrameWithoutLosingDistance() {
+        var gesture = MouseGesture(), sent = 0
+        for step in 0..<100 { sent += gesture.move(dx: 10, dy: 0, at: Double(step) * 0.001).count / 2 }
+        XCTAssertLessThanOrEqual(sent, 14)
+        XCTAssertEqual(gesture.progress, 1000 / MouseGesture.travel.horizontal, accuracy: 0.0001)
+    }
+
+    func testStoppingBeforeReleasingLeavesNoMomentum() {
+        var gesture = MouseGesture()
+        for step in 0..<5 { _ = gesture.move(dx: 30, dy: 0, at: Double(step) * 0.01) }
+        XCTAssertGreaterThan(gesture.speed(at: 0.05), 1)
+        XCTAssertEqual(gesture.speed(at: 0.5), 0)
+    }
+
+    func testTheSwipeRecordHasTheSizesMacOSExpects() {
+        var swipe = DockSwipe(axis: .vertical)
+        let events = swipe.advance(by: -0.5, phase: .began)
+        XCTAssertEqual(events.map(\.type.rawValue), [30, 29])
+        let moving = swipe.record(.changed, speed: 0, at: 1), ended = swipe.record(.ended, speed: 2, at: 1)
+        XCTAssertEqual([moving.count, ended.count], [68, 96])
+        func number(_ data: Data, _ offset: Int) -> Int32 { data.withUnsafeBytes { $0.loadUnaligned(fromByteOffset: offset, as: Int32.self) } }
+        XCTAssertEqual(number(moving, 64), -32768, "Medio recorrido hacia abajo")
+        XCTAssertEqual(number(ended, 24), 2)
+        XCTAssertEqual(number(ended, 88), 131072, "La velocidad va en el eje vertical")
+    }
+
+    func testWithGesturesTheButtonsNeverReachTheApps() throws {
+        let input = InputTap(options: .init(buttonGestures: true))
+        XCTAssertEqual(try delivered([.leftMouseDown, .rightMouseDown], by: input), [])
+        XCTAssertNotNil(input.gesture)
+        // Quieto: el puntero se mueve pero nadie ve un arrastre.
+        XCTAssertEqual(try delivered([.leftMouseDragged], by: input), [.mouseMoved])
+        XCTAssertNil(input.gesture?.axis)
+    }
+
     func testAReplayedClickIsNotHeldAgain() throws {
         let input = InputTap(options: .init(buttonChord: true))
         let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left))

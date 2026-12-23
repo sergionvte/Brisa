@@ -43,7 +43,10 @@ final class InputTap: @unchecked Sendable {
         var threeFingers = false
         /// Clic central con los botones izquierdo y derecho a la vez, solo con ratón.
         var buttonChord = false
-        var isEmpty: Bool { !reversesAny && !threeFingers && !buttonChord }
+        /// Con esos mismos botones, gestos de escritorio al mover el ratón y clic central al soltar sin moverlo.
+        var buttonGestures = false
+        var usesButtons: Bool { buttonChord || buttonGestures }
+        var isEmpty: Bool { !reversesAny && !threeFingers && !usesButtons }
     }
 
     /// Marca los clics que Brisa retuvo y vuelve a entregar, para no retenerlos otra vez.
@@ -56,6 +59,8 @@ final class InputTap: @unchecked Sendable {
     // Solo los usa el hilo del tap.
     private var isConverting = false
     private var chord = ButtonChord()
+    /// Solo existe con los dos botones pulsados y los gestos encendidos.
+    private(set) var gesture: MouseGesture?
     private var held: CGEvent?
     private var timer: CFRunLoopTimer?
 
@@ -65,8 +70,8 @@ final class InputTap: @unchecked Sendable {
     func start() -> Bool {
         var types: [UInt32] = []
         if options.reversesAny { types.append(CGEventType.scrollWheel.rawValue) }
-        if options.threeFingers || options.buttonChord { types += [CGEventType.leftMouseDown, .leftMouseUp, .leftMouseDragged].map(\.rawValue) }
-        if options.buttonChord { types += [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDragged].map(\.rawValue) }
+        if options.threeFingers || options.usesButtons { types += [CGEventType.leftMouseDown, .leftMouseUp, .leftMouseDragged].map(\.rawValue) }
+        if options.usesButtons { types += [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDragged].map(\.rawValue) }
         guard !types.isEmpty, let port = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
             eventsOfInterest: types.reduce(0) { $0 | CGEventMask(1) << CGEventMask($1) },
@@ -83,8 +88,8 @@ final class InputTap: @unchecked Sendable {
             guard let port = self.port, let source = CFMachPortCreateRunLoopSource(nil, port, 0) else { return }
             CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
             CFRunLoopRun()
-            // Al apagarlo a medio clic, que no se quede un botón pulsado.
-            if chord.isMiddleDown { Self.postMiddle([.otherMouseUp]) }
+            // Al apagarlo a medias, que no se quede nada pulsado.
+            release()
         }
         thread.name = "Brisa: ratón y trackpad"
         thread.qualityOfService = .userInteractive
@@ -107,7 +112,7 @@ final class InputTap: @unchecked Sendable {
     @discardableResult func handle(_ type: CGEventType, _ event: CGEvent) -> Result {
         if event.getIntegerValueField(.eventSourceUserData) == Self.replayed { return Result() }
         if convertWithFingers(type, event) { return Result() }
-        guard options.buttonChord, !Self.isTrackpadClick(event) else { return Result() }
+        guard options.usesButtons, !Self.isTrackpadClick(event) else { return Result() }
         let input: ButtonChord.Input? = switch type {
         case .leftMouseDown: .down(.left)
         case .leftMouseUp: .up(.left)
@@ -127,13 +132,46 @@ final class InputTap: @unchecked Sendable {
         case .releaseHeldThenPass: return Result(first: takeHeld())
         case .middleDown:
             _ = takeHeld()
+            if options.buttonGestures {
+                gesture = MouseGesture()
+                return Result(deliversCurrent: false)
+            }
             Self.makeMiddle(event, .otherMouseDown)
-        case .middleDragged: Self.makeMiddle(event, .otherMouseDragged)
-        case .middleUp: Self.makeMiddle(event, .otherMouseUp)
+        case .middleDragged:
+            if gesture != nil {
+                let events = gesture?.move(dx: event.getDoubleValueField(.mouseEventDeltaX), dy: event.getDoubleValueField(.mouseEventDeltaY), at: Self.now)
+                events?.forEach { $0.post(tap: .cgSessionEventTap) }
+                event.type = .mouseMoved
+            } else { Self.makeMiddle(event, .otherMouseDragged) }
+        case .middleUp:
+            if gesture != nil {
+                endGesture()
+                return Result(deliversCurrent: false)
+            }
+            Self.makeMiddle(event, .otherMouseUp)
         case .move: event.type = .mouseMoved
         case .swallow: return Result(deliversCurrent: false)
         }
         return Result()
+    }
+
+    private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
+
+    private func endGesture() {
+        guard let ended = gesture else { return }
+        gesture = nil
+        switch ended.end(at: Self.now) {
+        case .tap: Self.postMiddle([.otherMouseDown, .otherMouseUp])
+        case .swipe(let events): events.forEach { $0.post(tap: .cgSessionEventTap) }
+        }
+    }
+
+    /// Termina lo que esté a medias: un deslizamiento sin final dejaría el escritorio a medio camino.
+    private func release() {
+        guard chord.isMiddleDown else { return }
+        if gesture?.axis != nil { endGesture() } else if gesture == nil { Self.postMiddle([.otherMouseUp]) }
+        gesture = nil
+        chord = ButtonChord()
     }
 
     /// macOS marca así los clics que vienen de una superficie táctil.
@@ -163,6 +201,7 @@ final class InputTap: @unchecked Sendable {
     private func convertWithFingers(_ type: CGEventType, _ event: CGEvent) -> Bool {
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
+            release()
             if let port, CFMachPortIsValid(port) { CGEvent.tapEnable(tap: port, enable: true) }
         case .scrollWheel: if Self.isTrackpad(event) ? options.reversesTrackpad : options.reversesMouse { Self.reverse(event) }
         case .leftMouseDown:
