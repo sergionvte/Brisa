@@ -86,6 +86,7 @@ private struct Themed: ViewModifier {
 extension View { func themed() -> some View { modifier(Themed()) } }
 
 struct SettingsView: View {
+    @Environment(Utilities.self) private var utilities
     @AppStorage("theme") private var theme = Theme.brisa
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage(DeveloperTools.key) private var isDeveloper = false
@@ -102,6 +103,10 @@ struct SettingsView: View {
             Section {
                 Picker("Aspecto", selection: $appearance) { ForEach(Appearance.allCases, id: \.self) { Text($0.title) } }.pickerStyle(.segmented)
                 LoginToggle()
+            }
+            Section("Desplazamiento") {
+                Toggle("Invertir el desplazamiento", isOn: Bindable(utilities).reversesWheel)
+                ScrollOptions()
             }
             Section {
                 Toggle(isOn: $isDeveloper) {

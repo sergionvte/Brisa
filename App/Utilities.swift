@@ -21,6 +21,8 @@ final class Utilities {
     }
 
     var reversesWheel: Bool { didSet { save(reversesWheel, "reversesWheel") } }
+    var reversesMouse: Bool { didSet { save(reversesMouse, "reversesMouse") } }
+    var reversesTrackpad: Bool { didSet { save(reversesTrackpad, "reversesTrackpad") } }
     var middleClick: Bool { didSet { save(middleClick, "middleClick") } }
     var middleWithFingers: Bool { didSet { save(middleWithFingers, "middleWithFingers") } }
     var middleWithButtons: Bool { didSet { save(middleWithButtons, "middleWithButtons") } }
@@ -46,7 +48,10 @@ final class Utilities {
     private(set) var hasFailed = false
 
     var needsPermission: Bool { !options.isEmpty && !isTrusted }
-    private var options: InputTap.Options { .init(reversesWheel: reversesWheel, threeFingers: middleClick && middleWithFingers, buttonChord: middleClick && middleWithButtons) }
+    private var options: InputTap.Options {
+        .init(reversesMouse: reversesWheel && reversesMouse, reversesTrackpad: reversesWheel && reversesTrackpad,
+              threeFingers: middleClick && middleWithFingers, buttonChord: middleClick && middleWithButtons)
+    }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var tap: InputTap?
@@ -56,6 +61,8 @@ final class Utilities {
 
     private init() {
         reversesWheel = defaults.bool(forKey: "reversesWheel")
+        reversesMouse = defaults.object(forKey: "reversesMouse") as? Bool ?? true
+        reversesTrackpad = defaults.bool(forKey: "reversesTrackpad")
         middleClick = defaults.bool(forKey: "middleClick")
         middleWithFingers = defaults.object(forKey: "middleWithFingers") as? Bool ?? true
         middleWithButtons = defaults.bool(forKey: "middleWithButtons")

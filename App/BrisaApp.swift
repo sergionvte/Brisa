@@ -31,7 +31,7 @@ struct BrisaApp: App {
         }
         .menuBarExtraStyle(.window)
 
-        Settings { SettingsView().themed() }
+        Settings { SettingsView().environment(utilities).themed() }
     }
 }
 

@@ -2,7 +2,7 @@ import IOKit.pwr_mgt
 import XCTest
 
 final class UtilitiesTests: XCTestCase {
-    // MARK: Rueda
+    // MARK: Desplazamiento
 
     private func scroll(phase: Int64 = 0, momentum: Int64 = 0) throws -> CGEvent {
         let event = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: 3, wheel2: -2, wheel3: 0))
@@ -13,18 +13,25 @@ final class UtilitiesTests: XCTestCase {
     private let fields: [CGEventField] = [.scrollWheelEventDeltaAxis1, .scrollWheelEventDeltaAxis2, .scrollWheelEventPointDeltaAxis1,
                                           .scrollWheelEventPointDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis2]
 
-    func testWheelIsReversedOnEveryAxis() throws {
-        let event = try scroll(), before = fields.map(event.getDoubleValueField)
-        XCTAssertEqual(before[0], 3)
-        InputTap.reverseIfWheel(event)
-        XCTAssertEqual(fields.map(event.getDoubleValueField), before.map { -$0 })
+    /// ¿Invierte todos los ejes (`true`) o deja el evento intacto (`false`)?
+    private func reverses(_ event: CGEvent, _ options: InputTap.Options) -> Bool? {
+        let before = fields.map(event.getDoubleValueField)
+        InputTap(options: options).handle(.scrollWheel, event)
+        let after = fields.map(event.getDoubleValueField)
+        return after == before.map { -$0 } ? true : after == before ? false : nil
     }
 
-    func testTrackpadAndItsInertiaAreLeftAlone() throws {
-        for event in [try scroll(phase: 2), try scroll(momentum: 2)] {
-            let before = fields.map(event.getDoubleValueField)
-            InputTap.reverseIfWheel(event)
-            XCTAssertEqual(fields.map(event.getDoubleValueField), before)
+    func testMouseAndTrackpadAreReversedSeparately() throws {
+        let mouse = InputTap.Options(reversesMouse: true), trackpad = InputTap.Options(reversesTrackpad: true)
+        let both = InputTap.Options(reversesMouse: true, reversesTrackpad: true)
+        XCTAssertEqual(reverses(try scroll(), mouse), true)
+        XCTAssertEqual(reverses(try scroll(), trackpad), false)
+        XCTAssertEqual(reverses(try scroll(), both), true)
+        // Con los dedos puestos y durante la inercia, el mismo sentido.
+        for (phase, momentum) in [(2, 0), (0, 2)] as [(Int64, Int64)] {
+            XCTAssertEqual(reverses(try scroll(phase: phase, momentum: momentum), mouse), false)
+            XCTAssertEqual(reverses(try scroll(phase: phase, momentum: momentum), trackpad), true)
+            XCTAssertEqual(reverses(try scroll(phase: phase, momentum: momentum), both), true)
         }
     }
 

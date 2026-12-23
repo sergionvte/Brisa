@@ -36,12 +36,14 @@ struct ThreeFingerTap {
 /// el cursor, y ese hilo duerme mientras no llega nada. Necesita el permiso de Accesibilidad.
 final class InputTap: @unchecked Sendable {
     struct Options: Equatable, Sendable {
-        var reversesWheel = false
+        var reversesMouse = false
+        var reversesTrackpad = false
+        var reversesAny: Bool { reversesMouse || reversesTrackpad }
         /// Clic central tocando o pulsando con tres dedos.
         var threeFingers = false
         /// Clic central con los botones izquierdo y derecho a la vez.
         var buttonChord = false
-        var isEmpty: Bool { !reversesWheel && !threeFingers && !buttonChord }
+        var isEmpty: Bool { !reversesAny && !threeFingers && !buttonChord }
     }
 
     /// `NSEvent.EventType.gesture`, que CGEventType no nombra.
@@ -67,7 +69,7 @@ final class InputTap: @unchecked Sendable {
     /// `false` si macOS no lo permite.
     func start() -> Bool {
         var types: [UInt32] = []
-        if options.reversesWheel { types.append(CGEventType.scrollWheel.rawValue) }
+        if options.reversesAny { types.append(CGEventType.scrollWheel.rawValue) }
         if options.threeFingers || options.buttonChord { types += [CGEventType.leftMouseDown, .leftMouseUp, .leftMouseDragged].map(\.rawValue) }
         if options.buttonChord { types += [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDragged].map(\.rawValue) }
         if options.threeFingers { types.append(Self.gesture) }
@@ -163,7 +165,7 @@ final class InputTap: @unchecked Sendable {
         switch type {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             if let port, CFMachPortIsValid(port) { CGEvent.tapEnable(tap: port, enable: true) }
-        case .scrollWheel: Self.reverseIfWheel(event)
+        case .scrollWheel: if Self.isTrackpad(event) ? options.reversesTrackpad : options.reversesMouse { Self.reverse(event) }
         case .leftMouseDown:
             isConverting = options.threeFingers && fingers == 3 && ProcessInfo.processInfo.systemUptime - lastTouch < Self.touchLifetime
             if isConverting {
@@ -191,9 +193,12 @@ final class InputTap: @unchecked Sendable {
     }
 
     /// Los gestos del trackpad y del Magic Mouse tienen fases; las ruedas no, aunque su controlador suavice el movimiento.
-    static func reverseIfWheel(_ event: CGEvent) {
-        guard event.getIntegerValueField(.scrollWheelEventScrollPhase) == 0,
-              event.getIntegerValueField(.scrollWheelEventMomentumPhase) == 0 else { return }
+    /// La inercia, al levantar los dedos, también cuenta como trackpad.
+    static func isTrackpad(_ event: CGEvent) -> Bool {
+        event.getIntegerValueField(.scrollWheelEventScrollPhase) != 0 || event.getIntegerValueField(.scrollWheelEventMomentumPhase) != 0
+    }
+
+    private static func reverse(_ event: CGEvent) {
         let whole: [CGEventField] = [.scrollWheelEventDeltaAxis1, .scrollWheelEventDeltaAxis2]
         let points: [CGEventField] = [.scrollWheelEventPointDeltaAxis1, .scrollWheelEventPointDeltaAxis2]
         let fixed: [CGEventField] = [.scrollWheelEventFixedPtDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis2]

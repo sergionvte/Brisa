@@ -23,9 +23,12 @@ struct UtilitiesView: View {
                     }
                     Toggle("Dejar que se apague la pantalla", isOn: $utilities.allowsDisplaySleep)
                 }
-                card(.scroll, theme.rings[1], "Invertir la rueda del ratón",
-                     "La rueda va al revés que el trackpad, como en Windows. El trackpad y el Magic Mouse siguen igual.",
-                     isOn: $utilities.reversesWheel) { rivalNote(.wheel) }
+                card(.scroll, theme.rings[1], "Invertir el desplazamiento",
+                     "Elige por separado si cambia el ratón, el trackpad o los dos.",
+                     isOn: $utilities.reversesWheel) {
+                    ScrollOptions()
+                    rivalNote(.wheel)
+                }
                 card(.middleClick, theme.rings[2], "Clic central",
                      "Abre enlaces en otra pestaña o cierra pestañas sin tener botón central.",
                      isOn: $utilities.middleClick) {
@@ -98,6 +101,25 @@ struct UtilitiesView: View {
     }
 }
 
+/// Se muestra en Utilidades y en Ajustes; es el mismo ajuste.
+struct ScrollOptions: View {
+    @Environment(Utilities.self) private var utilities
+    var body: some View {
+        @Bindable var utilities = utilities
+        Group {
+            Toggle(isOn: $utilities.reversesMouse) {
+                Text("Ratón")
+                Text("La rueda gira al revés de como está en Ajustes del Sistema.")
+            }
+            Toggle(isOn: $utilities.reversesTrackpad) {
+                Text("Trackpad")
+                Text("También el Magic Mouse, que se desliza igual.")
+            }
+        }
+        .disabled(!utilities.reversesWheel)
+    }
+}
+
 /// Los tres interruptores, a mano en la barra de menús.
 struct QuickUtilities: View {
     @Environment(Utilities.self) private var utilities
@@ -106,7 +128,7 @@ struct QuickUtilities: View {
     var body: some View {
         HStack(spacing: 8) {
             tile(.coffee, "Despierto", utilities.isAwake, help: "Mantener despierto: \(utilities.awakeStatus.lowercased())") { utilities.toggleAwake() }
-            tile(.scroll, "Rueda", utilities.reversesWheel, needsPermission: true, help: "Invertir la rueda del ratón") { utilities.reversesWheel.toggle() }
+            tile(.scroll, "Invertir", utilities.reversesWheel, needsPermission: true, help: "Invertir el desplazamiento") { utilities.reversesWheel.toggle() }
             tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, help: "Clic central") { utilities.middleClick.toggle() }
         }
     }
