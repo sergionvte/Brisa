@@ -49,9 +49,6 @@ final class InputTap: @unchecked Sendable {
         var isEmpty: Bool { !reversesAny && !threeFingers && !usesButtons }
     }
 
-    /// Marca los clics que Brisa retuvo y vuelve a entregar, para no retenerlos otra vez.
-    static let replayed: Int64 = 0x42726973
-
     private let options: Options
     private var port: CFMachPort?
     /// Lo escribe el hilo del trackpad y lo lee el de los clics.
@@ -61,19 +58,14 @@ final class InputTap: @unchecked Sendable {
     private var chord = ButtonChord()
     /// Solo existe con los dos botones pulsados y los gestos encendidos.
     private(set) var gesture: MouseGesture?
-    private var held: CGEvent?
-    /// Lo que se ha movido el ratón con un clic retenido.
-    private var drift = CGVector.zero
-    /// El clic que se ha vuelto a enviar y aún no ha pasado por aquí.
-    private var replaying: CGEvent?
-    /// Ya se entregó por delante de otro evento: cuando llegue, sobra.
-    private var isReplayStale = false
     private let finished = DispatchSemaphore(value: 0)
     private let post: (CGEvent) -> Void
-    private var timer: CFRunLoopTimer?
+    private let joins: (ButtonChord.Button) -> Bool
 
-    init(options: Options, post: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }) {
+    init(options: Options, joins: @escaping (ButtonChord.Button) -> Bool = InputTap.waits(for:),
+         post: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }) {
         self.options = options
+        self.joins = joins
         self.post = post
     }
 
@@ -86,12 +78,10 @@ final class InputTap: @unchecked Sendable {
         guard !types.isEmpty, let port = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
             eventsOfInterest: types.reduce(0) { $0 | CGEventMask(1) << CGEventMask($1) },
-            callback: { proxy, type, event, info in
+            callback: { _, type, event, info in
                 guard let info else { return Unmanaged.passUnretained(event) }
-                let result = Unmanaged<InputTap>.fromOpaque(info).takeUnretainedValue().handle(type, event)
-                // macOS entrega lo que se publica aquí antes que el evento devuelto.
-                result.first?.tapPostEvent(proxy)
-                return result.deliversCurrent ? Unmanaged.passUnretained(event) : nil
+                let delivers = Unmanaged<InputTap>.fromOpaque(info).takeUnretainedValue().handle(type, event)
+                return delivers ? Unmanaged.passUnretained(event) : nil
             }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { return false }
         self.port = port
         // El hilo retiene `self`; al invalidar el puerto su bucle se queda sin fuentes y termina.
@@ -117,28 +107,10 @@ final class InputTap: @unchecked Sendable {
         if waits { _ = finished.wait(timeout: .now() + 0.3) }
     }
 
-    struct Result {
-        /// Un clic retenido que debe llegar antes que el actual.
-        var first: CGEvent?
-        var deliversCurrent = true
-    }
-
-    @discardableResult func handle(_ type: CGEventType, _ event: CGEvent) -> Result {
-        if event.getIntegerValueField(.eventSourceUserData) == Self.replayed {
-            defer { (replaying, isReplayStale) = (nil, false) }
-            return Result(deliversCurrent: !isReplayStale)
-        }
-        if convertWithFingers(type, event) { return Result() }
-        guard options.usesButtons, !Self.isTrackpadClick(event) else { return Result() }
-        // Lo que venga detrás no puede adelantar al clic: macOS se lo daría a la ventana anterior.
-        let late = replaying
-        replaying = nil
-        var result = handleButtons(type, event)
-        if let late { (result.first, isReplayStale) = (late, true) }
-        return result
-    }
-
-    private func handleButtons(_ type: CGEventType, _ event: CGEvent) -> Result {
+    /// Devuelve `false` si el evento no debe llegar a nadie.
+    @discardableResult func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        if convertWithFingers(type, event) { return true }
+        guard options.usesButtons, !Self.isTrackpadClick(event) else { return true }
         let input: ButtonChord.Input? = switch type {
         case .leftMouseDown: .down(.left)
         case .leftMouseUp: .up(.left)
@@ -148,26 +120,13 @@ final class InputTap: @unchecked Sendable {
         case .rightMouseDragged: .dragged(.right)
         default: nil
         }
-        guard let input else { return Result() }
-        if case .dragged = input, held != nil {
-            drift.dx += event.getDoubleValueField(.mouseEventDeltaX)
-            drift.dy += event.getDoubleValueField(.mouseEventDeltaY)
-            // Ya está arrastrando algo: esperar al otro botón solo lo retrasaría.
-            if hypot(drift.dx, drift.dy) >= ButtonChord.slop, chord.expire() { return Result(first: takeHeld()) }
-        }
-        switch chord.handle(input) {
-        case .pass: return Result()
-        case .hold:
-            held = event.copy()
-            drift = .zero
-            startTimer()
-            return Result(deliversCurrent: false)
-        case .releaseHeldThenPass: return Result(first: takeHeld())
+        guard let input else { return true }
+        switch chord.handle(input, joins: joins) {
+        case .pass: break
         case .middleDown:
-            _ = takeHeld()
             if options.buttonGestures {
                 gesture = MouseGesture()
-                return Result(deliversCurrent: false)
+                return false
             }
             Self.makeMiddle(event, .otherMouseDown)
         case .middleDragged:
@@ -179,13 +138,13 @@ final class InputTap: @unchecked Sendable {
         case .middleUp:
             if gesture != nil {
                 endGesture()
-                return Result(deliversCurrent: false)
+                return false
             }
             Self.makeMiddle(event, .otherMouseUp)
         case .move: event.type = .mouseMoved
-        case .swallow: return Result(deliversCurrent: false)
+        case .swallow: return false
         }
-        return Result()
+        return true
     }
 
     private static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
@@ -201,7 +160,6 @@ final class InputTap: @unchecked Sendable {
 
     /// Termina lo que esté a medias: un deslizamiento sin final dejaría el escritorio a medio camino.
     private func release() {
-        replayHeld()
         guard chord.isMiddleDown else { return }
         if gesture?.axis != nil { endGesture() } else if gesture == nil { Self.postMiddle([.otherMouseUp]) }
         gesture = nil
@@ -213,28 +171,18 @@ final class InputTap: @unchecked Sendable {
         event.getIntegerValueField(.mouseEventSubtype) == Int64(NSEvent.EventSubtype.touch.rawValue)
     }
 
-    private func takeHeld() -> CGEvent? {
-        defer { held = nil }
-        if let timer { CFRunLoopTimerInvalidate(timer) }
-        timer = nil
-        return held
-    }
-
-    /// Se acabó la espera: el clic era normal. Llega por otra vía, así que se recuerda hasta verlo pasar.
-    func replayHeld() {
-        guard chord.expire(), let event = takeHeld(), let copy = event.copy() else { return }
-        replaying = event
-        copy.setIntegerValueField(.eventSourceUserData, value: Self.replayed)
-        post(copy)
-    }
-
-    /// Un único aviso por clic, solo mientras hay un botón retenido.
-    private func startTimer() {
-        let new = CFRunLoopTimerCreateWithHandler(nil, CFAbsoluteTimeGetCurrent() + ButtonChord.window, 0, 0, 0) { [weak self] _ in
-            self?.replayHeld()
+    /// Espera al otro botón sin soltar el evento. Nunca se guarda una copia para entregarla después: macOS no la reconoce
+    /// como el clic del ratón y sigue arrastrando la ventana anterior. Si se suelta o se mueve antes, no hay más que esperar.
+    static func waits(for button: ButtonChord.Button) -> Bool {
+        func isDown(_ button: ButtonChord.Button) -> Bool { CGEventSource.buttonState(.hidSystemState, button: button == .left ? .left : .right) }
+        func position() -> CGPoint { CGEvent(source: nil)?.location ?? .zero }
+        let start = position(), end = now + ButtonChord.window
+        while !isDown(button) {
+            let here = position()
+            guard now < end, isDown(button.other), hypot(here.x - start.x, here.y - start.y) < ButtonChord.slop else { return false }
+            usleep(2000)
         }
-        timer = new
-        CFRunLoopAddTimer(CFRunLoopGetCurrent(), new, .commonModes)
+        return true
     }
 
     /// `true` si el evento ya está resuelto y no debe pasar por el gesto de dos botones.

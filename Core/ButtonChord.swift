@@ -1,19 +1,18 @@
 /// Izquierdo y derecho a la vez = clic central, como `Emulate3Buttons` en Linux.
-/// El primer botón se retiene un momento por si llega el otro.
+/// Al bajar el primero se espera un momento por si llega el otro; si no llega, pasa tal cual.
 struct ButtonChord {
     /// Lo que se espera al segundo botón; el mismo margen que usa Linux.
     static let window = 0.05
     /// Puntos que puede moverse el ratón mientras se espera; más es que se está arrastrando.
     static let slop = 4.0
 
-    enum Button { case left, right }
+    enum Button {
+        case left, right
+        var other: Button { self == .left ? .right : .left }
+    }
     enum Input { case down(Button), up(Button), dragged(Button) }
     enum Action {
         case pass
-        /// Guardar el evento y no entregarlo todavía.
-        case hold
-        /// Entregar lo guardado y después este.
-        case releaseHeldThenPass
         case middleDown, middleDragged, middleUp
         /// El puntero se mueve, pero nadie debe ver un arrastre.
         case move
@@ -22,7 +21,8 @@ struct ButtonChord {
 
     private enum State {
         case idle
-        case waiting(Button)
+        /// Un botón ya entregado a la app: hasta que se suelte, el otro es un clic normal.
+        case single(Button)
         /// Botones que siguen pulsados; el central se suelta con el primero que se levanta.
         case middle(pressed: Set<Button>, isDown: Bool)
     }
@@ -30,19 +30,24 @@ struct ButtonChord {
 
     var isMiddleDown: Bool { if case .middle(_, true) = state { true } else { false } }
 
-    mutating func handle(_ input: Input) -> Action {
+    /// `joins` espera al otro botón y dice si ha llegado. Solo se pregunta al bajar el primero.
+    mutating func handle(_ input: Input, joins: (Button) -> Bool) -> Action {
         switch (state, input) {
         case (.idle, .down(let button)):
-            state = .waiting(button)
-            return .hold
-        case (.idle, _): return .pass
-        case (.waiting(let first), .down(let second)) where first != second:
-            state = .middle(pressed: [first, second], isDown: true)
+            guard joins(button.other) else {
+                state = .single(button)
+                return .pass
+            }
+            state = .middle(pressed: [button, button.other], isDown: true)
             return .middleDown
-        case (.waiting, .dragged): return .move
-        case (.waiting, _):
+        case (.single(let button), .up(let released)) where button == released:
             state = .idle
-            return .releaseHeldThenPass
+            return .pass
+        case (.single(let button), .down(let again)) where button == again:
+            // Se perdió el aviso de que se soltó: se empieza de nuevo.
+            state = .idle
+            return handle(input, joins: joins)
+        case (.idle, _), (.single, _): return .pass
         case (.middle(_, let isDown), .dragged): return isDown ? .middleDragged : .move
         case (.middle(let pressed, let isDown), .down(let button)):
             state = .middle(pressed: pressed.union([button]), isDown: isDown)
@@ -52,12 +57,5 @@ struct ButtonChord {
             state = rest.isEmpty ? .idle : .middle(pressed: rest, isDown: false)
             return isDown ? .middleUp : .swallow
         }
-    }
-
-    /// Se acabó la espera. Devuelve `true` si hay que entregar lo guardado.
-    mutating func expire() -> Bool {
-        guard case .waiting = state else { return false }
-        state = .idle
-        return true
     }
 }

@@ -197,7 +197,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo es un clic central | Solo se ejecuta con los botones pulsados |
 
 - El desplazamiento, el clic central y los gestos necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
-- El clic con dos botones funciona como `Emulate3Buttons` en Linux: retiene el primer botón hasta 50 ms por si llega el otro. Un clic rápido se entrega al soltar el botón. Si empiezas a arrastrar, se entrega en ese momento, sin esperar. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado.
+- El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos lee el trackpad con `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
