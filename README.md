@@ -268,13 +268,16 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 
 | Situación | Procesador | Memoria |
 |---|---|---|
-| Ventana y panel cerrados | Sin actividad apreciable | unos 28 MB |
-| Ventana abierta en Inicio | alrededor del 1 % de un núcleo | unos 55 MB |
+| Recién arrancada, sin haber abierto nada | Sin actividad apreciable | unos 28 MB |
+| Ventana cerrada después de usarla | Sin actividad apreciable | unos 45 MB |
+| Ventana abierta, en pantalla Retina | alrededor del 0,5 % de un núcleo | entre 44 y 55 MB |
 | Panel de la barra abierto, al segundo | 0,7 % de un núcleo | unos 28 MB |
 
 Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace posible:
 
 - **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ve la ventana o el panel. Si falta memoria, avisa macOS.
+- **Sin imágenes grandes.** El fondo es una imagen diminuta estirada y las tarjetas no usan bordes degradados, que ocupaban hasta 20 MB cada uno.
+- **Al cerrar la ventana se suelta la interfaz** a los pocos segundos.
 - **Los medidores son capas de Core Animation**, que anima el servidor gráfico y no la app.
 - **Solo se redibuja lo que cambia.** Cada medidor es una vista independiente y las lecturas se redondean a lo que se muestra.
 - **Se recuerda a qué app pertenece cada proceso** en vez de preguntarlo en cada lectura.

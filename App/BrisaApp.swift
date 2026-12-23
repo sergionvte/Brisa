@@ -112,8 +112,8 @@ struct RootView: View {
     var body: some View {
         NavigationSplitView {
             List(AppSection.allCases, selection: Binding { section } set: { section = $0 ?? section }) {
-                section in
-                Label { Text(section.title) } icon: { IconView(icon: section.icon, size: 22).foregroundStyle(theme.accent) }
+                item in
+                Label { Text(item.title) } icon: { IconView(icon: item.icon, size: 22).foregroundStyle(item == section ? AnyShapeStyle(.primary) : AnyShapeStyle(theme.accent)) }
                     .font(.title3).padding(.vertical, 5)
             }
             .navigationSplitViewColumnWidth(210)

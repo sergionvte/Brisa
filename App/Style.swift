@@ -112,8 +112,8 @@ private struct Panel: ViewModifier {
         content
             .background(.white.opacity(isDark ? 0.08 : 0.62), in: shape)
             .overlay {
-                shape.strokeBorder(LinearGradient(colors: [.white.opacity(isDark ? 0.22 : 0.9), .white.opacity(isDark ? 0.04 : 0.3)],
-                                                  startPoint: .top, endPoint: .bottom)).allowsHitTesting(false)
+                // Liso a propósito: un borde degradado se guarda como una imagen del tamaño de la tarjeta, hasta 20 MB cada una.
+                shape.strokeBorder(.white.opacity(isDark ? 0.13 : 0.65)).allowsHitTesting(false)
             }
     }
 }
