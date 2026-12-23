@@ -2,7 +2,8 @@ import Foundation
 
 struct CleanupScanner: Sendable {
     let policy: SafetyPolicy
-    var simulators: @Sendable () -> [CleanupItem] = { Simulators.list() }
+    var simulators: @Sendable () -> [CleanupItem] = { Simulators.list() + Simulators.listRuntimes() }
+    var orphans: Orphans?
 
     private static let minimumBytes: Int64 = 100_000
 
@@ -45,7 +46,7 @@ struct CleanupScanner: Sendable {
             items.append(CleanupItem(name: url.lastPathComponent, detail: "Papelera", bytes: Self.size(of: url),
                                      category: .trash, target: .file(url)))
         }
-        return (items + simulators()).sorted { $0.bytes > $1.bytes }
+        return (items + simulators() + (orphans?.scan(policy: policy) ?? [])).sorted { $0.bytes > $1.bytes }
     }
 
     static func blockedReason(folder: String, category: CleanupCategory, running: [RunningApp]) -> String? {
@@ -54,7 +55,7 @@ struct CleanupScanner: Sendable {
             RunningApp.owns(folder: folder, in: running) ? "La app está abierta. Ciérrala antes de limpiar." : nil
         case .xcode:
             running.contains { $0.bundleID == "com.apple.dt.Xcode" } ? "Xcode está abierto. Ciérralo antes de limpiar." : nil
-        case .temporary, .simulators, .trash: nil
+        case .temporary, .simulators, .runtimes, .orphans, .trash: nil
         }
     }
 

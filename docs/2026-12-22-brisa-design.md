@@ -15,6 +15,7 @@
 - **De `mac_clean.sh`:** temporales sin uso en 3 días, `~/.cache`, npm, archivos de Xcode (sin marcar), Safari e informes de fallos. Fuera: DNS y `sleepimage` (piden administrador y no dan espacio) y `.DS_Store` (borra la vista de cada carpeta y no ocupa).
 - **De `organize.py`:** archivos por tipo y proyectos por tecnología (más Swift), con deshacer. Nunca sobrescribe; no mueve worktrees.
 - **Carpetas de desarrollo:** se reconocen por el archivo que las acompaña. No se ofrecen las guardadas en Git. Un `.git` con worktrees queda bloqueado.
+- **Parte de «Datos del sistema»:** sistemas de simulador y restos de apps sin ninguna app del mismo fabricante. Sin marcar, con aviso y comprobados otra vez al limpiar.
 - Temas, aspecto claro u oscuro y apertura al iniciar sesión (solo instalada en Aplicaciones).
 
 ## Reglas de seguridad

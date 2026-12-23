@@ -26,6 +26,43 @@ enum Simulators {
         return (try? parse(data)) ?? []
     }
 
+    // MARK: Sistemas descargados
+
+    private struct Runtime: Decodable {
+        let identifier: String
+        let runtimeIdentifier: String
+        let build: String
+        let sizeBytes: Int64?
+        let deletable: Bool?
+        let lastUsedAt: String?
+    }
+
+    static func parseRuntimes(_ data: Data, devices: Data) throws -> [CleanupItem] {
+        let devices = try JSONDecoder().decode(Listing.self, from: devices).devices
+        return try JSONDecoder().decode([String: Runtime].self, from: data).values.filter { $0.deletable == true }.map { runtime in
+            let users = devices[runtime.runtimeIdentifier] ?? []
+            let used = runtime.lastUsedAt.flatMap { try? Date($0, strategy: .iso8601) }
+                .map { "último uso el \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "no consta ningún uso"
+            let count = users.count == 1 ? "1 simulador lo necesita" : "\(users.count) simuladores lo necesitan"
+            return CleanupItem(name: "\(runtimeName(runtime.runtimeIdentifier)) (\(runtime.build))", detail: "\(count); \(used)",
+                               bytes: runtime.sizeBytes ?? 0, category: .runtimes, target: .runtime(runtime.identifier),
+                               blockedReason: users.contains { $0.state != "Shutdown" } ? "Tiene un simulador encendido." : nil)
+        }.sorted { $0.bytes > $1.bytes }
+    }
+
+    static func listRuntimes() -> [CleanupItem] { (try? currentRuntimes()) ?? [] }
+
+    private static func currentRuntimes() throws -> [CleanupItem] {
+        try parseRuntimes(simctl(["runtime", "list", "-j"]), devices: simctl(["list", "devices", "-j"]))
+    }
+
+    static func deleteRuntime(_ id: String) throws {
+        guard UUID(uuidString: id) != nil else { throw BrisaError("Identificador no válido.") }
+        guard let current = try currentRuntimes().first(where: { $0.target == .runtime(id) }) else { return }
+        if let reason = current.blockedReason { throw BrisaError(reason) }
+        _ = try simctl(["runtime", "delete", id])
+    }
+
     static func delete(_ udid: String) throws {
         guard UUID(uuidString: udid) != nil else { throw BrisaError("Identificador de simulador no válido.") }
         // Se comprueba otra vez: simctl borraría también un simulador encendido.

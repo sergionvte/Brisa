@@ -1,17 +1,18 @@
 import Foundation
 
 enum CleanupCategory: String, CaseIterable, Identifiable, Sendable {
-    case caches, temporary, logs, xcode, simulators, trash
+    case caches, temporary, logs, xcode, simulators, runtimes, orphans, trash
     var id: Self { self }
 
     /// Lo que se borra sin pasar por la papelera.
-    var isPermanent: Bool { self == .simulators || self == .trash }
+    var isPermanent: Bool { self == .simulators || self == .runtimes || self == .trash }
 }
 
 struct CleanupItem: Identifiable, Hashable, Sendable {
     enum Target: Hashable, Sendable {
         case file(URL)
         case simulator(String)
+        case runtime(String)
     }
 
     let name: String

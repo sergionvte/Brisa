@@ -19,6 +19,8 @@ extension CleanupCategory {
         case .logs: "Registros"
         case .xcode: "Restos de Xcode"
         case .simulators: "Simuladores"
+        case .runtimes: "Sistemas de simulador"
+        case .orphans: "Restos de apps desinstaladas"
         case .trash: "Papelera"
         }
     }
@@ -29,6 +31,8 @@ extension CleanupCategory {
         case .logs: "doc.text"
         case .xcode: "hammer"
         case .simulators: "iphone"
+        case .runtimes: "square.stack.3d.down.right"
+        case .orphans: "questionmark.folder"
         case .trash: "trash"
         }
     }
@@ -39,7 +43,17 @@ extension CleanupCategory {
         case .logs: "Historial de funcionamiento de las apps."
         case .xcode: "Xcode los regenera al compilar, salvo las versiones archivadas."
         case .simulators: "Se borran del todo, con las apps y datos que tengan dentro."
+        case .runtimes: "Versiones de iOS y watchOS que descargó Xcode."
+        case .orphans: "Datos de apps que ya no encuentro en tu Mac."
         case .trash: "Se borra del todo."
+        }
+    }
+    /// Aviso visible en la tarjeta antes de marcar nada.
+    var caution: String? {
+        switch self {
+        case .runtimes: "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode."
+        case .orphans: "Cuidado: puede haber datos tuyos, como bases de datos de Docker o partidas guardadas. Revisa cada uno."
+        default: nil
         }
     }
     /// Paleta categórica validada para daltonismo; el orden es fijo.
@@ -50,6 +64,8 @@ extension CleanupCategory {
         case .xcode: .dynamic(0x00B894, 0x00A888)
         case .logs: .dynamic(0xF2A600, 0xD28E05)
         case .trash: .dynamic(0xEE7FAC, 0xE24D8B)
+        case .orphans: .dynamic(0x6A4CE2, 0x9887EF)
+        case .runtimes: .dynamic(0xEC4647, 0xEB6263)
         case .temporary: .dynamic(0x008A17, 0x0AAC23)
         }
     }

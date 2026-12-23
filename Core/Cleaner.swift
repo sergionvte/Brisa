@@ -4,6 +4,7 @@ struct FileOperations: Sendable {
     var trash: @Sendable (URL) throws -> Void
     var delete: @Sendable (URL) throws -> Void
     var deleteSimulator: @Sendable (String) throws -> Void
+    var deleteRuntime: @Sendable (String) throws -> Void = { _ in throw BrisaError("Operación no disponible.") }
 
     static let live = FileOperations(
         trash: { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
@@ -14,10 +15,11 @@ struct FileOperations: Sendable {
                 try FileManager.default.removeItem(at: url)
             }
         },
-        deleteSimulator: { try Simulators.delete($0) })
+        deleteSimulator: { try Simulators.delete($0) },
+        deleteRuntime: { try Simulators.deleteRuntime($0) })
 
     /// Simulacro: mismas comprobaciones, ningún cambio en el disco.
-    static let dryRun = FileOperations(trash: checkPermission, delete: checkPermission, deleteSimulator: { _ in })
+    static let dryRun = FileOperations(trash: checkPermission, delete: checkPermission, deleteSimulator: { _ in }, deleteRuntime: { _ in })
 
     @Sendable private static func checkPermission(_ url: URL) throws {
         guard FileManager.default.isDeletableFile(atPath: url.path(percentEncoded: false)) else {
@@ -41,6 +43,8 @@ struct CleanupReport: Sendable {
 struct Cleaner: Sendable {
     let policy: SafetyPolicy
     var operations = FileOperations.live
+    /// Sin ella no se retiran restos de apps.
+    var orphans: Orphans?
 
     /// `running` se consulta al limpiar, no al analizar: una app puede haberse abierto entretanto.
     func run(_ items: [CleanupItem], running: [RunningApp]) -> CleanupReport {
@@ -52,6 +56,14 @@ struct Cleaner: Sendable {
                 case .simulator(let udid):
                     try operations.deleteSimulator(udid)
                     report.freedBytes += item.bytes
+                case .runtime(let id):
+                    try operations.deleteRuntime(id)
+                    report.freedBytes += item.bytes
+                case .file(let url) where item.category == .orphans:
+                    guard url.existsWithoutFollowingLinks else { continue }
+                    guard orphans?.allows(url, policy: policy) == true else { throw BrisaError("Su app vuelve a estar instalada.") }
+                    try operations.trash(url)
+                    report.trashedBytes += item.bytes
                 case .file(let url) where item.category == .trash:
                     guard policy.allowsPermanentDelete(url) else { throw BrisaError.notAllowed }
                     guard url.existsWithoutFollowingLinks else { continue }

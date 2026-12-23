@@ -9,7 +9,7 @@ xcodebuild build-for-testing -project Brisa.xcodeproj -scheme Brisa -destination
 grep -E 'warning:' $log | grep -v appintents | sort -u || true
 bundle=build/tests/Build/Products/Debug/BrisaTests.xctest
 pids=()
-for suite in SafetyTests ScannerTests SystemTests OrganizerTests DevFoldersTests DryRunTests; do
+for suite in SafetyTests ScannerTests SystemTests OrganizerTests DevFoldersTests DryRunTests OrphansTests; do
   xcrun xctest -XCTest $suite $bundle >$log.$suite 2>&1 & pids+=($!)
 done
 failed=0

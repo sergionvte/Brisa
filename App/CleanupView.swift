@@ -25,7 +25,7 @@ struct CleanupView: View {
             if model.isWorking && !model.hasScanned { ProgressView("Analizando tu Mac…").controlSize(.large) }
         }
         .safeAreaInset(edge: .bottom) {
-            ActionBar(summary: "\(model.selection.count) elementos, \(selectedBytes.asSize)", isWorking: model.isWorking,
+            ActionBar(summary: "\(model.selection.count == 1 ? "1 elemento" : "\(model.selection.count) elementos"), \(selectedBytes.asSize)", isWorking: model.isWorking,
                       isEnabled: !model.selection.isEmpty) { Task { preview = await model.preview(model.selectedItems) } }
         }
         .toolbar {
@@ -106,6 +106,10 @@ private struct CategoryCard: View {
                 }
                 .buttonStyle(.plain)
                 .accessibilityHint(isExpanded ? "Oculta la lista" : "Muestra la lista")
+            }
+            if let caution = category.caution {
+                Label { Text(caution) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
+                    .font(.callout)
             }
             if isExpanded {
                 Divider()

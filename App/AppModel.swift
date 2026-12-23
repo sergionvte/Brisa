@@ -139,7 +139,7 @@ final class AppModel {
     private func performScan() async {
         let home = home, running = running
         let result = await Task.detached(priority: .userInitiated) {
-            (CleanupScanner(policy: SafetyPolicy(home: home)).scan(running: running),
+            (CleanupScanner(policy: SafetyPolicy(home: home), orphans: .live(home: home)).scan(running: running),
              (try? FileManager.default.contentsOfDirectory(atPath: home.appending(path: SafetyPolicy.trashRoot).path)) != nil)
         }.value
         (items, hasFullDiskAccess) = result
@@ -151,16 +151,19 @@ final class AppModel {
         guard !isWorking else { return }
         isWorking = true
         defer { isWorking = false }
-        let cleaner = Cleaner(policy: SafetyPolicy(home: home)), running = running
-        report = await Task.detached(priority: .userInitiated) { cleaner.run(chosen, running: running) }.value
+        let home = home, running = running
+        report = await Task.detached(priority: .userInitiated) {
+            Cleaner(policy: SafetyPolicy(home: home), orphans: .live(home: home)).run(chosen, running: running)
+        }.value
         await performScan()
     }
 
     /// Simulacro de la limpieza, elemento a elemento.
     func preview(_ chosen: [CleanupItem]) async -> Preview {
-        let cleaner = Cleaner(policy: SafetyPolicy(home: home), operations: .dryRun), running = running
+        let home = home, running = running
         let problems = await Task.detached(priority: .userInitiated) {
-            chosen.map { cleaner.run([$0], running: running).failures.first?.message }
+            let cleaner = Cleaner(policy: SafetyPolicy(home: home), operations: .dryRun, orphans: .live(home: home))
+            return chosen.map { cleaner.run([$0], running: running).failures.first?.message }
         }.value
         func rows(permanent: Bool) -> [Preview.Row] {
             zip(chosen, problems).filter { $0.0.category.isPermanent == permanent }.map { item, problem in
@@ -172,10 +175,13 @@ final class AppModel {
         var parts: [String] = []
         if !trash.isEmpty { parts.append("\(total(trash).asSize) irían a la papelera y se podrían recuperar.") }
         if !permanent.isEmpty { parts.append("\(total(permanent).asSize) se borrarían para siempre.") }
+        let hasOrphans = chosen.contains { $0.category == .orphans }
+        let warning = !permanent.isEmpty ? "Entiendo que \(permanent.count) elementos no se podrán recuperar"
+            : hasOrphans ? "He comprobado que no necesito los datos de esas apps" : nil
         return Preview(summary: parts.joined(separator: " "), groups: [
             .init(title: "Se borran para siempre", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: permanent),
             .init(title: "Van a la papelera", symbol: "trash", rows: trash),
-        ], warning: permanent.isEmpty ? nil : "Entiendo que \(permanent.count) elementos no se podrán recuperar",
+        ], warning: warning,
            action: permanent.isEmpty ? "Mover a la papelera" : "Limpiar y borrar") { Task { await self.clean(chosen) } }
     }
 

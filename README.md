@@ -116,7 +116,13 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 | Restos de Xcode | `DerivedData`, `iOS DeviceSupport` | Sí | Papelera |
 | Versiones archivadas de Xcode | `Archives` | **No**: sirven para leer los fallos de lo ya publicado | Papelera |
 | Simuladores | Los apagados, con sus apps y datos | **No** | **Definitivo** |
+| Sistemas de simulador | Versiones de iOS, watchOS y demás que descargó Xcode; suelen contar como «Datos del sistema» | **No**, con aviso | **Definitivo**; se vuelven a descargar en Xcode |
+| Restos de apps desinstaladas | Carpetas de `~/Library` con el identificador de una app que ya no está | **No**, con aviso | Papelera |
 | Papelera | `~/.Trash` | **No** | **Definitivo** |
+
+> [!WARNING]
+> **Sistemas de simulador:** al quitar uno, sus simuladores dejan de funcionar hasta que lo descargues otra vez.
+> **Restos de apps:** puede haber datos tuyos, como bases de datos de Docker o partidas guardadas. Solo se ofrecen si no queda ninguna app del mismo fabricante, pero revisa cada carpeta.
 
 Queda fuera a propósito:
 
@@ -176,7 +182,7 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 - **Lista blanca.** Solo se retiran elementos que están directamente en carpetas conocidas; todo lo demás se rechaza.
 - **Sin atajos.** Las rutas se resuelven antes de actuar, así que un enlace simbólico no puede desviar un borrado.
 - **Doble comprobación.** Lo que se vio en la búsqueda se verifica otra vez al actuar.
-- **Papelera primero.** Solo son definitivos los simuladores y vaciar la papelera.
+- **Papelera primero.** Solo son definitivos los simuladores, sus sistemas y vaciar la papelera.
 - **Procesos del sistema bloqueados.** Cerrar una app es un cierre normal, que te deja guardar. Forzarlo es aparte y pide confirmación.
 - **Restos con posibles datos tuyos** aparecen sin marcar al desinstalar.
 - **Sin red ni telemetría.** Brisa no hace ninguna conexión.
@@ -267,6 +273,9 @@ Compila una vez y ejecuta los grupos en paralelo. Trabajan en carpetas temporale
 Toda acción que mueva o borre debe pasar por `FileOperations`, para que la vista previa pueda simularla.
 
 ## Preguntas frecuentes
+
+**«Datos del sistema» ocupa muchísimo. ¿Se puede limpiar?**
+En parte. Ahí macOS mezcla cachés, sistemas de simulador, contenedores y datos de apps; Brisa cubre los que se pueden identificar con seguridad. Lo que aparece como «macOS» es el propio sistema y no se toca.
 
 **He limpiado y sigo con el mismo espacio.**
 Falta vaciar la papelera.
