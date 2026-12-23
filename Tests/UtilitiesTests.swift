@@ -106,6 +106,19 @@ final class UtilitiesTests: XCTestCase {
         guard case .pass = chord.handle(.dragged(.left)), case .pass = chord.handle(.up(.left)) else { return XCTFail("arrastrar debe funcionar") }
     }
 
+    func testTrackpadClicksAreNeverHeldOrChanged() throws {
+        let input = InputTap(options: .init(buttonChord: true))
+        for type in [CGEventType.leftMouseDown, .rightMouseDown, .leftMouseDragged, .leftMouseUp, .rightMouseUp] {
+            let button: CGMouseButton = [.rightMouseDown, .rightMouseUp].contains(type) ? .right : .left
+            let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: button))
+            event.setIntegerValueField(.mouseEventSubtype, value: 3)
+            let result = input.handle(type, event)
+            XCTAssertTrue(result.deliversCurrent)
+            XCTAssertNil(result.first)
+            XCTAssertEqual(event.type, type)
+        }
+    }
+
     func testAReplayedClickIsNotHeldAgain() throws {
         let input = InputTap(options: .init(buttonChord: true))
         let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left))

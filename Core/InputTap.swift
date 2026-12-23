@@ -41,7 +41,7 @@ final class InputTap: @unchecked Sendable {
         var reversesAny: Bool { reversesMouse || reversesTrackpad }
         /// Clic central tocando o pulsando con tres dedos.
         var threeFingers = false
-        /// Clic central con los botones izquierdo y derecho a la vez.
+        /// Clic central con los botones izquierdo y derecho a la vez, solo con ratón.
         var buttonChord = false
         var isEmpty: Bool { !reversesAny && !threeFingers && !buttonChord }
     }
@@ -113,7 +113,7 @@ final class InputTap: @unchecked Sendable {
     @discardableResult func handle(_ type: CGEventType, _ event: CGEvent) -> Result {
         if event.getIntegerValueField(.eventSourceUserData) == Self.replayed { return Result() }
         if convertWithFingers(type, event) { return Result() }
-        guard options.buttonChord else { return Result() }
+        guard options.buttonChord, !Self.isTrackpadClick(event) else { return Result() }
         let input: ButtonChord.Input? = switch type {
         case .leftMouseDown: .down(.left)
         case .leftMouseUp: .up(.left)
@@ -140,6 +140,11 @@ final class InputTap: @unchecked Sendable {
         case .swallow: return Result(deliversCurrent: false)
         }
         return Result()
+    }
+
+    /// macOS marca así los clics que vienen de una superficie táctil.
+    static func isTrackpadClick(_ event: CGEvent) -> Bool {
+        event.getIntegerValueField(.mouseEventSubtype) == Int64(NSEvent.EventSubtype.touch.rawValue)
     }
 
     private func takeHeld() -> CGEvent? {

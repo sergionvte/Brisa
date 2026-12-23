@@ -193,10 +193,10 @@ Se activan en la sección Utilidades o desde la barra de menús.
 |---|---|---|
 | **Mantener despierto** | Evita que el Mac se duerma solo durante 30 minutos, 1 hora, 2 horas o sin límite. Al cerrar la tapa se duerme igual | Lo gestiona macOS; Brisa no comprueba nada mientras tanto |
 | **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
-| **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho a la vez, o con ambos | Solo se ejecuta al hacer clic o tocar el trackpad |
+| **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
 
 - El desplazamiento y el clic central necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
-- El clic con dos botones funciona como `Emulate3Buttons` en Linux: retiene el primer botón hasta 50 ms por si llega el otro. Un clic rápido se entrega al soltar el botón. Viene apagado.
+- El clic con dos botones funciona como `Emulate3Buttons` en Linux: retiene el primer botón hasta 50 ms por si llega el otro. Un clic rápido se entrega al soltar el botón. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
 - «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.
 - Si tienes abierta otra app que haga lo mismo, como Scroll Reverser o MiddleClick, Brisa te avisa: usa solo una, porque invertir dos veces lo deja como estaba.

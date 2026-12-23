@@ -37,8 +37,8 @@ struct UtilitiesView: View {
                         Text("Tocando o pulsando. Coincide con «Consultar» y «Arrastrar con tres dedos», si los usas.")
                     }
                     Toggle(isOn: $utilities.middleWithButtons) {
-                        Text("Con los botones izquierdo y derecho a la vez")
-                        Text("Como en Linux. Al mantener pulsado un botón, el clic tarda 0,05 segundos más en llegar.")
+                        Text("Con los botones izquierdo y derecho del ratón a la vez")
+                        Text("Como en Linux. Al mantener pulsado un botón del ratón, el clic tarda 0,05 segundos más. El trackpad no cambia.")
                     }
                     if utilities.middleWithFingers { rivalNote(.middleClick) }
                 }
