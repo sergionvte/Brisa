@@ -4,12 +4,13 @@ import SwiftUI
 struct BrisaApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     private let model = AppModel.shared
+    private let monitor = Monitor.shared
 
     var body: some Scene {
         Window("Brisa", id: "main") {
-            RootView().environment(model).themed()
+            RootView().environment(model).environment(monitor).themed()
         }
-        .defaultSize(width: 940, height: 680)
+        .defaultSize(width: 1000, height: 720)
         .commands {
             CommandMenu("Ir") {
                 ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
@@ -23,9 +24,9 @@ struct BrisaApp: App {
         .restorationBehavior(.disabled)
 
         MenuBarExtra {
-            MenuBarView().environment(model).themed()
+            MenuBarView().environment(model).environment(monitor).themed()
         } label: {
-            MenuBarIcon().environment(model)
+            MenuBarIcon().environment(monitor)
         }
         .menuBarExtraStyle(.window)
 
@@ -44,12 +45,12 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .apps: "Apps"
         }
     }
-    var symbol: String {
+    var icon: BrisaIcon {
         switch self {
-        case .home: "house"
-        case .clean: "sparkles"
-        case .organize: "folder"
-        case .apps: "square.grid.2x2"
+        case .home: .home
+        case .clean: .clean
+        case .organize: .organize
+        case .apps: .apps
         }
     }
 }
@@ -60,14 +61,17 @@ enum AppsTab: String { case open, installed }
 /// Las pestañas viven en la barra de herramientas para no sumar secciones.
 struct CleanSection: View {
     @AppStorage("cleanTab") private var tab = CleanTab.system
+    @AppStorage(DeveloperTools.key) private var isDeveloper = false
     var body: some View {
-        Group { if tab == .system { CleanupView() } else { DevelopView() } }
+        Group { if tab == .system || !isDeveloper { CleanupView() } else { DevelopView() } }
             .toolbar {
-                ToolbarItem(placement: .principal) {
-                    Picker("Qué limpiar", selection: $tab) {
-                        Text("Sistema").tag(CleanTab.system)
-                        Text("Desarrollo").tag(CleanTab.development)
-                    }.pickerStyle(.segmented)
+                if isDeveloper {
+                    ToolbarItem(placement: .principal) {
+                        Picker("Qué limpiar", selection: $tab) {
+                            Text("General").tag(CleanTab.system)
+                            Text("Desarrollo").tag(CleanTab.development)
+                        }.pickerStyle(.segmented)
+                    }
                 }
             }
     }
@@ -92,11 +96,15 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     @AppStorage("section") private var section = AppSection.home
+    @AppStorage("welcomed") private var welcomed = false
+    @AppStorage(DeveloperTools.key) private var isDeveloper = false
 
     var body: some View {
         NavigationSplitView {
             List(AppSection.allCases, selection: Binding { section } set: { section = $0 ?? section }) {
-                Label($0.title, systemImage: $0.symbol).listItemTint(theme.accent)
+                section in
+                Label { Text(section.title) } icon: { IconView(icon: section.icon, size: 22).foregroundStyle(theme.accent) }
+                    .font(.title3).padding(.vertical, 5)
             }
             .navigationSplitViewColumnWidth(210)
             .safeAreaInset(edge: .bottom) { SidebarFooter() }
@@ -110,10 +118,13 @@ struct RootView: View {
                 }
             }
             .scrollContentBackground(.hidden)
-            .background(theme.wash)
             .navigationTitle(section.title)
+            .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         }
-        .frame(minWidth: 820, minHeight: 560)
+        .containerBackground(for: .window) { Backdrop(theme: theme, turn: AppSection.allCases.firstIndex(of: section) ?? 0) }
+        .frame(minWidth: 860, minHeight: 600)
         .task { if !model.hasScanned { await model.scan() } }
+        .onChange(of: isDeveloper) { Task { await model.scan() } }
+        .sheet(isPresented: Binding { !welcomed } set: { welcomed = !$0 }) { WelcomeView() }
     }
 }

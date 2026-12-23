@@ -11,12 +11,12 @@ struct TreemapView: View {
             ZStack(alignment: .topLeading) {
                 ForEach(Array(zip(items, rects)), id: \.0.id) { item, rect in
                     block(item, rect)
-                        .frame(width: max(0, rect.width - 2), height: max(0, rect.height - 2))
-                        .offset(x: rect.minX + 1, y: rect.minY + 1)
+                        .frame(width: max(0, rect.width - 4), height: max(0, rect.height - 4))
+                        .offset(x: rect.minX + 2, y: rect.minY + 2)
                 }
             }
         }
-        .animation(.smooth, value: items.map(\.id))
+        .animation(.smooth(duration: 0.3), value: items.map(\.id))
         .accessibilityElement(children: .contain)
         .accessibilityLabel("Mapa de lo que ocupa espacio")
     }
@@ -26,8 +26,8 @@ struct TreemapView: View {
         return Button {
             if isSelected { model.selection.remove(item.id) } else { model.selection.insert(item.id) }
         } label: {
-            RoundedRectangle(cornerRadius: 6)
-                .fill(item.category.color.opacity(isSelected ? 1 : 0.3))
+            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                .fill(item.category.color.gradient.opacity(isSelected ? 1 : 0.32))
                 .overlay(alignment: .topLeading) {
                     if rect.width > 74 && rect.height > 40 {
                         VStack(alignment: .leading, spacing: 1) {

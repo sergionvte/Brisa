@@ -1,7 +1,9 @@
 import SwiftUI
 
 struct OrganizeView: View {
-    @AppStorage("organizeMode") private var mode = Organizer.Mode.files
+    @Environment(\.theme) private var theme
+    @AppStorage("organizeMode") private var savedMode = Organizer.Mode.files
+    @AppStorage(DeveloperTools.key) private var isDeveloper = false
     @AppStorage("organizeFolder") private var folderPath = ""
     @State private var plan: Organizer.Plan?
     @State private var selection: Set<URL> = []
@@ -15,6 +17,7 @@ struct OrganizeView: View {
     private static let home = FileManager.default.homeDirectoryForCurrentUser
     private let organizer = Organizer(home: home, historyURL: .applicationSupportDirectory.appending(path: "Brisa/organizador.json"))
 
+    private var mode: Organizer.Mode { isDeveloper ? savedMode : .files }
     private var folder: URL {
         folderPath.isEmpty ? (mode == .files ? .downloadsDirectory : Self.home.appending(path: "Developer")) : URL(filePath: folderPath)
     }
@@ -23,18 +26,25 @@ struct OrganizeView: View {
     var body: some View {
         List {
             Section {
+                PageHeader(title: plan.map { $0.moves.isEmpty ? "Todo en su sitio" : "\(counted($0.moves.count, "elemento", "elementos")) por ordenar" } ?? "Mirando…",
+                           subtitle: "Brisa propone y tú decides. Nunca sobrescribe y se puede deshacer.", icon: .organize, color: theme.rings[2])
+                    .listRowSeparator(.hidden)
                 HStack {
-                    Picker("Qué ordenar", selection: $mode) {
-                        Text("Archivos por tipo").tag(Organizer.Mode.files)
-                        Text("Proyectos por tecnología").tag(Organizer.Mode.projects)
+                    if isDeveloper {
+                        Picker("Qué ordenar", selection: $savedMode) {
+                            Text("Archivos por tipo").tag(Organizer.Mode.files)
+                            Text("Proyectos por tecnología").tag(Organizer.Mode.projects)
+                        }
+                        .pickerStyle(.segmented).labelsHidden().fixedSize()
+                        Spacer()
+                    } else {
+                        Text("Carpeta").foregroundStyle(.secondary)
                     }
-                    .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    Spacer()
                     Menu(folder.lastPathComponent, systemImage: "folder") {
                         Button("Descargas") { folderPath = URL.downloadsDirectory.path }
                         Button("Escritorio") { folderPath = URL.desktopDirectory.path }
                         Button("Documentos") { folderPath = URL.documentsDirectory.path }
-                        Button("Developer") { folderPath = Self.home.appending(path: "Developer").path }
+                        if isDeveloper { Button("Developer") { folderPath = Self.home.appending(path: "Developer").path } }
                         Divider()
                         Button("Elegir otra…") { isChoosingFolder = true }
                     }

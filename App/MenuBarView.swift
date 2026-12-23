@@ -2,12 +2,12 @@ import SwiftUI
 
 /// Siempre está presente, así que también se encarga de abrir la ventana al arrancar.
 struct MenuBarIcon: View {
-    @Environment(AppModel.self) private var model
+    @Environment(Monitor.self) private var monitor
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(systemName: model.memory.pressure == .normal ? "wind" : model.memory.pressure.symbol)
-            .accessibilityLabel("Brisa: la memoria \(model.memory.pressure.title.lowercased())")
+        Image(systemName: monitor.pressure == .normal ? "wind" : monitor.pressure.symbol)
+            .accessibilityLabel("Brisa. Memoria: \(monitor.pressure.title.lowercased())")
             .task {
                 AppDelegate.openMainWindow = {
                     AppDelegate.showInDock()
@@ -18,64 +18,50 @@ struct MenuBarIcon: View {
     }
 }
 
+/// Se actualiza cada segundo mientras está abierto y se detiene al cerrarlo; el ritmo lo marca `Monitor`.
 struct MenuBarView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 12) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Brisa").font(.headline)
-                    PressureLabel(pressure: model.memory.pressure).font(.callout).foregroundStyle(.secondary)
-                }
-                Spacer()
-                SettingsLink { Label("Ajustes", systemImage: "gearshape").labelStyle(.iconOnly) }.buttonStyle(.borderless).help("Temas y ajustes")
-                Button("Salir de Brisa", systemImage: "power") { NSApp.terminate(nil) }
-                    .labelStyle(.iconOnly).buttonStyle(.borderless).help("Salir de Brisa")
+        VStack(spacing: 10) {
+            header
+            HStack(spacing: 10) {
+                LiveMeter(title: "Memoria", color: theme.rings[0], value: \.memory.fraction, history: \.memoryHistory)
+                LiveMeter(title: "Procesador", color: theme.rings[1], value: \.cpu, history: \.cpuHistory)
             }
-            HStack(spacing: 8) {
-                gauge("Memoria", "memorychip", model.memory.fraction, model.memory.used.asMemory, theme.rings[0])
-                gauge("Procesador", "cpu", model.cpu, "en uso", theme.rings[1])
-                gauge("Disco", "internaldrive", model.disk.fraction, "\(model.disk.free.asSize) libres", theme.rings[2])
-            }
-            VStack(spacing: 2) {
-                ForEach(model.apps.filter { !$0.isProtected }.prefix(5)) { app in
-                    MenuBarAppRow(app: app, share: Double(app.bytes) / Double(max(model.apps.first?.bytes ?? 1, 1)))
-                }
-            }
-            .padding(6).background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
+            DiskRow()
+            LiveApps()
             HStack(spacing: 8) {
                 Button { open(.clean) } label: {
-                    Label(model.suggestedBytes > 0 ? "Limpiar \(model.suggestedBytes.asSize)" : "Limpieza", systemImage: "sparkles").frame(maxWidth: .infinity)
+                    Label(model.suggestedBytes > 0 ? "Limpiar \(model.suggestedBytes.asSize)" : "Limpiar", systemImage: "sparkles").frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.glassProminent)
                 Button { open(nil) } label: { Label("Abrir Brisa", systemImage: "macwindow").frame(maxWidth: .infinity) }.buttonStyle(.glass)
             }
             .controlSize(.large)
         }
-        .padding(14).frame(width: 340)
-        .task {
-            await model.refreshApps()
-            if !model.hasScanned { await model.scan() }
-        }
+        .padding(14).frame(width: 348)
+        .background { Backdrop(theme: theme) }
+        .background { PanelProbe() }
+        .task { if !model.hasScanned { await model.scan() } }
     }
 
-    private func gauge(_ title: String, _ symbol: String, _ value: Double, _ caption: String, _ color: Color) -> some View {
-        VStack(spacing: 6) {
-            ZStack {
-                Circle().stroke(color.opacity(0.18), lineWidth: 6)
-                Circle().trim(from: 0, to: min(max(value, 0), 1)).stroke(color, style: StrokeStyle(lineWidth: 6, lineCap: .round)).rotationEffect(.degrees(-90))
-                Text(value, format: .percent.precision(.fractionLength(0))).font(.callout.weight(.semibold)).monospacedDigit()
+    private var header: some View {
+        HStack(spacing: 10) {
+            Glyph(icon: .wind, color: theme.accent, size: 34)
+            VStack(alignment: .leading, spacing: 1) {
+                Text("Brisa").font(.system(.headline, design: .rounded, weight: .bold))
+                LivePressure()
             }
-            .frame(width: 58, height: 58)
-            Label(title, systemImage: symbol).labelStyle(.titleOnly).font(.caption.weight(.medium))
-            Text(caption).font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+            Spacer()
+            Group {
+                SettingsLink { Label("Ajustes", systemImage: "gearshape.fill") }.help("Ajustes")
+                Button("Salir de Brisa", systemImage: "power") { NSApp.terminate(nil) }.help("Salir de Brisa")
+            }
+            .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
         }
-        .frame(maxWidth: .infinity).padding(.vertical, 12).padding(.horizontal, 4)
-        .background(.quaternary.opacity(0.5), in: .rect(cornerRadius: 14))
-        .accessibilityElement(children: .combine)
     }
 
     private func open(_ section: AppSection?) {
@@ -87,26 +73,84 @@ struct MenuBarView: View {
     }
 }
 
+private struct LivePressure: View {
+    @Environment(Monitor.self) private var monitor
+    var body: some View { PressureLabel(pressure: monitor.pressure).font(.callout).foregroundStyle(.secondary) }
+}
+
+private struct LiveMeter: View {
+    @Environment(Monitor.self) private var monitor
+    let title: String
+    let color: Color
+    let value: KeyPath<Monitor, Double>
+    let history: KeyPath<Monitor, [Double]>
+
+    var body: some View {
+        let value = monitor[keyPath: value]
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 10) {
+                Ring(value: value, color: color, width: 6).frame(width: 38, height: 38)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(value.asPercent).font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit()
+                    Text(title).font(.caption).foregroundStyle(.secondary)
+                }
+            }
+            Sparkline(values: monitor[keyPath: history], color: color).frame(height: 30)
+        }
+        .card(padding: 12)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title).accessibilityValue(value.asPercent)
+    }
+}
+
+private struct DiskRow: View {
+    @Environment(Monitor.self) private var monitor
+    @Environment(\.theme) private var theme
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack {
+                Text("Disco").fontWeight(.medium)
+                Spacer()
+                Text("\(monitor.disk.free.asSize) libres").foregroundStyle(.secondary).monospacedDigit()
+            }
+            .font(.callout)
+            ShareBar(share: monitor.disk.fraction, color: theme.rings[2]).frame(height: 7).background(.primary.opacity(0.1), in: .capsule)
+        }
+        .card(padding: 12)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct LiveApps: View {
+    @Environment(Monitor.self) private var monitor
+    var body: some View {
+        let apps = monitor.apps.filter { !$0.isProtected }.prefix(5), largest = Double(max(apps.first?.bytes ?? 1, 1))
+        VStack(spacing: 0) {
+            ForEach(apps) { MenuBarAppRow(app: $0, share: Double($0.bytes) / largest) }
+        }
+        .padding(6).frame(maxWidth: .infinity).panel(radius: 18)
+    }
+}
+
 private struct MenuBarAppRow: View {
-    @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     let app: AppUsage
     let share: Double
     @State private var isHovering = false
 
     var body: some View {
-        HStack(spacing: 9) {
-            Image(nsImage: app.icon).resizable().frame(width: 24, height: 24).accessibilityHidden(true)
+        HStack(spacing: 10) {
+            Image(nsImage: app.icon).resizable().frame(width: 26, height: 26).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
                 Text(app.name).lineLimit(1)
-                GeometryReader { Capsule().fill(theme.rings[0]).frame(width: max(3, $0.size.width * share)) }.frame(height: 3).accessibilityHidden(true)
+                ShareBar(share: share, color: theme.rings[0]).frame(height: 4)
             }
             Text(app.bytes.asMemory).font(.callout).foregroundStyle(.secondary).monospacedDigit()
-            Button("Cerrar \(app.name)", systemImage: "xmark.circle.fill") { model.quit(app) }
+            Button("Cerrar \(app.name)", systemImage: "xmark.circle.fill") { Monitor.shared.quit(app) }
                 .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(isHovering ? .primary : .tertiary).help("Cerrar \(app.name)")
         }
         .padding(.horizontal, 8).padding(.vertical, 6)
-        .background(isHovering ? AnyShapeStyle(.quaternary) : AnyShapeStyle(.clear), in: .rect(cornerRadius: 9))
+        .background(.primary.opacity(isHovering ? 0.08 : 0), in: .rect(cornerRadius: 12))
         .onHover { isHovering = $0 }
     }
 }

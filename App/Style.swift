@@ -14,45 +14,47 @@ extension Color {
 extension CleanupCategory {
     var title: String {
         switch self {
-        case .caches: "Cachés"
-        case .temporary: "Temporales"
+        case .caches: "Archivos que las apps recrean"
+        case .temporary: "Archivos de paso"
         case .logs: "Registros"
         case .xcode: "Restos de Xcode"
         case .simulators: "Simuladores"
         case .runtimes: "Sistemas de simulador"
-        case .orphans: "Restos de apps desinstaladas"
+        case .orphans: "Restos de apps que ya no tienes"
         case .trash: "Papelera"
         }
     }
-    var symbol: String {
+    var icon: BrisaIcon {
         switch self {
-        case .caches: "shippingbox"
-        case .temporary: "clock.arrow.circlepath"
-        case .logs: "doc.text"
-        case .xcode: "hammer"
-        case .simulators: "iphone"
-        case .runtimes: "square.stack.3d.down.right"
-        case .orphans: "questionmark.folder"
-        case .trash: "trash"
+        case .caches: .caches
+        case .temporary: .temporary
+        case .logs: .logs
+        case .xcode: .hammer
+        case .simulators: .phone
+        case .runtimes: .layers
+        case .orphans: .leftovers
+        case .trash: .trash
         }
     }
     var note: String {
         switch self {
-        case .temporary: "Archivos de paso que nadie ha tocado en 3 días."
-        case .caches: "Las apps las vuelven a crear cuando las necesitan."
-        case .logs: "Historial de funcionamiento de las apps."
+        case .caches: "También llamados cachés. Sirven para ir más rápido y vuelven a crearse solos."
+        case .temporary: "Se usaron un momento y nadie los ha tocado en 3 días."
+        case .logs: "Notas que dejan las apps sobre su funcionamiento."
         case .xcode: "Xcode los regenera al compilar, salvo las versiones archivadas."
         case .simulators: "Se borran del todo, con las apps y datos que tengan dentro."
         case .runtimes: "Versiones de iOS y watchOS que descargó Xcode."
         case .orphans: "Datos de apps que ya no encuentro en tu Mac."
-        case .trash: "Se borra del todo."
+        case .trash: "Se vacía del todo y no se puede recuperar."
         }
     }
+    /// Solo le interesan a quien programa.
+    var isForDevelopers: Bool { self == .xcode || self == .simulators || self == .runtimes }
     /// Aviso visible en la tarjeta antes de marcar nada.
     var caution: String? {
         switch self {
         case .runtimes: "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode."
-        case .orphans: "Cuidado: puede haber datos tuyos, como bases de datos de Docker o partidas guardadas. Revisa cada uno."
+        case .orphans: "Cuidado: puede haber datos tuyos, como partidas guardadas o bases de datos. Revisa cada uno."
         default: nil
         }
     }
@@ -98,41 +100,70 @@ extension MemorySnapshot.Pressure {
 extension Int64 { var asSize: String { formatted(.byteCount(style: .file, spellsOutZero: false)) } }
 extension UInt64 { var asMemory: String { Int64(clamping: self).formatted(.byteCount(style: .memory, spellsOutZero: false)) } }
 
-extension View {
-    func card() -> some View {
-        padding(20)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(.background.secondary, in: .rect(cornerRadius: 18))
+/// "1 carpeta", "3 carpetas".
+func counted(_ count: Int, _ one: String, _ many: String) -> String { "\(count) \(count == 1 ? one : many)" }
+
+/// Placa translúcida sobre el fondo de color. Es un relleno plano: desenfocar en directo gasta mucho más.
+private struct Panel: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    let radius: CGFloat
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous), isDark = scheme == .dark
+        content
+            .background(.white.opacity(isDark ? 0.08 : 0.62), in: shape)
+            .overlay {
+                shape.strokeBorder(LinearGradient(colors: [.white.opacity(isDark ? 0.22 : 0.9), .white.opacity(isDark ? 0.04 : 0.3)],
+                                                  startPoint: .top, endPoint: .bottom)).allowsHitTesting(false)
+            }
     }
 }
 
-struct RingGauge: View {
-    let title: String
-    let value: Double
+extension View {
+    func panel(radius: CGFloat = 20) -> some View { modifier(Panel(radius: radius)) }
+    func card(padding: CGFloat = 18) -> some View {
+        self.padding(padding).frame(maxWidth: .infinity, alignment: .leading).panel()
+    }
+}
+
+/// Icono con volumen, como los de Ajustes del Sistema.
+struct Glyph: View {
+    let icon: BrisaIcon
     let color: Color
-    let caption: String
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    var size: CGFloat = 36
 
     var body: some View {
-        VStack(spacing: 12) {
-            ZStack {
-                Circle().stroke(color.opacity(0.16), lineWidth: 14)
-                Circle().trim(from: 0, to: min(max(value, 0), 1))
-                    .stroke(color, style: StrokeStyle(lineWidth: 14, lineCap: .round))
-                    .rotationEffect(.degrees(-90))
-                Text(value, format: .percent.precision(.fractionLength(0)))
-                    .font(.title.weight(.semibold)).monospacedDigit()
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+        IconView(icon: icon, size: size * 0.6).foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(LinearGradient(colors: [color.mix(with: .white, by: 0.28), color.mix(with: .black, by: 0.14)], startPoint: .top, endPoint: .bottom), in: shape)
+            .overlay { shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom)) }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Cabecera común: qué es esta pantalla y qué va a pasar.
+struct PageHeader<Trailing: View>: View {
+    let title: String
+    let subtitle: String
+    let icon: BrisaIcon
+    let color: Color
+    @ViewBuilder var trailing: Trailing
+
+    var body: some View {
+        HStack(spacing: 16) {
+            Glyph(icon: icon, color: color, size: 56)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit()
+                Text(subtitle).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
-            .frame(width: 124, height: 124)
-            VStack(spacing: 2) {
-                Text(title).font(.headline)
-                Text(caption).font(.callout).foregroundStyle(.secondary)
-            }
+            Spacer(minLength: 12)
+            trailing
         }
-        .animation(reduceMotion ? nil : .smooth(duration: 0.35), value: value)
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue("\(value.formatted(.percent.precision(.fractionLength(0)))), \(caption)")
+        .accessibilityElement(children: .contain)
+    }
+}
+extension PageHeader where Trailing == EmptyView {
+    init(title: String, subtitle: String, icon: BrisaIcon, color: Color) {
+        self.init(title: title, subtitle: subtitle, icon: icon, color: color) { EmptyView() }
     }
 }

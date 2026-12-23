@@ -1,29 +1,9 @@
 import AppKit
 import Observation
 
-struct AppUsage: Identifiable {
-    let id: pid_t
-    let app: NSRunningApplication
-    let name: String
-    let icon: NSImage
-    let bytes: UInt64
-    let lastUsed: Date
-    let isProtected: Bool
-
-    static let idleAfter: TimeInterval = 30 * 60
-    var isIdle: Bool { !isProtected && !app.isActive && Date.now.timeIntervalSince(lastUsed) > Self.idleAfter }
-}
-
 @MainActor @Observable
 final class AppModel {
     static let shared = AppModel()
-
-    private(set) var memory = MemorySnapshot()
-    private(set) var disk = DiskSnapshot()
-    private(set) var cpu = 0.0
-    private(set) var apps: [AppUsage] = []
-    /// Apps a las que se pidió cerrar y siguen abiertas pasados unos segundos.
-    private(set) var stubborn: Set<pid_t> = []
 
     private(set) var items: [CleanupItem] = []
     private(set) var isWorking = false
@@ -35,90 +15,8 @@ final class AppModel {
     private(set) var installed: [InstalledApp] = []
 
     private let home = FileManager.default.homeDirectoryForCurrentUser
-    @ObservationIgnored private var lastUsed: [pid_t: Date] = [:]
-    @ObservationIgnored private var icons: [String: NSImage] = [:]
-    @ObservationIgnored private let started = Date.now
-    @ObservationIgnored private var ticks: CPUTicks?
 
-    private init() {
-        NSWorkspace.shared.notificationCenter.addObserver(
-            forName: NSWorkspace.didDeactivateApplicationNotification, object: nil, queue: .main) { [weak self] note in
-            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
-            guard let pid = app?.processIdentifier else { return }
-            MainActor.assumeIsolated { self?.lastUsed[pid] = .now }
-        }
-        Task { [weak self] in
-            var tick = 0
-            while let self {
-                // Con la ventana tapada o cerrada basta con mantener al día el icono de la barra.
-                let isOnScreen = NSApp?.windows.contains { $0.canBecomeKey && $0.occlusionState.contains(.visible) } == true
-                if isOnScreen || tick % 5 == 0 { self.refreshStats() }
-                if tick % (isOnScreen ? 2 : 30) == 0 { await self.refreshApps() }
-                tick += 1
-                try? await Task.sleep(for: .seconds(2))
-            }
-        }
-    }
-
-    // MARK: Estado
-
-    private func refreshStats() {
-        if let memory = SystemStats.memory(), memory != self.memory { self.memory = memory }
-        if let disk = SystemStats.disk(), disk != self.disk { self.disk = disk }
-        if let now = SystemStats.cpuTicks() {
-            if let ticks { cpu = now.usage(since: ticks) }
-            ticks = now
-        }
-    }
-
-    func refreshApps() async {
-        let usage = await Task.detached(priority: .utility) { ProcessTable.memoryByApp() }.value
-        var seen: [String: AppUsage] = [:]
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy != .prohibited && !app.isTerminated {
-            let pid = app.processIdentifier
-            guard let executable = ProcessTable.path(of: pid), let path = ProcessTable.appPath(of: executable) else { continue }
-            let isProtected = ProcessTable.isProtected(path: path, bundleID: app.bundleIdentifier ?? "", own: Bundle.main.bundleIdentifier)
-            // Los agentes internos de macOS solo serían ruido.
-            if isProtected && app.activationPolicy != .regular { continue }
-            // Un auxiliar no sustituye a la app que lo contiene.
-            if let known = seen[path], known.app.activationPolicy == .regular || app.activationPolicy != .regular { continue }
-            seen[path] = AppUsage(
-                id: pid, app: app, name: app.localizedName ?? URL(filePath: path).deletingPathExtension().lastPathComponent,
-                icon: icon(for: path), bytes: usage[path] ?? 0,
-                lastUsed: app.isActive ? .now : lastUsed[pid] ?? max(started, app.launchDate ?? started), isProtected: isProtected)
-        }
-        apps = seen.values.sorted { $0.bytes > $1.bytes }
-        stubborn.formIntersection(apps.map(\.id))
-    }
-
-    private func icon(for path: String) -> NSImage {
-        if let icon = icons[path] { return icon }
-        let icon = NSWorkspace.shared.icon(forFile: path)
-        icons[path] = icon
-        return icon
-    }
-
-    // MARK: Cerrar
-
-    /// Cierre normal: la app puede pedir que guardes.
-    func quit(_ usage: AppUsage) {
-        guard !usage.isProtected else { return }
-        usage.app.terminate()
-        Task {
-            try? await Task.sleep(for: .seconds(4))
-            if !usage.app.isTerminated { stubborn.insert(usage.id) }
-            await refreshApps()
-        }
-    }
-
-    func forceQuit(_ usage: AppUsage) {
-        guard !usage.isProtected else { return }
-        usage.app.forceTerminate()
-        Task {
-            try? await Task.sleep(for: .seconds(1))
-            await refreshApps()
-        }
-    }
+    private init() {}
 
     // MARK: Limpieza
 
@@ -137,14 +35,25 @@ final class AppModel {
     }
 
     private func performScan() async {
-        let home = home, running = running
+        let home = home, running = running, isDeveloper = DeveloperTools.isOn
         let result = await Task.detached(priority: .userInitiated) {
-            (CleanupScanner(policy: SafetyPolicy(home: home), orphans: .live(home: home)).scan(running: running),
+            (CleanupScanner(policy: SafetyPolicy(home: home), orphans: .live(home: home)).scan(running: running)
+                .filter { isDeveloper || !$0.category.isForDevelopers }.map(Self.withReadableName),
              (try? FileManager.default.contentsOfDirectory(atPath: home.appending(path: SafetyPolicy.trashRoot).path)) != nil)
         }.value
         (items, hasFullDiskAccess) = result
         selection = Set(items.filter(\.isSuggested).map(\.id))
         hasScanned = true
+        Monitor.shared.sampleDisk()
+    }
+
+    /// "com.spotify.client" no le dice nada a casi nadie; "Spotify" sí.
+    private nonisolated static func withReadableName(_ item: CleanupItem) -> CleanupItem {
+        guard item.name.split(separator: ".").count >= 3,
+              let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: item.name) else { return item }
+        var item = item
+        item.name = app.deletingPathExtension().lastPathComponent
+        return item
     }
 
     func clean(_ chosen: [CleanupItem]) async {
@@ -176,7 +85,7 @@ final class AppModel {
         if !trash.isEmpty { parts.append("\(total(trash).asSize) irían a la papelera y se podrían recuperar.") }
         if !permanent.isEmpty { parts.append("\(total(permanent).asSize) se borrarían para siempre.") }
         let hasOrphans = chosen.contains { $0.category == .orphans }
-        let warning = !permanent.isEmpty ? "Entiendo que \(permanent.count) elementos no se podrán recuperar"
+        let warning = !permanent.isEmpty ? permanent.count == 1 ? "Entiendo que ese elemento no se podrá recuperar" : "Entiendo que \(permanent.count) elementos no se podrán recuperar"
             : hasOrphans ? "He comprobado que no necesito los datos de esas apps" : nil
         return Preview(summary: parts.joined(separator: " "), groups: [
             .init(title: "Se borran para siempre", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: permanent),

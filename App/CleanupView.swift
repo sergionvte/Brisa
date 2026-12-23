@@ -2,6 +2,7 @@ import SwiftUI
 
 struct CleanupView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.theme) private var theme
     @State private var preview: Preview?
     @State private var expanded: Set<CleanupCategory> = []
 
@@ -10,22 +11,24 @@ struct CleanupView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
+                PageHeader(title: model.hasScanned ? "\(model.items.reduce(0) { $0 + $1.bytes }.asSize) encontrados" : "Analizando…",
+                           subtitle: "Lo seguro ya está marcado. Cada bloque es algo que ocupa espacio: púlsalo para añadirlo o quitarlo.", icon: .clean, color: theme.accent)
                 if let report = model.report { ReportCard(report: report) }
                 if model.hasScanned && !model.hasFullDiskAccess { accessCard }
-                TreemapView().frame(height: 260)
+                TreemapView().frame(height: 250).padding(10).panel()
                 ForEach(CleanupCategory.allCases.filter { category in model.items.contains { $0.category == category } }) { category in
                     CategoryCard(category: category, isExpanded: Binding { expanded.contains(category) } set: {
                         if $0 { expanded.insert(category) } else { expanded.remove(category) }
                     })
                 }
             }
-            .padding(20)
+            .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)
         }
         .overlay {
             if model.isWorking && !model.hasScanned { ProgressView("Analizando tu Mac…").controlSize(.large) }
         }
         .safeAreaInset(edge: .bottom) {
-            ActionBar(summary: "\(model.selection.count == 1 ? "1 elemento" : "\(model.selection.count) elementos"), \(selectedBytes.asSize)", isWorking: model.isWorking,
+            ActionBar(summary: "\(counted(model.selection.count, "elemento", "elementos")), \(selectedBytes.asSize)", isWorking: model.isWorking,
                       isEnabled: !model.selection.isEmpty) { Task { preview = await model.preview(model.selectedItems) } }
         }
         .toolbar {
@@ -36,7 +39,7 @@ struct CleanupView: View {
 
     private var accessCard: some View {
         HStack {
-            Label("Para ver la papelera y todas las cachés, da a Brisa acceso total al disco y vuelve a abrirla.", systemImage: "lock.shield")
+            Label("macOS no deja a Brisa ver la papelera ni algunos archivos. Para incluirlos, actívala en Acceso total al disco y vuelve a abrirla. Es opcional.", systemImage: "lock.shield")
             Spacer()
             Button("Abrir Ajustes") {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
@@ -91,15 +94,15 @@ private struct CategoryCard: View {
                     if $0 { model.selection.formUnion(available) } else { model.selection.subtract(available) }
                 })
                 .labelsHidden().disabled(available.isEmpty)
-                Button { withAnimation { isExpanded.toggle() } } label: {
+                Button { withAnimation(.snappy(duration: 0.25)) { isExpanded.toggle() } } label: {
                     HStack(spacing: 12) {
-                        RoundedRectangle(cornerRadius: 4).fill(category.color).frame(width: 14, height: 14)
+                        Glyph(icon: category.icon, color: category.color)
                         VStack(alignment: .leading, spacing: 2) {
-                            Label(category.title, systemImage: category.symbol).font(.headline)
+                            Text(category.title).font(.headline)
                             Text(category.note).font(.callout).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text(items.reduce(0) { $0 + $1.bytes }.asSize).monospacedDigit()
+                        Text(items.reduce(0) { $0 + $1.bytes }.asSize).font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
                         Image(systemName: "chevron.right").rotationEffect(.degrees(isExpanded ? 90 : 0)).foregroundStyle(.secondary)
                     }
                     .contentShape(.rect)
@@ -109,7 +112,7 @@ private struct CategoryCard: View {
             }
             if let caution = category.caution {
                 Label { Text(caution) } icon: { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange) }
-                    .font(.callout)
+                    .font(.callout).padding(.leading, 28)
             }
             if isExpanded {
                 Divider()

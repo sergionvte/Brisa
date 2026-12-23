@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 
 /// Brisa está en el Dock solo mientras tiene una ventana abierta; el icono de la barra de menús se queda siempre.
 /// Al iniciar sesión arranca directamente en la barra, sin ventana.
@@ -9,6 +10,7 @@ import AppKit
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         Appearance.current.apply()
+        DeveloperTools.registerDefault()
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -20,6 +22,7 @@ import AppKit
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(windowBecameKey), name: NSWindow.didBecomeKeyNotification, object: nil)
         center.addObserver(self, selector: #selector(windowWillClose), name: NSWindow.willCloseNotification, object: nil)
+        center.addObserver(self, selector: #selector(windowVisibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: nil)
     }
 
     /// Abrirla otra vez desde Spotlight o Finder cuando solo vive en la barra.
@@ -42,6 +45,18 @@ import AppKit
         NSApp.windows.filter { $0.canBecomeMain && ($0.isVisible || $0.isMiniaturized) }
     }
 
+    /// La ventana del panel de la barra; la apunta `PanelProbe`.
+    static weak var panelWindow: NSWindow?
+
+    @objc private func windowVisibilityChanged(_ notification: Notification) { Self.updateMonitor() }
+
+    /// Los medidores siguen a lo que se ve: tapada del todo, minimizada o cerrada cuenta como no visible.
+    static func updateMonitor() {
+        func isSeen(_ window: NSWindow) -> Bool { window.isVisible && window.occlusionState.contains(.visible) }
+        Monitor.shared.watch(window: NSApp.windows.contains { $0.canBecomeMain && $0 !== panelWindow && isSeen($0) },
+                             panel: panelWindow.map(isSeen) ?? false)
+    }
+
     @objc private func windowBecameKey(_ notification: Notification) {
         if (notification.object as? NSWindow)?.canBecomeMain == true { Self.showInDock() }
     }
@@ -50,4 +65,18 @@ import AppKit
         guard let closing = notification.object as? NSWindow, closing.canBecomeMain else { return }
         if Self.regularWindows.allSatisfy({ $0 === closing }) { NSApp.setActivationPolicy(.accessory) }
     }
+}
+
+/// Va dentro del panel de la barra para saber en qué ventana lo muestra macOS.
+struct PanelProbe: NSViewRepresentable {
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            AppDelegate.panelWindow = window
+            // La ventana todavía se está mostrando.
+            DispatchQueue.main.async { AppDelegate.updateMonitor() }
+        }
+    }
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ view: Probe, context: Context) {}
 }

@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct DevelopView: View {
+    @Environment(\.theme) private var theme
     @AppStorage("developFolder") private var folderPath = ""
     @State private var folders: [DevFolder]?
     @State private var selection: Set<URL> = []
@@ -21,9 +22,10 @@ struct DevelopView: View {
     var body: some View {
         List {
             Section {
+                PageHeader(title: folders.map { $0.contains { !$0.isGit } ? "\($0.filter { !$0.isGit }.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize) recreables" : "Nada que recuperar" } ?? "Buscando…",
+                           subtitle: "Dependencias y compilaciones que tus herramientas vuelven a crear.", icon: .code, color: theme.rings[1])
+                    .listRowSeparator(.hidden)
                 HStack {
-                    Text("Dependencias y compilaciones que tus herramientas vuelven a crear.").foregroundStyle(.secondary)
-                    Spacer()
                     Menu(root.lastPathComponent, systemImage: "folder") {
                         Button("Developer") { folderPath = "" }
                         Button("Toda mi carpeta") { folderPath = Self.home.path }
@@ -31,6 +33,7 @@ struct DevelopView: View {
                         Button("Elegir otra…") { isChoosingFolder = true }
                     }
                     .fixedSize()
+                    Spacer()
                     Button(renewable.isSubset(of: selection) && !renewable.isEmpty ? "Desmarcar" : "Marcar todo lo recreable") {
                         if renewable.isSubset(of: selection) { selection.subtract(renewable) } else { selection.formUnion(renewable) }
                     }
@@ -56,7 +59,7 @@ struct DevelopView: View {
             }
         }
         .safeAreaInset(edge: .bottom) {
-            ActionBar(summary: "\(chosen.count) carpetas, \(chosen.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize)", isWorking: isRemoving,
+            ActionBar(summary: "\(counted(chosen.count, "carpeta", "carpetas")), \(chosen.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize)", isWorking: isRemoving,
                       isEnabled: !chosen.isEmpty) { Task { await simulate() } }
         }
         .toolbar { Button("Buscar de nuevo", systemImage: "arrow.clockwise") { round += 1 }.disabled(isRemoving) }
@@ -148,7 +151,16 @@ struct DevelopView: View {
         preview = Preview(summary: "\(total.asSize) irían a la papelera. Hasta que la vacíes, puedes devolverlo a su sitio.", groups: [
             .init(title: "Pierden su historial de Git", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: git),
             .init(title: "Se pueden volver a crear", symbol: "arrow.clockwise", rows: rest),
-        ], warning: git.isEmpty ? nil : "Entiendo que \(git.count) proyectos se quedarán sin sus commits", action: "Mover a la papelera") { remove(chosen) }
+        ], warning: gitWarning(chosen), action: "Mover a la papelera") { remove(chosen) }
+    }
+
+    /// Nombra lo que se perdería de verdad: trabajo que no está en ningún otro sitio.
+    private func gitWarning(_ chosen: [DevFolder]) -> String? {
+        let git = chosen.filter(\.isGit)
+        guard !git.isEmpty else { return nil }
+        let unsaved = git.filter { $0.git?.hasUnsavedWork == true }.map { $0.url.deletingLastPathComponent().lastPathComponent }
+        return unsaved.isEmpty ? "Entiendo que dejo \(counted(git.count, "proyecto", "proyectos")) sin historial en este Mac"
+            : "Entiendo que perderé trabajo que no está subido a ningún sitio en: \(unsaved.formatted(.list(type: .and)))"
     }
 
     private func remove(_ chosen: [DevFolder]) {
@@ -157,7 +169,7 @@ struct DevelopView: View {
         Task {
             let report = await Task.detached(priority: .userInitiated) { finder.remove(chosen) }.value
             isRemoving = false
-            var lines = ["\(chosen.count - report.failures.count) carpetas en la papelera (\(report.trashedBytes.asSize)). Vacíala para recuperar el espacio."]
+            var lines = ["\(counted(chosen.count - report.failures.count, "carpeta", "carpetas")) en la papelera (\(report.trashedBytes.asSize)). Vacíala para recuperar el espacio."]
             if !report.failures.isEmpty { lines.append("Sin quitar: " + report.failures.map { "\($0.name): \($0.message)" }.joined(separator: "; ")) }
             notice = lines.joined(separator: "\n")
             round += 1

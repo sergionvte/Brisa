@@ -9,15 +9,15 @@ struct AppsView: View {
     var body: some View {
         List(model.installed.filter { search.isEmpty || $0.name.localizedStandardContains(search) }) { app in
             HStack(spacing: 12) {
-                Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable().frame(width: 32, height: 32).accessibilityHidden(true)
+                Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 36, height: 36).accessibilityHidden(true)
                 Text(app.name).font(.body.weight(.medium))
                 Spacer()
                 if app.bytes > 0 { Text(app.bytes.asSize).foregroundStyle(.secondary).monospacedDigit() }
                 if app.bundleID != Bundle.main.bundleIdentifier {
-                    Button("Desinstalar…") { chosen = app }.accessibilityLabel("Desinstalar \(app.name)")
+                    Button("Desinstalar…") { chosen = app }.buttonStyle(.glass).accessibilityLabel("Desinstalar \(app.name)")
                 }
             }
-            .padding(.vertical, 4)
+            .padding(.vertical, 5).listRowSeparatorTint(.primary.opacity(0.1))
         }
         .searchable(text: $search, prompt: "Buscar app")
         .overlay { if model.installed.isEmpty { ProgressView() } }
@@ -43,9 +43,14 @@ private struct UninstallSheet: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Label("Desinstalar \(app.name)", systemImage: "eye").font(.title2.weight(.semibold))
-            Text("Vista previa: todavía no se ha tocado nada. La app y lo que marques irán a la papelera. Lo que puede contener documentos o ajustes tuyos aparece sin marcar.")
-                .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(spacing: 16) {
+                Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text("Desinstalar \(app.name)").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text("Vista previa: todavía no se ha tocado nada. La app y lo que marques irán a la papelera. Lo que puede contener documentos o ajustes tuyos aparece sin marcar.")
+                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+            }
             if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
             List {
                 HStack {
@@ -86,7 +91,7 @@ private struct UninstallSheet: View {
                 .buttonStyle(.borderedProminent).disabled(leftovers == nil || isWorking || problem != nil)
             }
         }
-        .padding(24).frame(width: 520, height: 440)
+        .padding(24).frame(width: 560, height: 480)
         .task {
             let found = await model.leftovers(of: app)
             selection = Set(found.filter { !$0.mayHoldData }.map(\.id))

@@ -23,10 +23,12 @@ final class SystemTests: XCTestCase {
         XCTAssertNil(ProcessTable.appPath(of: "/usr/bin/swift"))
     }
 
-    func testOwnMemoryIsReadable() {
-        let usage = ProcessTable.memoryByApp()
-        XCTAssertFalse(usage.isEmpty)
-        XCTAssertGreaterThan(ProcessTable.footprint(of: getpid()), 0)
+    func testMemoryByAppIsStableBetweenReadings() async throws {
+        let table = ProcessTable(), own = try XCTUnwrap(ProcessTable.path(of: getpid()))
+        let key = ProcessTable.appPath(of: own) ?? own
+        let first = await table.memoryByApp(), second = await table.memoryByApp()
+        XCTAssertGreaterThan(first[key] ?? 0, 0)
+        XCTAssertGreaterThan(second[key] ?? 0, 0, "la segunda lectura usa lo recordado")
     }
 
     func testSystemProcessesAreProtected() {

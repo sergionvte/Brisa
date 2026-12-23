@@ -15,7 +15,7 @@ struct CleanupItem: Identifiable, Hashable, Sendable {
         case runtime(String)
     }
 
-    let name: String
+    var name: String
     let detail: String
     let bytes: Int64
     let category: CleanupCategory

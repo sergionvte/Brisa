@@ -32,15 +32,13 @@ struct Preview: Identifiable {
 
 struct PreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.theme) private var theme
     let preview: Preview
     @State private var accepted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            VStack(alignment: .leading, spacing: 4) {
-                Label("Vista previa", systemImage: "eye").font(.title2.weight(.semibold))
-                Text("Es un simulacro: todavía no se ha tocado nada.").foregroundStyle(.secondary)
-            }
+            PageHeader(title: "Vista previa", subtitle: "Es un simulacro: todavía no se ha tocado nada.", icon: .eye, color: theme.accent)
             Text(preview.summary).font(.headline).fixedSize(horizontal: false, vertical: true)
             if preview.skipped > 0 {
                 Label("\(preview.skipped) se saltarían; el motivo está en la lista.", systemImage: "info.circle").foregroundStyle(.secondary)
@@ -87,12 +85,14 @@ struct ActionBar: View {
 
     var body: some View {
         HStack {
-            Text(summary).monospacedDigit()
+            Text(summary).font(.headline).monospacedDigit()
             Spacer()
             if isWorking { ProgressView().controlSize(.small) }
             Button("Vista previa", systemImage: "eye", action: action)
-                .buttonStyle(.glassProminent).controlSize(.large).disabled(!isEnabled || isWorking)
+                .buttonStyle(.glassProminent).controlSize(.extraLarge).disabled(!isEnabled || isWorking)
         }
-        .padding(.horizontal, 20).padding(.vertical, 12).background(.bar)
+        .padding(.leading, 22).padding(.trailing, 10).padding(.vertical, 10)
+        .glassEffect(.regular, in: .capsule)
+        .padding(.horizontal, 24).padding(.bottom, 16)
     }
 }

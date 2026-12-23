@@ -18,6 +18,11 @@
 - **Parte de «Datos del sistema»:** sistemas de simulador y restos de apps sin ninguna app del mismo fabricante. Sin marcar, con aviso y comprobados otra vez al limpiar.
 - Temas, aspecto claro u oscuro y apertura al iniciar sesión (solo instalada en Aplicaciones).
 
+## Rediseño 1.1
+- Para cualquiera: bienvenida, textos sin tecnicismos y lo de programar en segundo plano (`DeveloperTools`).
+- Fondo de malla fijo por tema y sección, paneles translúcidos sin desenfoque en directo e iconos propios de dos tonos.
+- `Monitor` separado de `AppModel` y activo solo con algo a la vista.
+
 ## Reglas de seguridad
 - Lista blanca: solo se retira un hijo directo de carpetas conocidas. Todo lo demás se rechaza, también si llega por un enlace simbólico.
 - Los archivos van a la papelera. Solo papelera y simuladores se borran definitivamente, con otra confirmación y sin venir marcados.

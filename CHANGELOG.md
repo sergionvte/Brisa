@@ -2,6 +2,27 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.1.0]
+
+Rediseño completo, pensado también para quien abre Brisa por primera vez.
+
+### Añadido
+- Bienvenida al abrirla por primera vez; se puede volver a ver desde Ajustes.
+- Iconos propios para secciones y categorías.
+- Curvas de memoria y procesador en Inicio y en la barra de menús.
+- **Opciones para programar** en Ajustes: simuladores, dependencias y proyectos solo aparecen si el Mac se usa para eso.
+
+### Cambiado
+- Aspecto nuevo en toda la app, con un fondo de color distinto en cada sección.
+- Textos sin tecnicismos y nombres de apps en lugar de identificadores.
+- El panel de la barra de menús se actualiza cada segundo mientras está abierto.
+- Mucho menos consumo: los medidores los anima el sistema y todo se detiene cuando no hay nada a la vista.
+- «Abrir al iniciar sesión» está solo en Ajustes.
+- Al quitar un `.git`, el aviso nombra los proyectos que perderían trabajo sin subir.
+
+### Corregido
+- Las releases ya no incluyen datos de quien las compila.
+
 ## [1.0.0]
 
 Primera versión.

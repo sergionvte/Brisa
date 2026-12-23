@@ -1,16 +1,31 @@
 import Darwin
 import Foundation
 
-enum ProcessTable {
+/// Recuerda a qué app pertenece cada proceso, para que las lecturas seguidas cuesten poco.
+actor ProcessTable {
+    private struct Known {
+        let started: UInt64
+        let app: String
+    }
+    private var known: [pid_t: Known] = [:]
+
     /// Memoria por app, sumando sus procesos auxiliares. Clave: ruta de la app.
-    static func memoryByApp() -> [String: UInt64] {
+    func memoryByApp() -> [String: UInt64] {
         var pids = [pid_t](repeating: 0, count: Int(proc_listallpids(nil, 0)) + 64)
         let count = proc_listallpids(&pids, Int32(pids.count * MemoryLayout<pid_t>.size))
         var usage: [String: UInt64] = [:]
+        var alive: [pid_t: Known] = [:]
         for pid in pids.prefix(Int(max(count, 0))) where pid > 0 {
-            guard let path = path(of: pid) else { continue }
-            usage[appPath(of: path) ?? path, default: 0] += footprint(of: pid)
+            // Los procesos de otros usuarios no se pueden medir.
+            guard let info = Self.usage(of: pid) else { continue }
+            // macOS reutiliza los números de proceso; la hora de inicio los distingue.
+            var entry = known[pid].flatMap { $0.started == info.ri_proc_start_abstime ? $0 : nil }
+            if entry == nil, let path = Self.path(of: pid) { entry = Known(started: info.ri_proc_start_abstime, app: Self.appPath(of: path) ?? path) }
+            guard let entry else { continue }
+            alive[pid] = entry
+            usage[entry.app, default: 0] += info.ri_phys_footprint
         }
+        known = alive
         return usage
     }
 
@@ -20,13 +35,13 @@ enum ProcessTable {
         return "/" + parts[...index].joined(separator: "/")
     }
 
-    /// La misma cifra que muestra Monitor de Actividad; 0 si el proceso es de otro usuario.
-    static func footprint(of pid: pid_t) -> UInt64 {
+    /// Incluye la misma cifra de memoria que muestra Monitor de Actividad.
+    private static func usage(of pid: pid_t) -> rusage_info_v4? {
         var info = rusage_info_v4()
         let result = withUnsafeMutablePointer(to: &info) {
             $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
         }
-        return result == 0 ? info.ri_phys_footprint : 0
+        return result == 0 ? info : nil
     }
 
     static func isProtected(path: String, bundleID: String, own: String?) -> Bool {

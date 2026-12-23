@@ -32,10 +32,28 @@ enum Theme: String, CaseIterable, Identifiable {
         case .grafito: [.dynamic(0x5F6672, 0x8A93A1), .dynamic(0x7C8594, 0xA9B1BD), .dynamic(0x454B55, 0x6B7380)]
         }
     }
+}
 
-    /// Velo de color muy suave detrás del contenido.
-    var wash: some View {
-        LinearGradient(colors: [accent.opacity(0.14), accent.opacity(0.02)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+/// Fondo de toda la ventana. Es una imagen fija: solo se recalcula al cambiar de tema, de aspecto o de sección.
+struct Backdrop: View {
+    @Environment(\.colorScheme) private var scheme
+    let theme: Theme
+    /// Cada sección gira los colores del tema.
+    var turn = 0
+
+    var body: some View {
+        let colors = theme.rings, isDark = scheme == .dark
+        let tones = (0..<3).map { index in
+            let color = colors[(index + turn) % 3]
+            return isDark ? color.mix(with: .black, by: 0.4) : color.mix(with: .white, by: 0.62)
+        }
+        let base = isDark ? colors[turn % 3].mix(with: Color(red: 0.05, green: 0.05, blue: 0.1), by: 0.8) : Color(red: 0.965, green: 0.972, blue: 0.985)
+        MeshGradient(width: 3, height: 3,
+                     points: [[0, 0], [0.45, 0], [1, 0], [0, 0.55], [0.6, 0.42], [1, 0.5], [0, 1], [0.5, 1], [1, 1]],
+                     colors: [tones[0], tones[0].mix(with: tones[1], by: 0.5), tones[1],
+                              tones[0].mix(with: base, by: 0.45), base.mix(with: tones[1], by: 0.35), tones[1].mix(with: base, by: 0.5),
+                              base, base.mix(with: tones[2], by: 0.45), tones[2]])
+            .ignoresSafeArea().accessibilityHidden(true)
     }
 }
 
@@ -70,6 +88,8 @@ extension View { func themed() -> some View { modifier(Themed()) } }
 struct SettingsView: View {
     @AppStorage("theme") private var theme = Theme.brisa
     @AppStorage("appearance") private var appearance = Appearance.system
+    @AppStorage(DeveloperTools.key) private var isDeveloper = false
+    @AppStorage("welcomed") private var welcomed = true
 
     var body: some View {
         Form {
@@ -83,6 +103,18 @@ struct SettingsView: View {
                 Picker("Aspecto", selection: $appearance) { ForEach(Appearance.allCases, id: \.self) { Text($0.title) } }.pickerStyle(.segmented)
                 LoginToggle()
             }
+            Section {
+                Toggle(isOn: $isDeveloper) {
+                    Text("Opciones para programar")
+                    Text("Simuladores, restos de Xcode, dependencias y proyectos.")
+                }
+                LabeledContent("¿Qué hace Brisa?") {
+                    Button("Ver la bienvenida") {
+                        welcomed = false
+                        AppDelegate.openMainWindow?()
+                    }
+                }
+            }
         }
         .formStyle(.grouped)
         .frame(width: 440).fixedSize(horizontal: false, vertical: true)
@@ -92,9 +124,9 @@ struct SettingsView: View {
     private func swatch(_ option: Theme) -> some View {
         Button { theme = option } label: {
             VStack(spacing: 8) {
-                HStack(spacing: 5) { ForEach(0..<3) { Circle().fill(option.rings[$0]).frame(width: 20, height: 20) } }
+                HStack(spacing: 5) { ForEach(0..<3) { Circle().fill(option.rings[$0].gradient).frame(width: 20, height: 20) } }
                     .frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background(option.accent.opacity(0.14), in: .rect(cornerRadius: 12))
+                    .background { Backdrop(theme: option).clipShape(.rect(cornerRadius: 12)) }
                     .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(option.accent, lineWidth: option == theme ? 2.5 : 0) }
                 Text(option.title).font(.callout.weight(option == theme ? .semibold : .regular))
             }
@@ -107,10 +139,7 @@ struct SettingsView: View {
 
 struct SidebarFooter: View {
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            LoginToggle()
-            SettingsLink { Label("Temas y ajustes", systemImage: "paintpalette") }.buttonStyle(.borderless)
-        }
-        .padding(14)
+        SettingsLink { Label("Ajustes", systemImage: "gearshape.fill") }
+            .buttonStyle(.borderless).padding(14).frame(maxWidth: .infinity, alignment: .leading)
     }
 }

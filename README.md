@@ -10,7 +10,7 @@
   <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con los medidores de memoria, procesador y disco">
 </p>
 
-Brisa es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet, no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
+Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet, no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
 
 ## Contenido
 
@@ -23,6 +23,7 @@ Brisa es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se
 - [Organizar](#organizar)
 - [Seguridad](#seguridad)
 - [Releases](#releases)
+- [Consumo](#consumo)
 - [Desarrollo](#desarrollo)
 - [Preguntas frecuentes](#preguntas-frecuentes)
 - [Licencia](#licencia)
@@ -32,13 +33,15 @@ Brisa es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se
 | Sección | Para qué sirve |
 |---|---|
 | **Inicio** | Memoria, procesador y disco en vivo, y un acceso directo a cada tarea. |
-| **Limpiar → Sistema** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en un mapa de bloques por tamaño. |
-| **Limpiar → Desarrollo** | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
+| **Limpiar → General** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en un mapa de bloques por tamaño. |
+| **Limpiar → Desarrollo** (opcional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Apps por consumo de memoria; destaca las que llevas 30 minutos sin usar. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
 
 También tiene un panel en la **barra de menús**, seis temas de color y aspecto claro, oscuro o automático.
+
+Lo de programar (Desarrollo, simuladores, restos de Xcode y proyectos) aparece solo si Brisa ve que usas el Mac para eso. Se activa o se quita en **Ajustes → Opciones para programar**.
 
 ## Instalación
 
@@ -83,26 +86,28 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 ## Uso
 
 1. Elige una tarea en **Inicio** o en la barra lateral.
-2. Marca lo que quieras. Lo seguro ya viene marcado en Sistema; en Desarrollo no hay nada marcado.
+2. Marca lo que quieras. Lo seguro ya viene marcado en General; en Desarrollo no hay nada marcado.
 3. Pulsa **Vista previa**. Es un simulacro: hace las mismas comprobaciones que la acción real, sin mover nada, y dice qué se saltaría y por qué.
 4. Confirma. Si algo es irreversible o borra un historial de Git, antes hay que aceptar un aviso.
 
-**Mover a la papelera no libera espacio** hasta que la vacías, desde Finder o desde Limpiar → Sistema → Papelera.
+**Mover a la papelera no libera espacio** hasta que la vacías, desde Finder o desde Limpiar → General → Papelera.
 
 ### Ventana, Dock y barra de menús
+
+<img src="docs/imagenes/barra.png" width="300" alt="Panel de la barra de menús con memoria, procesador, disco y las apps que más gastan">
 
 - Con la ventana abierta, Brisa aparece en el Dock.
 - Al cerrarla sale del Dock y se queda en la barra de menús.
 - Para volver a abrirla, usa el panel de la barra, Spotlight o Finder.
 - Si arranca al iniciar sesión, está pensada para aparecer solo en la barra.
-- El interruptor de inicio de sesión solo funciona con la app en `/Applications` o `~/Applications`.
+- «Abrir al iniciar sesión» está en Ajustes y solo funciona con la app en `/Applications` o `~/Applications`.
 
 ### Atajos
 
 | Atajo | Acción |
 |---|---|
 | <kbd>⌘1</kbd> a <kbd>⌘4</kbd> | Inicio, Limpiar, Organizar y Apps |
-| <kbd>⌘,</kbd> | Temas y ajustes |
+| <kbd>⌘,</kbd> | Ajustes |
 | <kbd>⌘W</kbd> | Cerrar la ventana y dejar Brisa en la barra |
 | <kbd>⌘Q</kbd> | Salir del todo |
 
@@ -193,6 +198,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.1.0** (sin publicar) | macOS 26 o posterior | Rediseño, bienvenida, iconos propios y menos consumo: [ver cambios](CHANGELOG.md#110) |
 | **1.0.0** | macOS 26 o posterior | Primera versión: [ver cambios](CHANGELOG.md#100) |
 
 ### Descargar e instalar
@@ -236,6 +242,21 @@ Se usa [SemVer](https://semver.org/lang/es/), `MAYOR.MENOR.PARCHE`:
 
 El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma SHA-256. Con `--publicar` crea también la etiqueta `vX.Y.Z` y la release. Se detiene si hay cambios sin guardar, commits sin subir o una versión repetida.
 
+## Consumo
+
+| Situación | Procesador | Memoria |
+|---|---|---|
+| Ventana y panel cerrados | Sin actividad apreciable | unos 28 MB |
+| Ventana abierta en Inicio | alrededor del 1 % de un núcleo | unos 55 MB |
+| Panel de la barra abierto, al segundo | 0,7 % de un núcleo | unos 28 MB |
+
+Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace posible:
+
+- **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ve la ventana o el panel. Si falta memoria, avisa macOS.
+- **Los medidores son capas de Core Animation**, que anima el servidor gráfico y no la app.
+- **Solo se redibuja lo que cambia.** Cada medidor es una vista independiente y las lecturas se redondean a lo que se muestra.
+- **Se recuerda a qué app pertenece cada proceso** en vez de preguntarlo en cada lectura.
+
 ## Desarrollo
 
 ### Estructura
@@ -268,7 +289,8 @@ Compila una vez y ejecuta los grupos en paralelo. Trabajan en carpetas temporale
 - **Un lenguaje:** una `Rule` nueva en `Core/DevFolders.swift` y su caso en `Tests/DevFoldersTests.swift`.
 - **Una carpeta que limpiar:** `cleanupRoots` o `singleFolders` en `Core/SafetyPolicy.swift`, con su test.
 - **Un tema:** un caso en `App/Theme.swift`.
-- **El icono:** `App/AppIcon.icon` se abre con Icon Composer, incluido en Xcode.
+- **Un icono de la interfaz:** un caso en `App/BrisaIcon.swift`, sobre una cuadrícula de 24 puntos.
+- **El icono de la app:** `App/AppIcon.icon` se abre con Icon Composer, incluido en Xcode.
 
 Toda acción que mueva o borre debe pasar por `FileOperations`, para que la vista previa pueda simularla.
 
