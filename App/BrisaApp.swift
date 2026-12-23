@@ -5,10 +5,11 @@ struct BrisaApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     private let model = AppModel.shared
     private let monitor = Monitor.shared
+    private let utilities = Utilities.shared
 
     var body: some Scene {
         Window("Brisa", id: "main") {
-            RootView().environment(model).environment(monitor).themed()
+            RootView().environment(model).environment(monitor).environment(utilities).themed()
         }
         .defaultSize(width: 1000, height: 720)
         .commands {
@@ -24,9 +25,9 @@ struct BrisaApp: App {
         .restorationBehavior(.disabled)
 
         MenuBarExtra {
-            MenuBarView().environment(model).environment(monitor).themed()
+            MenuBarView().environment(model).environment(monitor).environment(utilities).themed()
         } label: {
-            MenuBarIcon().environment(monitor)
+            MenuBarIcon().environment(monitor).environment(utilities)
         }
         .menuBarExtraStyle(.window)
 
@@ -35,7 +36,7 @@ struct BrisaApp: App {
 }
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case home, clean, organize, apps
+    case home, clean, organize, apps, tools
     var id: Self { self }
     var title: String {
         switch self {
@@ -43,6 +44,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .clean: "Limpiar"
         case .organize: "Organizar"
         case .apps: "Apps"
+        case .tools: "Utilidades"
         }
     }
     var icon: BrisaIcon {
@@ -51,6 +53,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .clean: .clean
         case .organize: .organize
         case .apps: .apps
+        case .tools: .tools
         }
     }
 }
@@ -115,6 +118,7 @@ struct RootView: View {
                 case .clean: CleanSection()
                 case .organize: OrganizeView()
                 case .apps: AppsSection()
+                case .tools: UtilitiesView()
                 }
             }
             .scrollContentBackground(.hidden)

@@ -1,0 +1,86 @@
+import IOKit.pwr_mgt
+import XCTest
+
+final class UtilitiesTests: XCTestCase {
+    // MARK: Rueda
+
+    private func scroll(phase: Int64 = 0, momentum: Int64 = 0) throws -> CGEvent {
+        let event = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 2, wheel1: 3, wheel2: -2, wheel3: 0))
+        event.setIntegerValueField(.scrollWheelEventScrollPhase, value: phase)
+        event.setIntegerValueField(.scrollWheelEventMomentumPhase, value: momentum)
+        return event
+    }
+    private let fields: [CGEventField] = [.scrollWheelEventDeltaAxis1, .scrollWheelEventDeltaAxis2, .scrollWheelEventPointDeltaAxis1,
+                                          .scrollWheelEventPointDeltaAxis2, .scrollWheelEventFixedPtDeltaAxis1, .scrollWheelEventFixedPtDeltaAxis2]
+
+    func testWheelIsReversedOnEveryAxis() throws {
+        let event = try scroll(), before = fields.map(event.getDoubleValueField)
+        XCTAssertEqual(before[0], 3)
+        InputTap.reverseIfWheel(event)
+        XCTAssertEqual(fields.map(event.getDoubleValueField), before.map { -$0 })
+    }
+
+    func testTrackpadAndItsInertiaAreLeftAlone() throws {
+        for event in [try scroll(phase: 2), try scroll(momentum: 2)] {
+            let before = fields.map(event.getDoubleValueField)
+            InputTap.reverseIfWheel(event)
+            XCTAssertEqual(fields.map(event.getDoubleValueField), before)
+        }
+    }
+
+    // MARK: Clic central
+
+    private let three = [CGPoint(x: 0.3, y: 0.5), CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.7, y: 0.5)]
+
+    private func recognizes(_ steps: [([CGPoint], TimeInterval)]) -> Bool {
+        var tap = ThreeFingerTap()
+        return steps.map { tap.update($0.0, at: $0.1) }.last ?? false
+    }
+
+    func testThreeFingerTap() {
+        let moved = three.map { CGPoint(x: $0.x + 0.1, y: $0.y) }
+        XCTAssertTrue(recognizes([([three[0]], 0), (three, 0.02), ([three[1]], 0.12), ([], 0.14)]), "los dedos no bajan ni suben a la vez")
+        XCTAssertFalse(recognizes([(three, 0), ([], 0.6)]), "demasiado largo")
+        XCTAssertFalse(recognizes([(three, 0), (moved, 0.1), ([], 0.15)]), "es un deslizamiento")
+        XCTAssertFalse(recognizes([(Array(three.prefix(2)), 0), ([], 0.1)]), "dos dedos")
+        XCTAssertFalse(recognizes([(three, 0), (three + [.zero], 0.05), (three, 0.1), ([], 0.15)]), "cuatro dedos")
+    }
+
+    func testPressingWithThreeFingersBecomesAMiddleClickUntilRelease() throws {
+        let input = InputTap(options: .init(middleClick: true)), now = ProcessInfo.processInfo.systemUptime
+        func send(_ type: CGEventType) throws -> CGEvent {
+            let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: .left))
+            input.handle(type, event)
+            return event
+        }
+        XCTAssertFalse(input.touchesChanged(three, at: now))
+        let down = try send(.leftMouseDown)
+        XCTAssertEqual(down.type, .otherMouseDown)
+        XCTAssertEqual(down.getIntegerValueField(.mouseEventButtonNumber), 2)
+        XCTAssertFalse(input.touchesChanged([], at: now + 0.1), "no debe sumar otro clic")
+        XCTAssertEqual(try send(.leftMouseDragged).type, .otherMouseDragged)
+        XCTAssertEqual(try send(.leftMouseUp).type, .otherMouseUp)
+        XCTAssertEqual(try send(.leftMouseDown).type, .leftMouseDown, "sin tres dedos, un clic normal")
+        _ = input.touchesChanged(three, at: now - 5)
+        XCTAssertEqual(try send(.leftMouseDown).type, .leftMouseDown, "un dato viejo del trackpad no afecta al ratón")
+    }
+
+    // MARK: Despierto
+
+    private func assertions() -> [[String: Any]] {
+        var all: Unmanaged<CFDictionary>?
+        guard IOPMCopyAssertionsByProcess(&all) == kIOReturnSuccess, let byProcess = all?.takeRetainedValue() as? [NSNumber: [[String: Any]]] else { return [] }
+        return (byProcess[NSNumber(value: getpid())] ?? []).filter { ($0[kIOPMAssertionNameKey] as? String)?.hasPrefix("Brisa") == true }
+    }
+
+    func testAwakeAsksMacOSAndStops() throws {
+        let screen = try XCTUnwrap(Awake(seconds: 60, allowsDisplaySleep: false))
+        XCTAssertEqual(assertions().first?[kIOPMAssertionTypeKey] as? String, kIOPMAssertPreventUserIdleDisplaySleep)
+        XCTAssertEqual(assertions().first?[kIOPMAssertionTimeoutKey] as? Double, 60)
+        screen.stop()
+        XCTAssertTrue(assertions().isEmpty)
+        let system = try XCTUnwrap(Awake(seconds: nil, allowsDisplaySleep: true))
+        XCTAssertEqual(assertions().first?[kIOPMAssertionTypeKey] as? String, kIOPMAssertPreventUserIdleSystemSleep)
+        system.stop()
+    }
+}

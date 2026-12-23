@@ -3,11 +3,12 @@ import SwiftUI
 /// Siempre está presente, así que también se encarga de abrir la ventana al arrancar.
 struct MenuBarIcon: View {
     @Environment(Monitor.self) private var monitor
+    @Environment(Utilities.self) private var utilities
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(systemName: monitor.pressure == .normal ? "wind" : monitor.pressure.symbol)
-            .accessibilityLabel("Brisa. Memoria: \(monitor.pressure.title.lowercased())")
+        Image(systemName: monitor.pressure != .normal ? monitor.pressure.symbol : utilities.isAwake ? "cup.and.saucer.fill" : "wind")
+            .accessibilityLabel("Brisa. Memoria: \(monitor.pressure.title.lowercased())\(utilities.isAwake ? ". Manteniendo el Mac despierto" : "")")
             .task {
                 AppDelegate.openMainWindow = {
                     AppDelegate.showInDock()
@@ -31,6 +32,7 @@ struct MenuBarView: View {
                 LiveMeter(title: "Memoria", color: theme.rings[0], value: \.memory.fraction, history: \.memoryHistory)
                 LiveMeter(title: "Procesador", color: theme.rings[1], value: \.cpu, history: \.cpuHistory)
             }
+            QuickUtilities()
             DiskRow()
             LiveApps()
             HStack(spacing: 8) {

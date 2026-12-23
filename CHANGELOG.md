@@ -2,6 +2,14 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.2.0]
+
+### Añadido
+- Sección **Utilidades**, con botones rápidos en la barra de menús:
+  - **Mantener despierto** durante 30 minutos, 1 o 2 horas, o sin límite, con opción de dejar apagar la pantalla.
+  - **Invertir la rueda del ratón** sin cambiar el trackpad.
+  - **Clic central con tres dedos**, tocando o pulsando el trackpad.
+
 ## [1.1.0]
 
 Rediseño completo, pensado también para quien abre Brisa por primera vez.

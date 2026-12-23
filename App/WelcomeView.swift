@@ -30,6 +30,7 @@ struct WelcomeView: View {
                 point(.clean, theme.rings[0], "Recupera espacio", "Brisa encuentra archivos que ya no hacen falta y te explica qué es cada uno.")
                 point(.memory, theme.rings[1], "Libera memoria", "Mira qué apps gastan más y cierra las que no usas.")
                 point(.organize, theme.rings[2], "Ordena tus carpetas", "Reparte Descargas o el Escritorio por tipo de archivo. Si no te gusta, lo deshaces.")
+                point(.tools, CleanupCategory.caches.color, "Pequeñas utilidades", "Mantén el Mac despierto, invierte la rueda del ratón o haz clic central con tres dedos.")
                 point(.shield, .green, "Tú decides siempre", "Antes de cada cambio ves una lista de lo que va a pasar. Casi todo va a la papelera, así que puedes recuperarlo.")
             }
             Button { dismiss() } label: { Text("Empezar").frame(width: 180) }

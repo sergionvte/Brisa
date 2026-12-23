@@ -21,6 +21,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 - [Qué limpia exactamente](#qué-limpia-exactamente)
 - [Carpetas de desarrollo](#carpetas-de-desarrollo)
 - [Organizar](#organizar)
+- [Utilidades](#utilidades)
 - [Seguridad](#seguridad)
 - [Releases](#releases)
 - [Consumo](#consumo)
@@ -38,6 +39,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Apps por consumo de memoria; destaca las que llevas 30 minutos sin usar. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
+| **Utilidades** | Mantener el Mac despierto, invertir la rueda del ratón y clic central con tres dedos. |
 
 También tiene un panel en la **barra de menús**, seis temas de color y aspecto claro, oscuro o automático.
 
@@ -79,6 +81,7 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 |---|---|---|
 | Acceso total al disco | Ver la papelera y algunas cachés protegidas, como la de Safari | No; sin él, Brisa muestra lo que puede leer |
 | Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
+| Accesibilidad | Invertir la rueda y el clic central. Brisa solo recibe desplazamientos, clics izquierdos y toques del trackpad; nunca el teclado | Solo para esas dos utilidades |
 | Abrir al iniciar sesión | Arrancar con el Mac | No |
 
 El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
@@ -106,7 +109,7 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 
 | Atajo | Acción |
 |---|---|
-| <kbd>⌘1</kbd> a <kbd>⌘4</kbd> | Inicio, Limpiar, Organizar y Apps |
+| <kbd>⌘1</kbd> a <kbd>⌘5</kbd> | Inicio, Limpiar, Organizar, Apps y Utilidades |
 | <kbd>⌘,</kbd> | Ajustes |
 | <kbd>⌘W</kbd> | Cerrar la ventana y dejar Brisa en la barra |
 | <kbd>⌘Q</kbd> | Salir del todo |
@@ -182,6 +185,22 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 - **Deshacer** revierte la última organización. Se guardan las 20 más recientes.
 - No acepta tu carpeta personal entera, `~/Library`, carpetas ocultas ni repositorios de Git. iCloud Drive sí.
 
+## Utilidades
+
+Se activan en la sección Utilidades o desde la barra de menús.
+
+| Utilidad | Qué hace | Cómo ahorra |
+|---|---|---|
+| **Mantener despierto** | Evita que el Mac se duerma solo durante 30 minutos, 1 hora, 2 horas o sin límite. Al cerrar la tapa se duerme igual | Lo gestiona macOS; Brisa no comprueba nada mientras tanto |
+| **Invertir la rueda** | Cambia el sentido de la rueda del ratón; el trackpad y el Magic Mouse siguen igual | Solo se ejecuta al girar la rueda |
+| **Clic central** | Tocar o pulsar con tres dedos equivale al botón central | Solo se ejecuta al hacer clic o tocar el trackpad |
+
+- La rueda y el clic central necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
+- «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
+- «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.
+- Si tienes abierta otra app que haga lo mismo, como Scroll Reverser o MiddleClick, Brisa te avisa: usa solo una, porque invertir la rueda dos veces la deja como estaba.
+- Las releases llevan firma local, así que al actualizar puede que macOS vuelva a pedir el permiso.
+
 ## Seguridad
 
 - **Lista blanca.** Solo se retiran elementos que están directamente en carpetas conocidas; todo lo demás se rechaza.
@@ -198,6 +217,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.2.0** (sin publicar) | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |
 | **1.1.0** | macOS 26 o posterior | Rediseño, bienvenida, iconos propios y menos consumo: [ver cambios](CHANGELOG.md#110) |
 | **1.0.0** | macOS 26 o posterior | Primera versión: [ver cambios](CHANGELOG.md#100) |
 

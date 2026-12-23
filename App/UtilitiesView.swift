@@ -1,0 +1,124 @@
+import SwiftUI
+
+struct UtilitiesView: View {
+    @Environment(Utilities.self) private var utilities
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        @Bindable var utilities = utilities
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                PageHeader(title: "Utilidades", subtitle: "Pequeñas mejoras para el día a día. Apagadas no gastan nada.", icon: .tools, color: theme.accent)
+                if utilities.needsPermission || utilities.hasFailed { permissionCard }
+                card(.coffee, theme.rings[0], "Mantener despierto",
+                     "Tu Mac no se dormirá solo: útil para descargas, presentaciones o vídeos. Al cerrar la tapa se duerme igual.",
+                     isOn: Binding { utilities.isAwake } set: { if $0 != utilities.isAwake { utilities.toggleAwake() } }) {
+                    HStack(spacing: 16) {
+                        Picker("Durante", selection: $utilities.duration) {
+                            ForEach(Utilities.Duration.allCases) { Text($0.title) }
+                        }
+                        .pickerStyle(.segmented).fixedSize()
+                        Spacer(minLength: 0)
+                        if utilities.isAwake { Text(utilities.awakeStatus).foregroundStyle(.secondary).monospacedDigit() }
+                    }
+                    Toggle("Dejar que se apague la pantalla", isOn: $utilities.allowsDisplaySleep)
+                }
+                card(.scroll, theme.rings[1], "Invertir la rueda del ratón",
+                     "La rueda va al revés que el trackpad, como en Windows. El trackpad y el Magic Mouse siguen igual.",
+                     isOn: $utilities.reversesWheel) { rivalNote(.wheel) }
+                card(.middleClick, theme.rings[2], "Clic central con tres dedos",
+                     "Toca o pulsa el trackpad con tres dedos para abrir enlaces en otra pestaña o cerrar pestañas.",
+                     isOn: $utilities.middleClick) {
+                    Text("Si usas «Consultar» o «Arrastrar con tres dedos» en los ajustes del trackpad, coincidirán con este gesto.")
+                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    rivalNote(.middleClick)
+                }
+            }
+            .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            utilities.refreshPermission()
+            utilities.refreshRivals()
+        }
+        .onAppear { utilities.refreshRivals() }
+    }
+
+    @ViewBuilder private func rivalNote(_ kind: Utilities.Kind) -> some View {
+        if let name = utilities.rivals[kind]?.localizedName {
+            HStack(spacing: 12) {
+                Label { Text("\(name) está abierta y hace lo mismo. Usa solo una de las dos.") } icon: {
+                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
+                }
+                .font(.callout)
+                Spacer(minLength: 0)
+                Button("Cerrar \(name)") { utilities.quitRival(kind) }.buttonStyle(.glass)
+            }
+        }
+    }
+
+    private var permissionCard: some View {
+        HStack(spacing: 14) {
+            Glyph(icon: .shield, color: .orange)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(utilities.hasFailed ? "macOS no ha dejado activarlo" : "Falta un permiso").font(.headline)
+                Text(utilities.hasFailed ? "Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo."
+                     : "Para cambiar la rueda o los clics, macOS pide activar Brisa en Accesibilidad. No lee lo que escribes.")
+                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 8)
+            Button("Abrir Ajustes") {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
+            }
+            .buttonStyle(.glassProminent)
+        }
+        .card()
+    }
+
+    private func card(_ icon: BrisaIcon, _ color: Color, _ title: String, _ text: String, isOn: Binding<Bool>,
+                      @ViewBuilder options: () -> some View = { EmptyView() }) -> some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 14) {
+                Glyph(icon: icon, color: color, size: 44)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title).font(.headline)
+                    Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 12)
+                Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.large)
+            }
+            VStack(alignment: .leading, spacing: 10) { options().padding(.top, 2) }.padding(.leading, 58).padding(.top, 10)
+        }
+        .card()
+    }
+}
+
+/// Los tres interruptores, a mano en la barra de menús.
+struct QuickUtilities: View {
+    @Environment(Utilities.self) private var utilities
+    @Environment(\.theme) private var theme
+
+    var body: some View {
+        HStack(spacing: 8) {
+            tile(.coffee, "Despierto", utilities.isAwake, help: "Mantener despierto: \(utilities.awakeStatus.lowercased())") { utilities.toggleAwake() }
+            tile(.scroll, "Rueda", utilities.reversesWheel, needsPermission: true, help: "Invertir la rueda del ratón") { utilities.reversesWheel.toggle() }
+            tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, help: "Clic central con tres dedos") { utilities.middleClick.toggle() }
+        }
+    }
+
+    private func tile(_ icon: BrisaIcon, _ title: String, _ isOn: Bool, needsPermission: Bool = false, help: String, action: @escaping () -> Void) -> some View {
+        let isBlocked = isOn && needsPermission && (!utilities.isTrusted || utilities.hasFailed)
+        return Button(action: action) {
+            VStack(spacing: 5) {
+                IconView(icon: icon, size: 22)
+                Text(isBlocked ? "Falta permiso" : title).font(.caption.weight(.medium)).lineLimit(1)
+            }
+            .foregroundStyle(isOn && !isBlocked ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .frame(maxWidth: .infinity).padding(.vertical, 9)
+            .background(isOn && !isBlocked ? theme.accent.mix(with: .black, by: 0.18) : .clear, in: .rect(cornerRadius: 16, style: .continuous))
+            .panel(radius: 16)
+        }
+        .buttonStyle(LiftStyle())
+        .help(isBlocked ? "Activa Brisa en Ajustes del Sistema, Accesibilidad" : help)
+        .accessibilityLabel(help).accessibilityAddTraits(isOn ? .isSelected : [])
+    }
+}
