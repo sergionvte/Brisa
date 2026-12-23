@@ -1,4 +1,5 @@
 import IOKit.pwr_mgt
+import Synchronization
 import XCTest
 
 final class UtilitiesTests: XCTestCase {
@@ -70,6 +71,18 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(try send(.leftMouseDragged).type, .otherMouseDragged)
         XCTAssertEqual(try send(.leftMouseUp).type, .otherMouseUp)
         XCTAssertEqual(try send(.leftMouseDown).type, .leftMouseDown, "sin tres dedos, un clic normal")
+    }
+
+    /// Media hora de dedos en el trackpad. Antes, cada aviso alargaba la cadena de llamadas hasta cerrar la app.
+    @MainActor func testTheTrackpadCanBeUsedForLong() {
+        final class Counter: Sendable { let value = Mutex(0) }
+        let counter = Counter(), trackpad = Trackpad(), frames = 200_000
+        // Dos dedos y una posición imposible: así no se cuentan los avisos reales que lleguen mientras tanto.
+        let mark = CGPoint(x: -1, y: -1)
+        XCTAssertTrue(trackpad.start { _, center in if center == mark { counter.value.withLock { $0 += 1 } } })
+        for _ in 0..<frames { Trackpad.deliver(fingers: 2, center: mark) }
+        trackpad.stop()
+        XCTAssertEqual(counter.value.withLock { $0 }, frames)
     }
 
     @MainActor func testTheTrackpadCanBeRead() {

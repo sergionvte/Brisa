@@ -29,11 +29,21 @@ final class Trackpad {
     }
 
     /// La función de aviso es de C y no admite contexto.
-    nonisolated private static let handler = Mutex<Handler?>(nil)
+    /// El objeto es necesario: al sacar una función suelta de un `Mutex`, Swift la envuelve otra vez en cada lectura,
+    /// y tras miles de avisos llamarla desborda la pila.
+    nonisolated private static let listener = Mutex<Listener?>(nil)
+    private final class Listener: Sendable {
+        let handler: Handler
+        init(_ handler: @escaping Handler) { self.handler = handler }
+    }
     nonisolated private static let callback: Callback = { _, touches, count, _, _ in
         let fingers = Int(count)
         let center = fingers == 3 ? touches.map { Trackpad.center(of: $0, count: fingers) } ?? .zero : .zero
-        Trackpad.handler.withLock { $0 }?(fingers, center)
+        Trackpad.deliver(fingers: fingers, center: center)
+    }
+
+    nonisolated static func deliver(fingers: Int, center: CGPoint) {
+        listener.withLock { $0 }?.handler(fingers, center)
     }
 
     /// Cada dedo ocupa 96 bytes; su posición, de 0 a 1, son dos `Float` en el 32.
@@ -56,7 +66,7 @@ final class Trackpad {
         stop()
         guard let api = API() else { return false }
         self.api = api
-        Self.handler.withLock { $0 = handler }
+        Self.listener.withLock { $0 = Listener(handler) }
         connect()
         // Al despertar, el trackpad deja de avisar hasta que se vuelve a pedir.
         wake = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -68,7 +78,7 @@ final class Trackpad {
 
     func stop() {
         disconnect()
-        Self.handler.withLock { $0 = nil }
+        Self.listener.withLock { $0 = nil }
         if let wake { NSWorkspace.shared.notificationCenter.removeObserver(wake) }
         wake = nil
         if iterator != 0 { IOObjectRelease(iterator) }
