@@ -207,7 +207,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 3. Descomprímelo y mueve `Brisa.app` a tu carpeta Aplicaciones.
 
 > [!IMPORTANT]
-> Las releases llevan una firma de desarrollo y **no están notarizadas por Apple**, así que macOS puede bloquearlas en otros Mac. Distribuirlas sin avisos requiere un certificado *Developer ID* y notarización. Mientras tanto, en otro equipo lo recomendable es [compilar desde el código](#desde-el-código).
+> Las releases llevan una firma local, sin identidad (*ad hoc*), y **no están notarizadas por Apple**, así que macOS puede bloquearlas en otros Mac. Distribuirlas sin avisos requiere un certificado *Developer ID* y notarización. Mientras tanto, en otro equipo lo recomendable es [compilar desde el código](#desde-el-código).
 
 ### Numeración
 

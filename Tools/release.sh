@@ -21,11 +21,18 @@ Tools/test.sh
 xcodebuild build -project Brisa.xcodeproj -scheme Brisa -configuration Release -destination 'generic/platform=macOS' \
   -derivedDataPath build/release -quiet
 app=build/release/Build/Products/Release/Brisa.app
+# La firma de desarrollo lleva dentro el correo de la cuenta de Apple; lo que se publica va con firma anónima.
+# Los símbolos de depuración guardan las rutas del equipo donde se compiló.
+strip -S -x "$app/Contents/MacOS/Brisa"
+codesign --force --deep --options runtime --sign - "$app"
 codesign --verify --deep --strict "$app"
+if codesign -dvv "$app" 2>&1 | grep -q "^Authority=" || grep -rqaE "Apple Development: |$HOME/" "$app"; then
+  echo "La app contiene datos personales; no se publica."; exit 1
+fi
 
 mkdir -p dist
 zip="Brisa-$version.zip"
-ditto -c -k --sequesterRsrc --keepParent "$app" "dist/$zip"
+ditto -c -k --norsrc --noextattr --keepParent "$app" "dist/$zip"
 (cd dist && shasum -a 256 "$zip" | tee "$zip.sha256")
 echo "Listo: dist/$zip"
 
