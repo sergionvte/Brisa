@@ -1,0 +1,50 @@
+name: Brisa
+options:
+  bundleIdPrefix: com.sergionvte
+  developmentLanguage: es
+  deploymentTarget: { macOS: "26.0" }
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: U7S7N6VUPM
+    CODE_SIGN_STYLE: Automatic
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEAD_CODE_STRIPPING: YES
+targets:
+  Brisa:
+    type: application
+    platform: macOS
+    sources:
+      - Core
+      - path: App
+        excludes: ["AppIcon.icon"]
+      - path: App/AppIcon.icon
+        type: file
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sergionvte.brisa
+        GENERATE_INFOPLIST_FILE: YES
+        DEVELOPMENT_LANGUAGE: es
+        INFOPLIST_KEY_NSDownloadsFolderUsageDescription: Brisa ordena los archivos de Descargas cuando se lo pides.
+        INFOPLIST_KEY_NSDesktopFolderUsageDescription: Brisa ordena los archivos del Escritorio cuando se lo pides.
+        INFOPLIST_KEY_NSDocumentsFolderUsageDescription: Brisa ordena los archivos de Documentos cuando se lo pides.
+        INFOPLIST_KEY_CFBundleDisplayName: Brisa
+        INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
+        INFOPLIST_KEY_NSHumanReadableCopyright: ""
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: NO
+  BrisaTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [Core, Tests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.sergionvte.brisa.tests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Brisa:
+    build: { targets: { Brisa: all, BrisaTests: [test] } }
+    test: { targets: [BrisaTests] }

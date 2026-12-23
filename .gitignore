@@ -1,0 +1,9 @@
+# Compilación
+build/
+dist/
+
+# Lo genera XcodeGen desde project.yml
+Brisa.xcodeproj/
+
+xcuserdata/
+.DS_Store

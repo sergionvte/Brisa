@@ -1,0 +1,288 @@
+<p align="center">
+  <img src="docs/imagenes/icono.png" width="128" alt="Icono de Brisa: tres corrientes de aire sobre un fondo turquesa">
+</p>
+
+<h1 align="center">Brisa</h1>
+
+<p align="center">Limpia, ordena y aligera tu Mac, viendo siempre antes qué va a pasar.</p>
+
+<p align="center">
+  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con los medidores de memoria, procesador y disco">
+</p>
+
+Brisa es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet, no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
+
+## Contenido
+
+- [Qué hace](#qué-hace)
+- [Instalación](#instalación)
+- [Permisos](#permisos)
+- [Uso](#uso)
+- [Qué limpia exactamente](#qué-limpia-exactamente)
+- [Carpetas de desarrollo](#carpetas-de-desarrollo)
+- [Organizar](#organizar)
+- [Seguridad](#seguridad)
+- [Releases](#releases)
+- [Desarrollo](#desarrollo)
+- [Preguntas frecuentes](#preguntas-frecuentes)
+- [Licencia](#licencia)
+
+## Qué hace
+
+| Sección | Para qué sirve |
+|---|---|
+| **Inicio** | Memoria, procesador y disco en vivo, y un acceso directo a cada tarea. |
+| **Limpiar → Sistema** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en un mapa de bloques por tamaño. |
+| **Limpiar → Desarrollo** | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
+| **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
+| **Apps → Abiertas** | Apps por consumo de memoria; destaca las que llevas 30 minutos sin usar. |
+| **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
+
+También tiene un panel en la **barra de menús**, seis temas de color y aspecto claro, oscuro o automático.
+
+## Instalación
+
+Necesitas **macOS 26 o posterior**.
+
+### Desde el código
+
+Hacen falta Xcode (probado con la versión 27.3) y [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+
+```bash
+brew install xcodegen
+```
+
+Dentro de la carpeta del proyecto:
+
+```bash
+Tools/install.sh
+```
+
+El script compila la versión final, cierra Brisa si está abierta, la copia en `~/Applications` y la abre. Para firmarla con otra cuenta, cambia `DEVELOPMENT_TEAM` en `project.yml`.
+
+### Desde una release
+
+Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la firma.
+
+### Desinstalar
+
+1. Apaga «Abrir al iniciar sesión».
+2. Sal desde el botón de encendido del panel de la barra de menús.
+3. Lleva a la papelera `~/Applications/Brisa.app`, `~/Library/Application Support/Brisa` y `~/Library/Preferences/com.sergionvte.brisa.plist`.
+
+## Permisos
+
+| Permiso | Para qué | ¿Obligatorio? |
+|---|---|---|
+| Acceso total al disco | Ver la papelera y algunas cachés protegidas, como la de Safari | No; sin él, Brisa muestra lo que puede leer |
+| Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
+| Abrir al iniciar sesión | Arrancar con el Mac | No |
+
+El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
+
+## Uso
+
+1. Elige una tarea en **Inicio** o en la barra lateral.
+2. Marca lo que quieras. Lo seguro ya viene marcado en Sistema; en Desarrollo no hay nada marcado.
+3. Pulsa **Vista previa**. Es un simulacro: hace las mismas comprobaciones que la acción real, sin mover nada, y dice qué se saltaría y por qué.
+4. Confirma. Si algo es irreversible o borra un historial de Git, antes hay que aceptar un aviso.
+
+**Mover a la papelera no libera espacio** hasta que la vacías, desde Finder o desde Limpiar → Sistema → Papelera.
+
+### Ventana, Dock y barra de menús
+
+- Con la ventana abierta, Brisa aparece en el Dock.
+- Al cerrarla sale del Dock y se queda en la barra de menús.
+- Para volver a abrirla, usa el panel de la barra, Spotlight o Finder.
+- Si arranca al iniciar sesión, está pensada para aparecer solo en la barra.
+- El interruptor de inicio de sesión solo funciona con la app en `/Applications` o `~/Applications`.
+
+### Atajos
+
+| Atajo | Acción |
+|---|---|
+| <kbd>⌘1</kbd> a <kbd>⌘4</kbd> | Inicio, Limpiar, Organizar y Apps |
+| <kbd>⌘,</kbd> | Temas y ajustes |
+| <kbd>⌘W</kbd> | Cerrar la ventana y dejar Brisa en la barra |
+| <kbd>⌘Q</kbd> | Salir del todo |
+
+## Qué limpia exactamente
+
+| Categoría | Dónde | ¿Marcado? | Destino |
+|---|---|---|---|
+| Cachés | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Sí | Papelera |
+| Temporales | `/private/tmp`, `/private/var/tmp` y la carpeta temporal del usuario; solo lo tuyo que nadie ha tocado en 3 días | Sí | Papelera |
+| Registros | `~/Library/Logs`, informes de fallos | Sí | Papelera |
+| Restos de Xcode | `DerivedData`, `iOS DeviceSupport` | Sí | Papelera |
+| Versiones archivadas de Xcode | `Archives` | **No**: sirven para leer los fallos de lo ya publicado | Papelera |
+| Simuladores | Los apagados, con sus apps y datos | **No** | **Definitivo** |
+| Papelera | `~/.Trash` | **No** | **Definitivo** |
+
+Queda fuera a propósito:
+
+- **Cachés de Apple**, salvo la de Safari.
+- **Cachés de apps abiertas.** Se comprueba otra vez justo antes de limpiar.
+- **«Purgar» la memoria.** macOS la vuelve a llenar enseguida; lo que ayuda es cerrar apps.
+- **La caché de DNS y `sleepimage`.** Piden permisos de administrador y no dan espacio útil.
+- **Los `.DS_Store`.** Casi no ocupan y guardan cómo ves cada carpeta.
+
+## Carpetas de desarrollo
+
+Una carpeta solo cuenta si la acompaña el archivo que demuestra que se puede recrear. Un `build` o un `vendor` cualquiera no se toca.
+
+| Lenguaje | Carpetas | Se reconoce por |
+|---|---|---|
+| Python | `.venv`, `venv`, `env` | `pyvenv.cfg` dentro |
+| Python | `.tox`, `.nox` | `tox.ini`, `noxfile.py` o `pyproject.toml` |
+| JavaScript y TypeScript | `node_modules`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.parcel-cache`, `.angular` | `package.json` |
+| Go | `vendor` | `go.mod` y `modules.txt` dentro |
+| Rust | `target` | `Cargo.toml` |
+| Java y Kotlin | `target`, `build`, `.gradle` | `pom.xml` o archivos de Gradle |
+| Swift | `.build`, `Pods` | `Package.swift` o `Podfile` |
+| C y C++ | `build`, `cmake-build-*` | `CMakeCache.txt` dentro |
+| .NET | `bin`, `obj` | `*.csproj`, `*.fsproj` o `*.vbproj` |
+| PHP | `vendor` | `composer.json` y `autoload.php` dentro |
+| Dart y Flutter | `.dart_tool`, `build` | `pubspec.yaml` |
+| Elixir | `_build`, `deps` | `mix.exs` |
+| Zig | `.zig-cache`, `zig-out` | `build.zig` |
+| Terraform | `.terraform` | `*.tf` |
+
+Incluye además las descargas comunes de cada herramienta, como `~/go/pkg/mod`, `~/.cargo/registry` o `~/.gradle/caches`.
+
+- Si la carpeta está guardada en Git, no se ofrece.
+- La búsqueda baja hasta ocho niveles y no entra en carpetas ocultas ni en `~/Library`.
+
+### Historial de Git
+
+Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los archivos se quedan. Por eso:
+
+- nunca viene marcado;
+- muestra los archivos con cambios, los commits sin subir y si no tiene servidor remoto;
+- queda bloqueado si hay *worktrees* que dependen de él;
+- pide aceptar un aviso antes de continuar.
+
+## Organizar
+
+**Archivos por tipo** reparte los archivos sueltos en Imágenes, Videos, Audio, Documentos, Código, Datos, Comprimidos, Ejecutables, Fuentes, Torrents y Otros. No entra en subcarpetas ni toca archivos ocultos, enlaces o descargas a medias.
+
+**Proyectos por tecnología** detecta Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift y Fullstack. No hay ninguno marcado, porque mover un proyecto puede romper rutas guardadas y entornos virtuales. Los que tienen *worktrees* de Git no se mueven.
+
+- Nunca sobrescribe: si el nombre existe, añade un número.
+- **Deshacer** revierte la última organización. Se guardan las 20 más recientes.
+- No acepta tu carpeta personal entera, `~/Library`, carpetas ocultas ni repositorios de Git. iCloud Drive sí.
+
+## Seguridad
+
+- **Lista blanca.** Solo se retiran elementos que están directamente en carpetas conocidas; todo lo demás se rechaza.
+- **Sin atajos.** Las rutas se resuelven antes de actuar, así que un enlace simbólico no puede desviar un borrado.
+- **Doble comprobación.** Lo que se vio en la búsqueda se verifica otra vez al actuar.
+- **Papelera primero.** Solo son definitivos los simuladores y vaciar la papelera.
+- **Procesos del sistema bloqueados.** Cerrar una app es un cierre normal, que te deja guardar. Forzarlo es aparte y pide confirmación.
+- **Restos con posibles datos tuyos** aparecen sin marcar al desinstalar.
+- **Sin red ni telemetría.** Brisa no hace ninguna conexión.
+
+## Releases
+
+Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y los cambios de cada una en [CHANGELOG.md](CHANGELOG.md).
+
+| Versión | Requisitos | Contenido |
+|---|---|---|
+| **1.0.0** | macOS 26 o posterior | Primera versión: [ver cambios](CHANGELOG.md#100) |
+
+### Descargar e instalar
+
+1. Descarga `Brisa-X.Y.Z.zip` y `Brisa-X.Y.Z.zip.sha256`.
+2. Comprueba que el archivo llegó bien:
+
+   ```bash
+   shasum -a 256 -c Brisa-X.Y.Z.zip.sha256
+   ```
+
+3. Descomprímelo y mueve `Brisa.app` a tu carpeta Aplicaciones.
+
+> [!IMPORTANT]
+> Las releases llevan una firma de desarrollo y **no están notarizadas por Apple**, así que macOS puede bloquearlas en otros Mac. Distribuirlas sin avisos requiere un certificado *Developer ID* y notarización. Mientras tanto, en otro equipo lo recomendable es [compilar desde el código](#desde-el-código).
+
+### Numeración
+
+Se usa [SemVer](https://semver.org/lang/es/), `MAYOR.MENOR.PARCHE`:
+
+- **MAYOR:** cambia algo que ya usabas o sube la versión mínima de macOS.
+- **MENOR:** funciones nuevas.
+- **PARCHE:** correcciones.
+
+### Publicar una versión
+
+1. Cambia `MARKETING_VERSION` en `project.yml` y suma 1 a `CURRENT_PROJECT_VERSION`.
+2. Añade la sección `## [X.Y.Z]` a `CHANGELOG.md`; será el texto de la release.
+3. Actualiza la tabla de arriba.
+4. Prepara los archivos en `dist/`, sin publicar nada:
+
+   ```bash
+   Tools/release.sh
+   ```
+
+5. Guarda los cambios, súbelos a `main` y publica. Necesita [GitHub CLI](https://cli.github.com) con la sesión iniciada:
+
+   ```bash
+   Tools/release.sh --publicar
+   ```
+
+El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma SHA-256. Con `--publicar` crea también la etiqueta `vX.Y.Z` y la release. Se detiene si hay cambios sin guardar, commits sin subir o una versión repetida.
+
+## Desarrollo
+
+### Estructura
+
+| Ruta | Contenido |
+|---|---|
+| `Core/` | Lógica sin interfaz: seguridad, búsqueda, limpieza, organizador, procesos y medidores |
+| `App/` | Interfaz SwiftUI, barra de menús, temas e icono |
+| `Tests/` | Tests de `Core`, con carpetas temporales |
+| `Tools/` | `test.sh`, `install.sh` y `release.sh` |
+| `docs/` | Diseño, plan e imágenes |
+| `project.yml` | Definición del proyecto para XcodeGen |
+
+`Brisa.xcodeproj` no está en el repositorio porque se genera. Para trabajar en Xcode:
+
+```bash
+xcodegen generate && open Brisa.xcodeproj
+```
+
+### Tests
+
+```bash
+Tools/test.sh
+```
+
+Compila una vez y ejecuta los grupos en paralelo. Trabajan en carpetas temporales y no tocan tus archivos.
+
+### Cómo añadir cosas
+
+- **Un lenguaje:** una `Rule` nueva en `Core/DevFolders.swift` y su caso en `Tests/DevFoldersTests.swift`.
+- **Una carpeta que limpiar:** `cleanupRoots` o `singleFolders` en `Core/SafetyPolicy.swift`, con su test.
+- **Un tema:** un caso en `App/Theme.swift`.
+- **El icono:** `App/AppIcon.icon` se abre con Icon Composer, incluido en Xcode.
+
+Toda acción que mueva o borre debe pasar por `FileOperations`, para que la vista previa pueda simularla.
+
+## Preguntas frecuentes
+
+**He limpiado y sigo con el mismo espacio.**
+Falta vaciar la papelera.
+
+**¿Por qué una caché sale bloqueada?**
+Su app está abierta. Ciérrala y analiza de nuevo.
+
+**¿Por qué Safari parece usar tan poca memoria?**
+macOS ejecuta las pestañas como procesos aparte y Brisa no los suma.
+
+**He quitado un `.venv` o un `node_modules`. ¿Cómo lo recupero?**
+Devuélvelo desde la papelera o usa el comando que Brisa muestra junto a cada carpeta.
+
+**No puedo desinstalar una app.**
+Si pertenece al administrador, Brisa no tiene permiso. Arrástrala a la papelera desde Finder.
+
+## Licencia
+
+Todavía no se ha elegido una licencia. Mientras no haya un archivo `LICENSE`, se reservan todos los derechos.
