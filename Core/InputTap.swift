@@ -1,4 +1,5 @@
 import AppKit
+import Synchronization
 
 /// Reconoce un toque con tres dedos: bajan, casi no se mueven y suben enseguida.
 struct ThreeFingerTap {
@@ -10,9 +11,9 @@ struct ThreeFingerTap {
     private var anchor: CGPoint?
     private var isValid = false
 
-    /// Devuelve `true` al levantar los dedos si ha sido un toque.
-    mutating func update(_ touches: [CGPoint], at time: TimeInterval) -> Bool {
-        if touches.isEmpty {
+    /// Devuelve `true` al levantar los dedos si ha sido un toque. `center` solo cuenta con tres dedos.
+    mutating func update(fingers: Int, center: CGPoint, at time: TimeInterval) -> Bool {
+        if fingers == 0 {
             defer { self = ThreeFingerTap() }
             return isValid && anchor != nil && time - (began ?? time) <= Self.maximumDuration
         }
@@ -20,9 +21,8 @@ struct ThreeFingerTap {
             began = time
             isValid = true
         }
-        if touches.count > 3 { isValid = false }
-        if touches.count == 3 {
-            let center = CGPoint(x: touches.reduce(0) { $0 + $1.x } / 3, y: touches.reduce(0) { $0 + $1.y } / 3)
+        if fingers > 3 { isValid = false }
+        if fingers == 3 {
             if let anchor { if hypot(center.x - anchor.x, center.y - anchor.y) > Self.maximumDrift { isValid = false } } else { anchor = center }
         }
         return false
@@ -46,19 +46,14 @@ final class InputTap: @unchecked Sendable {
         var isEmpty: Bool { !reversesAny && !threeFingers && !buttonChord }
     }
 
-    /// `NSEvent.EventType.gesture`, que CGEventType no nombra.
-    private static let gesture = UInt32(NSEvent.EventType.gesture.rawValue)
-    /// Pasado este tiempo sin noticias del trackpad, el clic viene de un ratón.
-    static let touchLifetime = 1.0
     /// Marca los clics que Brisa retuvo y vuelve a entregar, para no retenerlos otra vez.
     static let replayed: Int64 = 0x42726973
 
     private let options: Options
     private var port: CFMachPort?
+    /// Lo escribe el hilo del trackpad y lo lee el de los clics.
+    private let touch = Mutex((fingers: 0, tap: ThreeFingerTap()))
     // Solo los usa el hilo del tap.
-    private var fingers = 0
-    private var lastTouch: TimeInterval = 0
-    private var tap = ThreeFingerTap()
     private var isConverting = false
     private var chord = ButtonChord()
     private var held: CGEvent?
@@ -72,7 +67,6 @@ final class InputTap: @unchecked Sendable {
         if options.reversesAny { types.append(CGEventType.scrollWheel.rawValue) }
         if options.threeFingers || options.buttonChord { types += [CGEventType.leftMouseDown, .leftMouseUp, .leftMouseDragged].map(\.rawValue) }
         if options.buttonChord { types += [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDragged].map(\.rawValue) }
-        if options.threeFingers { types.append(Self.gesture) }
         guard !types.isEmpty, let port = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
             eventsOfInterest: types.reduce(0) { $0 | CGEventMask(1) << CGEventMask($1) },
@@ -172,9 +166,12 @@ final class InputTap: @unchecked Sendable {
             if let port, CFMachPortIsValid(port) { CGEvent.tapEnable(tap: port, enable: true) }
         case .scrollWheel: if Self.isTrackpad(event) ? options.reversesTrackpad : options.reversesMouse { Self.reverse(event) }
         case .leftMouseDown:
-            isConverting = options.threeFingers && fingers == 3 && ProcessInfo.processInfo.systemUptime - lastTouch < Self.touchLifetime
+            isConverting = options.threeFingers && Self.isTrackpadClick(event) && touch.withLock {
+                guard $0.fingers == 3 else { return false }
+                $0.tap.cancel()
+                return true
+            }
             if isConverting {
-                tap.cancel()
                 Self.makeMiddle(event, .otherMouseDown)
             }
             return isConverting
@@ -183,18 +180,22 @@ final class InputTap: @unchecked Sendable {
             isConverting = false
             Self.makeMiddle(event, .otherMouseUp)
         default:
-            guard type.rawValue == Self.gesture, let event = NSEvent(cgEvent: event) else { return false }
-            let touches = event.touches(matching: .touching, in: nil).map(\.normalizedPosition)
-            if touchesChanged(touches, at: ProcessInfo.processInfo.systemUptime) { Self.postMiddle([.otherMouseDown, .otherMouseUp]) }
+            return false
         }
         return true
     }
 
+    /// Desde el trackpad, con cada cambio.
+    func trackpadChanged(fingers: Int, center: CGPoint) {
+        if touchesChanged(fingers: fingers, center: center, at: ProcessInfo.processInfo.systemUptime) { Self.postMiddle([.otherMouseDown, .otherMouseUp]) }
+    }
+
     /// Devuelve `true` si acaba de completarse un toque con tres dedos.
-    func touchesChanged(_ touches: [CGPoint], at time: TimeInterval) -> Bool {
-        fingers = touches.count
-        lastTouch = time
-        return tap.update(touches, at: time)
+    func touchesChanged(fingers: Int, center: CGPoint, at time: TimeInterval) -> Bool {
+        touch.withLock {
+            $0.fingers = fingers
+            return $0.tap.update(fingers: fingers, center: center, at: time)
+        }
     }
 
     /// Los gestos del trackpad y del Magic Mouse tienen fases; las ruedas no, aunque su controlador suavice el movimiento.

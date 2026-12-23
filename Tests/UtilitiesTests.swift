@@ -37,39 +37,45 @@ final class UtilitiesTests: XCTestCase {
 
     // MARK: Clic central
 
-    private let three = [CGPoint(x: 0.3, y: 0.5), CGPoint(x: 0.5, y: 0.5), CGPoint(x: 0.7, y: 0.5)]
+    private let center = CGPoint(x: 0.5, y: 0.5)
 
-    private func recognizes(_ steps: [([CGPoint], TimeInterval)]) -> Bool {
+    private func recognizes(_ steps: [(Int, TimeInterval)], moving: Double = 0) -> Bool {
         var tap = ThreeFingerTap()
-        return steps.map { tap.update($0.0, at: $0.1) }.last ?? false
+        return steps.enumerated().map { tap.update(fingers: $1.0, center: CGPoint(x: 0.5 + moving * Double($0), y: 0.5), at: $1.1) }.last ?? false
     }
 
     func testThreeFingerTap() {
-        let moved = three.map { CGPoint(x: $0.x + 0.1, y: $0.y) }
-        XCTAssertTrue(recognizes([([three[0]], 0), (three, 0.02), ([three[1]], 0.12), ([], 0.14)]), "los dedos no bajan ni suben a la vez")
-        XCTAssertFalse(recognizes([(three, 0), ([], 0.6)]), "demasiado largo")
-        XCTAssertFalse(recognizes([(three, 0), (moved, 0.1), ([], 0.15)]), "es un deslizamiento")
-        XCTAssertFalse(recognizes([(Array(three.prefix(2)), 0), ([], 0.1)]), "dos dedos")
-        XCTAssertFalse(recognizes([(three, 0), (three + [.zero], 0.05), (three, 0.1), ([], 0.15)]), "cuatro dedos")
+        // Tomado de un toque real: los dedos no bajan ni suben a la vez.
+        XCTAssertTrue(recognizes([(1, 0), (2, 0.016), (3, 0.032), (3, 0.08), (2, 0.12), (1, 0.136), (0, 0.16)]))
+        XCTAssertFalse(recognizes([(3, 0), (0, 0.6)]), "demasiado largo")
+        XCTAssertFalse(recognizes([(3, 0), (3, 0.1), (0, 0.15)], moving: 0.1), "es un deslizamiento")
+        XCTAssertFalse(recognizes([(2, 0), (0, 0.1)]), "dos dedos")
+        XCTAssertFalse(recognizes([(3, 0), (4, 0.05), (3, 0.1), (0, 0.15)]), "cuatro dedos")
     }
 
     func testPressingWithThreeFingersBecomesAMiddleClickUntilRelease() throws {
-        let input = InputTap(options: .init(threeFingers: true)), now = ProcessInfo.processInfo.systemUptime
-        func send(_ type: CGEventType) throws -> CGEvent {
+        let input = InputTap(options: .init(threeFingers: true))
+        func send(_ type: CGEventType, trackpad: Bool = true) throws -> CGEvent {
             let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: .left))
+            event.setIntegerValueField(.mouseEventSubtype, value: trackpad ? 3 : 0)
             input.handle(type, event)
             return event
         }
-        XCTAssertFalse(input.touchesChanged(three, at: now))
+        XCTAssertFalse(input.touchesChanged(fingers: 3, center: center, at: 0))
+        XCTAssertEqual(try send(.leftMouseDown, trackpad: false).type, .leftMouseDown, "el ratón no cambia aunque haya dedos en el trackpad")
         let down = try send(.leftMouseDown)
         XCTAssertEqual(down.type, .otherMouseDown)
         XCTAssertEqual(down.getIntegerValueField(.mouseEventButtonNumber), 2)
-        XCTAssertFalse(input.touchesChanged([], at: now + 0.1), "no debe sumar otro clic")
+        XCTAssertFalse(input.touchesChanged(fingers: 0, center: .zero, at: 0.1), "no debe sumar otro clic")
         XCTAssertEqual(try send(.leftMouseDragged).type, .otherMouseDragged)
         XCTAssertEqual(try send(.leftMouseUp).type, .otherMouseUp)
         XCTAssertEqual(try send(.leftMouseDown).type, .leftMouseDown, "sin tres dedos, un clic normal")
-        _ = input.touchesChanged(three, at: now - 5)
-        XCTAssertEqual(try send(.leftMouseDown).type, .leftMouseDown, "un dato viejo del trackpad no afecta al ratón")
+    }
+
+    @MainActor func testTheTrackpadCanBeRead() {
+        let trackpad = Trackpad()
+        XCTAssertTrue(trackpad.start { _, _ in }, "macOS ha cambiado MultitouchSupport")
+        trackpad.stop()
     }
 
     /// Envía los eventos como lo haría macOS y devuelve lo que vería la app.

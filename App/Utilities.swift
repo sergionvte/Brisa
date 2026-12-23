@@ -55,6 +55,7 @@ final class Utilities {
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var tap: InputTap?
+    @ObservationIgnored private let trackpad = Trackpad()
     @ObservationIgnored private var tapOptions = InputTap.Options()
     @ObservationIgnored private var awake: Awake?
     @ObservationIgnored private var awakeEnd: Task<Void, Never>?
@@ -102,6 +103,7 @@ final class Utilities {
     private func applyInput() {
         let wanted = isTrusted ? options : .init()
         guard wanted != tapOptions else { return }
+        trackpad.stop()
         tap?.stop()
         tap = nil
         tapOptions = .init()
@@ -111,6 +113,7 @@ final class Utilities {
             if new.start() {
                 tap = new
                 tapOptions = wanted
+                if wanted.threeFingers { failed = !trackpad.start { new.trackpadChanged(fingers: $0, center: $1) } }
             } else { failed = true }
         }
         if failed != hasFailed { hasFailed = failed }
