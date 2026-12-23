@@ -102,7 +102,7 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 - Con la ventana abierta, Brisa aparece en el Dock.
 - Al cerrarla sale del Dock y se queda en la barra de menús.
 - Para volver a abrirla, usa el panel de la barra, Spotlight o Finder.
-- Si arranca al iniciar sesión, está pensada para aparecer solo en la barra.
+- Si arranca al iniciar sesión, aparece solo en la barra, sin ventana ni Dock.
 - «Abrir al iniciar sesión» está en Ajustes y solo funciona con la app en `/Applications` o `~/Applications`.
 
 ### Atajos
@@ -194,10 +194,10 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Mantener despierto** | Evita que el Mac se duerma solo durante 30 minutos, 1 hora, 2 horas o sin límite. Al cerrar la tapa se duerme igual | Lo gestiona macOS; Brisa no comprueba nada mientras tanto |
 | **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
 | **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
-| **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo es un clic central | Solo se ejecuta con los botones pulsados |
+| **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
 
 - El desplazamiento, el clic central y los gestos necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
-- El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado.
+- El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos lee el trackpad con `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
@@ -222,6 +222,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.2.1** | macOS 26 o posterior | Ajustes en la ventana, arranque silencioso y utilidades más coherentes: [ver cambios](CHANGELOG.md#121) |
 | **1.2.0** | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |
 | **1.1.0** | macOS 26 o posterior | Rediseño, bienvenida, iconos propios y menos consumo: [ver cambios](CHANGELOG.md#110) |
 | **1.0.0** | macOS 26 o posterior | Primera versión: [ver cambios](CHANGELOG.md#100) |
@@ -271,14 +272,15 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 
 | Situación | Procesador | Memoria |
 |---|---|---|
-| Recién arrancada, sin haber abierto nada | Sin actividad apreciable | unos 28 MB |
-| Ventana cerrada después de usarla | Sin actividad apreciable | unos 45 MB |
-| Ventana abierta, en pantalla Retina | alrededor del 0,5 % de un núcleo | entre 44 y 55 MB |
+| Arrancada con el Mac, sin haber abierto nada | Sin actividad apreciable | unos 19 MB |
+| Ventana cerrada después de usarla | Sin actividad apreciable | entre 45 y 48 MB |
+| Ventana abierta en Inicio | menos del 1 % de un núcleo | entre 45 y 56 MB |
+| Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
 | Panel de la barra abierto, al segundo | 0,7 % de un núcleo | unos 28 MB |
 
 Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace posible:
 
-- **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ve la ventana o el panel. Si falta memoria, avisa macOS.
+- **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ven Inicio, Apps → Abiertas o el panel. Si falta memoria, avisa macOS.
 - **Sin imágenes grandes.** El fondo es una imagen diminuta estirada y las tarjetas no usan bordes degradados, que ocupaban hasta 20 MB cada uno.
 - **Al cerrar la ventana se suelta la interfaz** a los pocos segundos.
 - **Los medidores son capas de Core Animation**, que anima el servidor gráfico y no la app.

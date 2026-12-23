@@ -1,28 +1,53 @@
 import AppKit
+import ServiceManagement
 import SwiftUI
 
 /// Brisa está en el Dock solo mientras tiene una ventana abierta; el icono de la barra de menús se queda siempre.
 /// Al iniciar sesión arranca directamente en la barra, sin ventana.
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
-    private(set) static var launchedAtLogin = false
+    /// Nulo hasta que macOS termina de arrancar la app y se sabe quién la abrió.
+    private static var isSilentLaunch: Bool?
     /// La pone `MenuBarIcon`, que es quien puede abrir ventanas de SwiftUI.
     static var openMainWindow: (() -> Void)?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         Appearance.current.apply()
         DeveloperTools.registerDefault()
+        // Cuanto antes, para no asomar en el Dock. La marca de Apple todavía no ha llegado.
+        if Self.startsWithSession(isMarked: false) { NSApp.setActivationPolicy(.accessory) }
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let event = NSAppleEventManager.shared().currentAppleEvent
-        Self.launchedAtLogin = event?.eventID == AEEventID(kAEOpenApplication)
+        let isMarked = event?.eventID == AEEventID(kAEOpenApplication)
             && event?.paramDescriptor(forKeyword: AEKeyword(keyAEPropData))?.enumCodeValue == OSType(keyAELaunchedAsLogInItem)
-        if Self.launchedAtLogin { NSApp.setActivationPolicy(.accessory) }
+        let isSilent = Self.startsWithSession(isMarked: isMarked)
+        if isSilent { NSApp.setActivationPolicy(.accessory) }
+        Self.isSilentLaunch = isSilent
+        Self.openAtLaunch()
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(windowBecameKey), name: NSWindow.didBecomeKeyNotification, object: nil)
         center.addObserver(self, selector: #selector(windowWillClose), name: NSWindow.willCloseNotification, object: nil)
         center.addObserver(self, selector: #selector(windowVisibilityChanged), name: NSWindow.didChangeOcclusionStateNotification, object: nil)
+    }
+
+    private static func startsWithSession(isMarked: Bool) -> Bool {
+        LoginLaunch.isSilent(isMarked: isMarked, isLoginItem: SMAppService.mainApp.status == .enabled, sessionStart: LoginLaunch.sessionStart())
+    }
+
+    /// Se llama al terminar de arrancar y al aparecer el icono, que no siempre van en ese orden; abre la ventana con las dos cosas listas.
+    static func openAtLaunch() {
+        guard let isSilent = isSilentLaunch, let openMainWindow else { return }
+        isSilentLaunch = nil
+        if !isSilent { openMainWindow() }
+    }
+
+    /// Lleva la ventana a una sección, o a la última que se vio.
+    static func open(_ section: AppSection?) {
+        if let section { UserDefaults.standard.set(section.rawValue, forKey: "section") }
+        openMainWindow?()
+        NSApp.activate()
     }
 
     /// Abrirla otra vez desde Spotlight o Finder cuando solo vive en la barra.
@@ -53,10 +78,20 @@ import SwiftUI
 
     @objc private func windowVisibilityChanged(_ notification: Notification) { Self.updateMonitor() }
 
+    /// Solo Inicio y Apps → Abiertas enseñan datos en vivo; en las demás secciones no se mide nada.
+    private static var showsMeters: Bool {
+        let defaults = UserDefaults.standard
+        return switch defaults.string(forKey: "section").flatMap(AppSection.init) ?? .home {
+        case .home: true
+        case .apps: defaults.string(forKey: "appsTab").flatMap(AppsTab.init) ?? .open == .open
+        default: false
+        }
+    }
+
     /// Los medidores siguen a lo que se ve: tapada del todo, minimizada o cerrada cuenta como no visible.
     static func updateMonitor() {
         func isSeen(_ window: NSWindow) -> Bool { window.isVisible && window.occlusionState.contains(.visible) }
-        Monitor.shared.watch(window: NSApp.windows.contains { $0.canBecomeMain && $0 !== panelWindow && isSeen($0) },
+        Monitor.shared.watch(window: showsMeters && NSApp.windows.contains { $0.canBecomeMain && $0 !== panelWindow && isSeen($0) },
                              panel: panelWindow.map(isSeen) ?? false)
     }
 

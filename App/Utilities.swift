@@ -20,12 +20,23 @@ final class Utilities {
         }
     }
 
-    var reversesWheel: Bool { didSet { save(reversesWheel, "reversesWheel") } }
-    var reversesMouse: Bool { didSet { save(reversesMouse, "reversesMouse") } }
-    var reversesTrackpad: Bool { didSet { save(reversesTrackpad, "reversesTrackpad") } }
-    var middleClick: Bool { didSet { save(middleClick, "middleClick") } }
-    var middleWithFingers: Bool { didSet { save(middleWithFingers, "middleWithFingers") } }
-    var middleWithButtons: Bool { didSet { save(middleWithButtons, "middleWithButtons") } }
+    // Un interruptor encendido siempre hace algo: al quitar su última opción se apaga, y al encenderlo sin ninguna vuelve la habitual.
+    var reversesWheel: Bool {
+        didSet {
+            if reversesWheel && !reversesMouse && !reversesTrackpad { reversesMouse = true }
+            save(reversesWheel, "reversesWheel")
+        }
+    }
+    var reversesMouse: Bool { didSet { saveOption(reversesMouse, "reversesMouse", of: \.reversesWheel, other: reversesTrackpad) } }
+    var reversesTrackpad: Bool { didSet { saveOption(reversesTrackpad, "reversesTrackpad", of: \.reversesWheel, other: reversesMouse) } }
+    var middleClick: Bool {
+        didSet {
+            if middleClick && !middleWithFingers && !middleWithButtons { middleWithFingers = true }
+            save(middleClick, "middleClick")
+        }
+    }
+    var middleWithFingers: Bool { didSet { saveOption(middleWithFingers, "middleWithFingers", of: \.middleClick, other: middleWithButtons) } }
+    var middleWithButtons: Bool { didSet { saveOption(middleWithButtons, "middleWithButtons", of: \.middleClick, other: middleWithFingers) } }
     var mouseGestures: Bool { didSet { save(mouseGestures, "mouseGestures") } }
     var duration: Duration {
         didSet {
@@ -48,10 +59,12 @@ final class Utilities {
     /// macOS dio el permiso pero no dejó escuchar los eventos.
     private(set) var hasFailed = false
 
+    /// Pulsar los dos botones del ratón sin moverlo.
+    var buttonsMakeMiddleClick: Bool { middleClick && middleWithButtons }
     var needsPermission: Bool { !options.isEmpty && !isTrusted }
     private var options: InputTap.Options {
         .init(reversesMouse: reversesWheel && reversesMouse, reversesTrackpad: reversesWheel && reversesTrackpad,
-              threeFingers: middleClick && middleWithFingers, buttonChord: middleClick && middleWithButtons,
+              threeFingers: middleClick && middleWithFingers, buttonChord: buttonsMakeMiddleClick,
               buttonGestures: mouseGestures)
     }
 
@@ -63,12 +76,12 @@ final class Utilities {
     @ObservationIgnored private var awakeEnd: Task<Void, Never>?
 
     private init() {
-        reversesWheel = defaults.bool(forKey: "reversesWheel")
-        reversesMouse = defaults.object(forKey: "reversesMouse") as? Bool ?? true
-        reversesTrackpad = defaults.bool(forKey: "reversesTrackpad")
-        middleClick = defaults.bool(forKey: "middleClick")
-        middleWithFingers = defaults.object(forKey: "middleWithFingers") as? Bool ?? true
-        middleWithButtons = defaults.bool(forKey: "middleWithButtons")
+        let mouse = defaults.object(forKey: "reversesMouse") as? Bool ?? true, surface = defaults.bool(forKey: "reversesTrackpad")
+        (reversesMouse, reversesTrackpad) = (mouse, surface)
+        reversesWheel = defaults.bool(forKey: "reversesWheel") && (mouse || surface)
+        let fingers = defaults.object(forKey: "middleWithFingers") as? Bool ?? true, buttons = defaults.bool(forKey: "middleWithButtons")
+        (middleWithFingers, middleWithButtons) = (fingers, buttons)
+        middleClick = defaults.bool(forKey: "middleClick") && (fingers || buttons)
         mouseGestures = defaults.bool(forKey: "mouseGestures")
         duration = Duration(rawValue: defaults.object(forKey: "awakeDuration") as? Int ?? Duration.hour.rawValue) ?? .hour
         allowsDisplaySleep = defaults.bool(forKey: "awakeAllowsDisplaySleep")
@@ -90,6 +103,11 @@ final class Utilities {
         defaults.set(isOn, forKey: key)
         if isOn && !options.isEmpty && !AXIsProcessTrusted() { requestPermission() }
         refreshPermission()
+    }
+
+    private func saveOption(_ isOn: Bool, _ key: String, of utility: ReferenceWritableKeyPath<Utilities, Bool>, other: Bool) {
+        save(isOn, key)
+        if !isOn && !other && self[keyPath: utility] { self[keyPath: utility] = false }
     }
 
     func requestPermission() {

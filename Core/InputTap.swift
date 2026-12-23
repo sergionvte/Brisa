@@ -43,7 +43,7 @@ final class InputTap: @unchecked Sendable {
         var threeFingers = false
         /// Clic central con los botones izquierdo y derecho a la vez, solo con ratón.
         var buttonChord = false
-        /// Con esos mismos botones, gestos de escritorio al mover el ratón y clic central al soltar sin moverlo.
+        /// Con esos mismos botones, gestos de escritorio al mover el ratón. Sin moverlo solo cuenta `buttonChord`.
         var buttonGestures = false
         var usesButtons: Bool { buttonChord || buttonGestures }
         var isEmpty: Bool { !reversesAny && !threeFingers && !usesButtons }
@@ -62,9 +62,13 @@ final class InputTap: @unchecked Sendable {
     private let post: (CGEvent) -> Void
     private let joins: (ButtonChord.Button) -> Bool
 
+    private let click: () -> Void
+
     init(options: Options, joins: @escaping (ButtonChord.Button) -> Bool = InputTap.waits(for:),
-         post: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }) {
+         post: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) },
+         click: @escaping () -> Void = { InputTap.postMiddle([.otherMouseDown, .otherMouseUp]) }) {
         self.options = options
+        self.click = click
         self.joins = joins
         self.post = post
     }
@@ -153,7 +157,7 @@ final class InputTap: @unchecked Sendable {
         guard let ended = gesture else { return }
         gesture = nil
         switch ended.end(at: Self.now) {
-        case .tap: Self.postMiddle([.otherMouseDown, .otherMouseUp])
+        case .tap: if options.buttonChord { click() }
         case .swipe(let events): events.forEach(post)
         }
     }
@@ -247,7 +251,7 @@ final class InputTap: @unchecked Sendable {
         event.setIntegerValueField(.mouseEventButtonNumber, value: Int64(CGMouseButton.center.rawValue))
     }
 
-    private static func postMiddle(_ types: [CGEventType]) {
+    static func postMiddle(_ types: [CGEventType]) {
         guard let position = CGEvent(source: nil)?.location else { return }
         for type in types {
             CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: position, mouseButton: .center)?.post(tap: .cghidEventTap)

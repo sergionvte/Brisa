@@ -20,7 +20,7 @@ struct MenuBarIcon: View {
                     AppDelegate.showInDock()
                     openWindow(id: "main")
                 }
-                if !AppDelegate.launchedAtLogin { openWindow(id: "main") }
+                AppDelegate.openAtLaunch()
             }
     }
 }
@@ -65,7 +65,7 @@ struct MenuBarView: View {
             }
             Spacer()
             Group {
-                SettingsLink { Label("Ajustes", systemImage: "gearshape.fill") }.help("Ajustes")
+                Button("Ajustes", systemImage: "gearshape.fill") { open(.settings) }.help("Ajustes")
                 Button("Salir de Brisa", systemImage: "power") { NSApp.terminate(nil) }.help("Salir de Brisa")
             }
             .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
@@ -73,10 +73,8 @@ struct MenuBarView: View {
     }
 
     private func open(_ section: AppSection?) {
-        if let section { UserDefaults.standard.set(section.rawValue, forKey: "section") }
         if section == .clean { UserDefaults.standard.set(CleanTab.system.rawValue, forKey: "cleanTab") }
-        AppDelegate.openMainWindow?()
-        NSApp.activate()
+        AppDelegate.open(section)
         dismiss()
     }
 }

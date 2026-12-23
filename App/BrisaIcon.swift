@@ -6,7 +6,7 @@ enum BrisaIcon {
     case caches, temporary, logs, trash, leftovers
     case code, hammer, phone, layers
     case closeApp, uninstall
-    case tools, coffee, scroll, middleClick, gestures
+    case tools, coffee, scroll, middleClick, gestures, settings
 
     fileprivate struct Layer {
         let path: Path
@@ -120,6 +120,9 @@ enum BrisaIcon {
         case .gestures:
             return [soft(circle(12, 12, 3.4)), line(lines([[(9.2, 5.4), (12, 2.6), (14.8, 5.4)], [(9.2, 18.6), (12, 21.4), (14.8, 18.6)],
                                                            [(5.4, 9.2), (2.6, 12), (5.4, 14.8)], [(18.6, 9.2), (21.4, 12), (18.6, 14.8)]]), 2.3)]
+        case .settings:
+            // Ocho dientes: el trazo se reparte por la circunferencia.
+            return [line(circle(12, 12, 8.6), 3.6, soft: true, dash: [0.6, 2 * .pi * 8.6 / 8 - 0.6]), line(circle(12, 12, 5.4), 3.2)]
         case .uninstall:
             return [soft(rect(5.4, 2.6, 13.2, 10.6, 3)), line(lines([[(12, 6.6), (12, 16)], [(8.6, 12.8), (12, 16.2), (15.4, 12.8)]]), 2.3),
                     line(lines([[(4, 17.4), (4, 20.6), (20, 20.6), (20, 17.4)]]), 2.2)]

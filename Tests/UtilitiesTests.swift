@@ -213,6 +213,35 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertNil(input.gesture?.axis)
     }
 
+    /// Los dos botones sin mover el ratón solo son un clic central si esa opción está marcada.
+    func testWithoutMovingOnlyTheMiddleClickOptionDecides() throws {
+        for (options, expected) in [(InputTap.Options(buttonGestures: true), 0), (.init(threeFingers: true, buttonGestures: true), 0),
+                                    (.init(buttonChord: true, buttonGestures: true), 1)] {
+            var clicks = 0
+            let input = InputTap(options: options, joins: { _ in true }, post: { _ in }, click: { clicks += 1 })
+            XCTAssertEqual(try delivered([.leftMouseDown, .rightMouseDown, .leftMouseUp, .rightMouseUp], by: input), [])
+            XCTAssertEqual(clicks, expected)
+        }
+    }
+
+    // MARK: Arranque
+
+    func testOnlyALaunchWithTheSessionIsSilent() {
+        let now = Date.now
+        func isSilent(_ marked: Bool, _ item: Bool, _ seconds: Double?) -> Bool {
+            LoginLaunch.isSilent(isMarked: marked, isLoginItem: item, sessionStart: seconds.map { now.addingTimeInterval(-$0) }, now: now)
+        }
+        XCTAssertTrue(isSilent(true, true, 5000), "con la marca de Apple")
+        XCTAssertTrue(isSilent(false, true, 2), "sin marca, recién iniciada la sesión")
+        XCTAssertFalse(isSilent(false, true, 600), "abierta a mano más tarde")
+        XCTAssertFalse(isSilent(false, false, 2), "no arranca con el Mac: la abrió la persona")
+        XCTAssertFalse(isSilent(false, true, nil))
+    }
+
+    func testTheSessionStartIsKnown() throws {
+        XCTAssertLessThanOrEqual(try XCTUnwrap(LoginLaunch.sessionStart()), .now)
+    }
+
     // MARK: Despierto
 
     private func assertions() -> [[String: Any]] {

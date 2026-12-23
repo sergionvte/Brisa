@@ -15,8 +15,15 @@ struct LoginToggle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Toggle("Abrir al iniciar sesión", isOn: Binding { status == .enabled || status == .requiresApproval } set: { change($0) })
-                .toggleStyle(.switch).controlSize(.mini).disabled(!isInstalled)
+            HStack(spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Abrir al iniciar sesión").font(.headline)
+                    Text("Se queda en la barra de menús, sin abrir la ventana.").foregroundStyle(.secondary)
+                }
+                Spacer(minLength: 12)
+                Toggle("Abrir al iniciar sesión", isOn: Binding { status == .enabled || status == .requiresApproval } set: { change($0) })
+                    .labelsHidden().toggleStyle(.switch).disabled(!isInstalled)
+            }
             if !isInstalled {
                 Text("Instala Brisa en Aplicaciones para activarlo.").font(.caption).foregroundStyle(.secondary)
             } else if status == .requiresApproval {

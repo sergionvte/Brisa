@@ -13,8 +13,11 @@ struct BrisaApp: App {
         }
         .defaultSize(width: 1000, height: 720)
         .commands {
+            CommandGroup(replacing: .appSettings) {
+                Button("Ajustes…") { AppDelegate.open(.settings) }.keyboardShortcut(",")
+            }
             CommandMenu("Ir") {
-                ForEach(Array(AppSection.allCases.enumerated()), id: \.element) { index, section in
+                ForEach(Array(AppSection.main.enumerated()), id: \.element) { index, section in
                     Button(section.title) { UserDefaults.standard.set(section.rawValue, forKey: "section") }
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
                 }
@@ -30,14 +33,14 @@ struct BrisaApp: App {
             MenuBarIcon().environment(monitor).environment(utilities)
         }
         .menuBarExtraStyle(.window)
-
-        Settings { SettingsView().environment(utilities).themed() }
     }
 }
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case home, clean, organize, apps, tools
+    case home, clean, organize, apps, tools, settings
     var id: Self { self }
+    /// Las de la lista; Ajustes va aparte, abajo.
+    static let main = allCases.filter { $0 != .settings }
     var title: String {
         switch self {
         case .home: "Inicio"
@@ -45,6 +48,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .organize: "Organizar"
         case .apps: "Apps"
         case .tools: "Utilidades"
+        case .settings: "Ajustes"
         }
     }
     var icon: BrisaIcon {
@@ -54,6 +58,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .organize: .organize
         case .apps: .apps
         case .tools: .tools
+        case .settings: .settings
         }
     }
 }
@@ -92,6 +97,7 @@ struct AppsSection: View {
                     }.pickerStyle(.segmented)
                 }
             }
+            .onChange(of: tab) { AppDelegate.updateMonitor() }
     }
 }
 
@@ -111,13 +117,13 @@ struct RootView: View {
 
     var body: some View {
         NavigationSplitView {
-            List(AppSection.allCases, selection: Binding { section } set: { section = $0 ?? section }) {
+            List(AppSection.main, selection: Binding { section } set: { section = $0 ?? section }) {
                 item in
                 Label { Text(item.title) } icon: { IconView(icon: item.icon, size: 22).foregroundStyle(item == section ? AnyShapeStyle(.primary) : AnyShapeStyle(theme.accent)) }
                     .font(.title3).padding(.vertical, 5)
             }
             .navigationSplitViewColumnWidth(210)
-            .safeAreaInset(edge: .bottom) { SidebarFooter() }
+            .safeAreaInset(edge: .bottom) { SidebarFooter(section: $section) }
         } detail: {
             Group {
                 switch section {
@@ -126,6 +132,7 @@ struct RootView: View {
                 case .organize: OrganizeView()
                 case .apps: AppsSection()
                 case .tools: UtilitiesView()
+                case .settings: SettingsView()
                 }
             }
             .scrollContentBackground(.hidden)
@@ -135,6 +142,7 @@ struct RootView: View {
         .containerBackground(for: .window) { Backdrop(theme: theme, turn: AppSection.allCases.firstIndex(of: section) ?? 0) }
         .frame(minWidth: 860, minHeight: 600)
         .task { if !model.hasScanned { await model.scan() } }
+        .onChange(of: section) { AppDelegate.updateMonitor() }
         .onChange(of: isDeveloper) { Task { await model.scan() } }
         .sheet(isPresented: Binding { !welcomed } set: { welcomed = !$0 }) { WelcomeView() }
     }

@@ -27,26 +27,33 @@ struct UtilitiesView: View {
                      "Elige por separado si cambia el ratón, el trackpad o los dos.",
                      isOn: $utilities.reversesWheel) {
                     ScrollOptions()
-                    rivalNote(.wheel)
+                    if utilities.reversesWheel { rivalNote(.wheel) }
                 }
                 card(.middleClick, theme.rings[2], "Clic central",
                      "Abre enlaces en otra pestaña o cierra pestañas sin tener botón central.",
                      isOn: $utilities.middleClick) {
-                    Toggle(isOn: $utilities.middleWithFingers) {
-                        Text("Con tres dedos en el trackpad")
-                        Text("Tocando o pulsando. Coincide con «Consultar» y «Arrastrar con tres dedos», si los usas.")
+                    Group {
+                        Toggle(isOn: $utilities.middleWithFingers) {
+                            Text("Con tres dedos en el trackpad")
+                            Text("Tocando o pulsando. Coincide con «Consultar» y «Arrastrar con tres dedos», si los usas.")
+                        }
+                        Toggle(isOn: $utilities.middleWithButtons) {
+                            Text("Con los botones izquierdo y derecho del ratón a la vez")
+                            Text("Como en Linux. Al mantener pulsado un botón del ratón, el clic tarda 0,05 segundos más. El trackpad no cambia.")
+                        }
                     }
-                    Toggle(isOn: $utilities.middleWithButtons) {
-                        Text("Con los botones izquierdo y derecho del ratón a la vez")
-                        Text("Como en Linux. Al mantener pulsado un botón del ratón, el clic tarda 0,05 segundos más. El trackpad no cambia.")
-                    }
-                    if utilities.middleWithFingers { rivalNote(.middleClick) }
+                    .disabled(!utilities.middleClick)
+                    if utilities.middleClick && utilities.middleWithFingers { rivalNote(.middleClick) }
                 }
                 card(.gestures, theme.rings[0], "Gestos con el ratón",
                      "Pulsa a la vez los botones izquierdo y derecho y mueve el ratón, como si deslizaras tres dedos en el trackpad.",
                      isOn: $utilities.mouseGestures) {
-                    Text("A los lados cambia de escritorio, hacia arriba abre Mission Control y hacia abajo muestra las ventanas de la app. Sin moverlo es un clic central.")
-                        .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Group {
+                        Text("A los lados cambia de escritorio, hacia arriba abre Mission Control y hacia abajo muestra las ventanas de la app.")
+                        Text(utilities.buttonsMakeMiddleClick ? "Si no lo mueves, es un clic central, como has elegido arriba."
+                             : "Si no lo mueves, no pasa nada. Para que sea un clic central, marca esa opción en «Clic central».")
+                    }
+                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)

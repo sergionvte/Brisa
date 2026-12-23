@@ -2,6 +2,17 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.2.1]
+
+### Cambiado
+- **Ajustes** es una sección más de la ventana, con el mismo aspecto, en lugar de una ventana aparte.
+- Los medidores solo trabajan en Inicio y en Apps → Abiertas; en las demás secciones Brisa no mide nada.
+
+### Corregido
+- Con los gestos del ratón encendidos, pulsar los dos botones sin moverlo hacía clic central aunque esa opción estuviera desmarcada.
+- Al iniciar sesión se abría la ventana. Ahora se queda en la barra de menús, sin aparecer en el Dock.
+- Una utilidad ya no puede quedar encendida sin ninguna opción marcada, y sus opciones se desactivan al apagarla.
+
 ## [1.2.0]
 
 ### Añadido

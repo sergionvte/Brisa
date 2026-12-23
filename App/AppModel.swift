@@ -45,6 +45,8 @@ final class AppModel {
         (items, hasFullDiskAccess) = result
         selection = Set(items.filter(\.isSuggested).map(\.id))
         hasScanned = true
+        // Recorrer las carpetas deja memoria libre retenida: se devuelve a macOS.
+        malloc_zone_pressure_relief(nil, 0)
         Monitor.shared.sampleDisk()
     }
 
