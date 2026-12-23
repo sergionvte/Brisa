@@ -62,9 +62,20 @@ final class InputTap: @unchecked Sendable {
     /// Solo existe con los dos botones pulsados y los gestos encendidos.
     private(set) var gesture: MouseGesture?
     private var held: CGEvent?
+    /// Lo que se ha movido el ratón con un clic retenido.
+    private var drift = CGVector.zero
+    /// El clic que se ha vuelto a enviar y aún no ha pasado por aquí.
+    private var replaying: CGEvent?
+    /// Ya se entregó por delante de otro evento: cuando llegue, sobra.
+    private var isReplayStale = false
+    private let finished = DispatchSemaphore(value: 0)
+    private let post: (CGEvent) -> Void
     private var timer: CFRunLoopTimer?
 
-    init(options: Options) { self.options = options }
+    init(options: Options, post: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }) {
+        self.options = options
+        self.post = post
+    }
 
     /// `false` si macOS no lo permite.
     func start() -> Bool {
@@ -90,6 +101,7 @@ final class InputTap: @unchecked Sendable {
             CFRunLoopRun()
             // Al apagarlo a medias, que no se quede nada pulsado.
             release()
+            finished.signal()
         }
         thread.name = "Brisa: ratón y trackpad"
         thread.qualityOfService = .userInteractive
@@ -97,10 +109,12 @@ final class InputTap: @unchecked Sendable {
         return true
     }
 
-    func stop() {
+    /// Con `waits`, no vuelve hasta soltar lo que estuviera a medias; hace falta si la app se va a cerrar.
+    func stop(waits: Bool = false) {
         guard let port else { return }
         CGEvent.tapEnable(tap: port, enable: false)
         CFMachPortInvalidate(port)
+        if waits { _ = finished.wait(timeout: .now() + 0.3) }
     }
 
     struct Result {
@@ -110,9 +124,21 @@ final class InputTap: @unchecked Sendable {
     }
 
     @discardableResult func handle(_ type: CGEventType, _ event: CGEvent) -> Result {
-        if event.getIntegerValueField(.eventSourceUserData) == Self.replayed { return Result() }
+        if event.getIntegerValueField(.eventSourceUserData) == Self.replayed {
+            defer { (replaying, isReplayStale) = (nil, false) }
+            return Result(deliversCurrent: !isReplayStale)
+        }
         if convertWithFingers(type, event) { return Result() }
         guard options.usesButtons, !Self.isTrackpadClick(event) else { return Result() }
+        // Lo que venga detrás no puede adelantar al clic: macOS se lo daría a la ventana anterior.
+        let late = replaying
+        replaying = nil
+        var result = handleButtons(type, event)
+        if let late { (result.first, isReplayStale) = (late, true) }
+        return result
+    }
+
+    private func handleButtons(_ type: CGEventType, _ event: CGEvent) -> Result {
         let input: ButtonChord.Input? = switch type {
         case .leftMouseDown: .down(.left)
         case .leftMouseUp: .up(.left)
@@ -123,10 +149,17 @@ final class InputTap: @unchecked Sendable {
         default: nil
         }
         guard let input else { return Result() }
+        if case .dragged = input, held != nil {
+            drift.dx += event.getDoubleValueField(.mouseEventDeltaX)
+            drift.dy += event.getDoubleValueField(.mouseEventDeltaY)
+            // Ya está arrastrando algo: esperar al otro botón solo lo retrasaría.
+            if hypot(drift.dx, drift.dy) >= ButtonChord.slop, chord.expire() { return Result(first: takeHeld()) }
+        }
         switch chord.handle(input) {
         case .pass: return Result()
         case .hold:
             held = event.copy()
+            drift = .zero
             startTimer()
             return Result(deliversCurrent: false)
         case .releaseHeldThenPass: return Result(first: takeHeld())
@@ -140,7 +173,7 @@ final class InputTap: @unchecked Sendable {
         case .middleDragged:
             if gesture != nil {
                 let events = gesture?.move(dx: event.getDoubleValueField(.mouseEventDeltaX), dy: event.getDoubleValueField(.mouseEventDeltaY), at: Self.now)
-                events?.forEach { $0.post(tap: .cgSessionEventTap) }
+                events?.forEach(post)
                 event.type = .mouseMoved
             } else { Self.makeMiddle(event, .otherMouseDragged) }
         case .middleUp:
@@ -162,12 +195,13 @@ final class InputTap: @unchecked Sendable {
         gesture = nil
         switch ended.end(at: Self.now) {
         case .tap: Self.postMiddle([.otherMouseDown, .otherMouseUp])
-        case .swipe(let events): events.forEach { $0.post(tap: .cgSessionEventTap) }
+        case .swipe(let events): events.forEach(post)
         }
     }
 
     /// Termina lo que esté a medias: un deslizamiento sin final dejaría el escritorio a medio camino.
     private func release() {
+        replayHeld()
         guard chord.isMiddleDown else { return }
         if gesture?.axis != nil { endGesture() } else if gesture == nil { Self.postMiddle([.otherMouseUp]) }
         gesture = nil
@@ -186,12 +220,18 @@ final class InputTap: @unchecked Sendable {
         return held
     }
 
+    /// Se acabó la espera: el clic era normal. Llega por otra vía, así que se recuerda hasta verlo pasar.
+    func replayHeld() {
+        guard chord.expire(), let event = takeHeld(), let copy = event.copy() else { return }
+        replaying = event
+        copy.setIntegerValueField(.eventSourceUserData, value: Self.replayed)
+        post(copy)
+    }
+
     /// Un único aviso por clic, solo mientras hay un botón retenido.
     private func startTimer() {
         let new = CFRunLoopTimerCreateWithHandler(nil, CFAbsoluteTimeGetCurrent() + ButtonChord.window, 0, 0, 0) { [weak self] _ in
-            guard let self, chord.expire(), let event = takeHeld() else { return }
-            event.setIntegerValueField(.eventSourceUserData, value: Self.replayed)
-            event.post(tap: .cgSessionEventTap)
+            self?.replayHeld()
         }
         timer = new
         CFRunLoopAddTimer(CFRunLoopGetCurrent(), new, .commonModes)

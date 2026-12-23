@@ -197,10 +197,11 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo es un clic central | Solo se ejecuta con los botones pulsados |
 
 - El desplazamiento, el clic central y los gestos necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
-- El clic con dos botones funciona como `Emulate3Buttons` en Linux: retiene el primer botón hasta 50 ms por si llega el otro. Un clic rápido se entrega al soltar el botón. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado.
+- El clic con dos botones funciona como `Emulate3Buttons` en Linux: retiene el primer botón hasta 50 ms por si llega el otro. Un clic rápido se entrega al soltar el botón. Si empiezas a arrastrar, se entrega en ese momento, sin esperar. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos lee el trackpad con `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
+- Al apagar una utilidad deja de ejecutarse en ese momento. Al salir de Brisa se apagan todas; cerrar solo la ventana no las apaga, porque Brisa sigue en la barra de menús.
 - «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.
 - Si tienes abierta otra app que haga lo mismo, como Scroll Reverser o MiddleClick, Brisa te avisa: usa solo una, porque invertir dos veces lo deja como estaba.
 - Las releases llevan firma local, así que al actualizar puede que macOS vuelva a pedir el permiso.

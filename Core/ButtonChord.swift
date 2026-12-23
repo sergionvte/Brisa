@@ -3,6 +3,8 @@
 struct ButtonChord {
     /// Lo que se espera al segundo botón; el mismo margen que usa Linux.
     static let window = 0.05
+    /// Puntos que puede moverse el ratón mientras se espera; más es que se está arrastrando.
+    static let slop = 4.0
 
     enum Button { case left, right }
     enum Input { case down(Button), up(Button), dragged(Button) }

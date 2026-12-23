@@ -199,6 +199,33 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertNil(input.gesture?.axis)
     }
 
+    /// Si un arrastre adelanta al clic, macOS mueve la ventana anterior.
+    func testNothingOvertakesAClickThatWasHeld() throws {
+        var posted: [CGEvent] = []
+        let input = InputTap(options: .init(buttonGestures: true), post: { posted.append($0) })
+        XCTAssertEqual(try delivered([.leftMouseDown], by: input), [])
+        input.replayHeld()
+        XCTAssertEqual(try delivered([.leftMouseDragged], by: input), [.leftMouseDown, .leftMouseDragged])
+        let replay = try XCTUnwrap(posted.first)
+        XCTAssertFalse(input.handle(.leftMouseDown, replay).deliversCurrent, "Ya se entregó")
+        XCTAssertEqual(try delivered([.leftMouseDragged, .leftMouseUp], by: input), [.leftMouseDragged, .leftMouseUp])
+        // Sin nada por medio, vale el que se volvió a enviar.
+        XCTAssertEqual(try delivered([.leftMouseDown], by: input), [])
+        input.replayHeld()
+        XCTAssertTrue(input.handle(.leftMouseDown, posted[1]).deliversCurrent)
+        XCTAssertEqual(try delivered([.leftMouseUp], by: input), [.leftMouseUp])
+    }
+
+    func testDraggingDoesNotWaitForTheOtherButton() throws {
+        let input = InputTap(options: .init(buttonGestures: true), post: { _ in })
+        XCTAssertEqual(try delivered([.leftMouseDown], by: input), [])
+        let drag = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDragged, mouseCursorPosition: .zero, mouseButton: .left))
+        drag.setIntegerValueField(.mouseEventDeltaX, value: 6)
+        let result = input.handle(.leftMouseDragged, drag)
+        XCTAssertEqual(result.first?.type, .leftMouseDown)
+        XCTAssertEqual(drag.type, .leftMouseDragged)
+    }
+
     func testAReplayedClickIsNotHeldAgain() throws {
         let input = InputTap(options: .init(buttonChord: true))
         let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left))

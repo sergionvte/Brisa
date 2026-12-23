@@ -122,6 +122,14 @@ final class Utilities {
         if failed != hasFailed { hasFailed = failed }
     }
 
+    /// Al salir de Brisa: macOS lo retira todo, pero un gesto a medias hay que terminarlo antes.
+    func stopAll() {
+        trackpad.stop()
+        tap?.stop(waits: true)
+        tap = nil
+        stopAwake()
+    }
+
     // MARK: Apps que hacen lo mismo
 
     enum Kind: CaseIterable { case wheel, middleClick }

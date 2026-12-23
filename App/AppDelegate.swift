@@ -32,6 +32,8 @@ import SwiftUI
         return false
     }
 
+    func applicationWillTerminate(_ notification: Notification) { Utilities.shared.stopAll() }
+
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 
     static func showInDock() {
