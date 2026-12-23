@@ -222,7 +222,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
-| **1.2.0** (sin publicar) | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |
+| **1.2.0** | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |
 | **1.1.0** | macOS 26 o posterior | Rediseño, bienvenida, iconos propios y menos consumo: [ver cambios](CHANGELOG.md#110) |
 | **1.0.0** | macOS 26 o posterior | Primera versión: [ver cambios](CHANGELOG.md#100) |
 
