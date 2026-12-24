@@ -194,7 +194,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Mantener despierto** | Evita que el Mac se duerma solo durante 30 minutos, 1 hora, 2 horas o sin límite. Al cerrar la tapa se duerme igual | Lo gestiona macOS; Brisa no comprueba nada mientras tanto |
 | **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
 | **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
-| **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
+| **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, uno por gesto, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
 
 - El desplazamiento, el clic central y los gestos necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
 - El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
@@ -222,6 +222,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.2.2** (sin publicar) | macOS 26 o posterior | Un escritorio por gesto del ratón: [ver cambios](CHANGELOG.md#122) |
 | **1.2.1** | macOS 26 o posterior | Ajustes en la ventana, arranque silencioso y utilidades más coherentes: [ver cambios](CHANGELOG.md#121) |
 | **1.2.0** | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |
 | **1.1.0** | macOS 26 o posterior | Rediseño, bienvenida, iconos propios y menos consumo: [ver cambios](CHANGELOG.md#110) |

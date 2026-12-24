@@ -49,7 +49,7 @@ struct UtilitiesView: View {
                      "Pulsa a la vez los botones izquierdo y derecho y mueve el ratón, como si deslizaras tres dedos en el trackpad.",
                      isOn: $utilities.mouseGestures) {
                     Group {
-                        Text("A los lados cambia de escritorio, hacia arriba abre Mission Control y hacia abajo muestra las ventanas de la app.")
+                        Text("A los lados cambia de escritorio, uno por gesto; hacia arriba abre Mission Control y hacia abajo muestra las ventanas de la app.")
                         Text(utilities.buttonsMakeMiddleClick ? "Si no lo mueves, es un clic central, como has elegido arriba."
                              : "Si no lo mueves, no pasa nada. Para que sea un clic central, marca esa opción en «Clic central».")
                     }

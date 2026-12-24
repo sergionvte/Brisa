@@ -180,9 +180,29 @@ final class UtilitiesTests: XCTestCase {
 
     func testAFastMouseSendsOneStepPerFrameWithoutLosingDistance() {
         var gesture = MouseGesture(), sent = 0
-        for step in 0..<100 { sent += gesture.move(dx: 10, dy: 0, at: Double(step) * 0.001).count / 2 }
+        for step in 0..<100 { sent += gesture.move(dx: 5, dy: 0, at: Double(step) * 0.001).count / 2 }
         XCTAssertLessThanOrEqual(sent, 14)
-        XCTAssertEqual(gesture.progress, 1000 / MouseGesture.travel.horizontal, accuracy: 0.0001)
+        XCTAssertEqual(gesture.progress, 500 / MouseGesture.travel.horizontal, accuracy: 0.0001)
+    }
+
+    func testAGestureNeverGoesPastOneDesktop() {
+        for sign in [1.0, -1.0] {
+            var gesture = MouseGesture()
+            for step in 0..<20 { _ = gesture.move(dx: 200 * sign, dy: 0, at: Double(step) * 0.01) }
+            XCTAssertEqual(gesture.progress, sign, accuracy: 0.0001)
+            XCTAssertEqual(gesture.speed(at: 0.2), 0, accuracy: 0.001, "Sin impulso hacia el siguiente")
+            // Lo que se pasó no hay que deshacerlo: vuelve enseguida, y con impulso.
+            _ = gesture.move(dx: -350 * sign, dy: 0, at: 0.21)
+            XCTAssertEqual(gesture.progress, 0.5 * sign, accuracy: 0.0001)
+            XCTAssertLessThan(gesture.speed(at: 0.22) * sign, -1)
+        }
+    }
+
+    func testAFlickKeepsEnoughMomentumToChangeDesktop() {
+        var gesture = MouseGesture()
+        for step in 0..<4 { _ = gesture.move(dx: 60, dy: 0, at: Double(step) * 0.01) }
+        XCTAssertLessThan(gesture.progress, 0.5)
+        XCTAssertGreaterThan(gesture.speed(at: 0.03), 5)
     }
 
     func testStoppingBeforeReleasingLeavesNoMomentum() {

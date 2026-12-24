@@ -11,6 +11,9 @@ struct MouseGesture {
     /// Solo cuenta el movimiento más reciente: si se para antes de soltar, no hay impulso.
     static let recent = 0.1
 
+    /// Al soltar, velocidad máxima hacia fuera por cada escritorio que falte: el impulso termina el cambio, pero no empuja al siguiente.
+    static let finish = 10.0
+
     /// Un paso por fotograma, como el trackpad: con ratones muy rápidos, más pasos atrasan la animación.
     static let frame = 0.008
 
@@ -38,6 +41,8 @@ struct MouseGesture {
             (step, phase) = (offset, .began)
         }
         pending += axis == .horizontal ? step.dx / Self.travel.horizontal : -step.dy / Self.travel.vertical
+        // Un escritorio por gesto. Lo que se pase no se acumula: al volver, responde al momento.
+        if axis == .horizontal { pending = min(max(progress, -1), 1) - (swipe?.progress ?? 0) }
         samples.removeAll { time - $0.time > Self.recent }
         samples.append((time, progress))
         guard time - lastStep >= Self.frame else { return [] }
@@ -49,7 +54,9 @@ struct MouseGesture {
     /// Escritorios por segundo en el último instante.
     func speed(at time: TimeInterval) -> Double {
         guard let first = samples.first(where: { time - $0.time <= Self.recent }), time > first.time else { return 0 }
-        return (progress - first.progress) / max(time - first.time, 0.01)
+        let speed = (progress - first.progress) / max(time - first.time, 0.01)
+        guard axis == .horizontal else { return speed }
+        return min(max(speed, -(1 + progress) * Self.finish), (1 - progress) * Self.finish)
     }
 
     func end(at time: TimeInterval) -> End { swipe.map { .swipe($0.end(adding: pending, speed: speed(at: time))) } ?? .tap }
