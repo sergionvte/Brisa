@@ -152,6 +152,34 @@ final class UtilitiesTests: XCTestCase {
         }
     }
 
+    // MARK: Vídeos en pausa
+
+    private func click(at end: CGPoint, covered: Bool, fromTrackpad: Bool = false) throws -> CGPoint {
+        let input = InputTap(options: .init(threeFingers: true, buttonGestures: true, pausedVideos: true), joins: { _ in false }, covers: { _ in covered })
+        var last = CGPoint.zero
+        for (type, point) in [(CGEventType.leftMouseDown, CGPoint(x: 100, y: 100)), (.leftMouseUp, end)] {
+            let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .left))
+            if fromTrackpad { event.setIntegerValueField(.mouseEventSubtype, value: 3) }
+            XCTAssertTrue(input.handle(type, event))
+            XCTAssertEqual(event.type, type)
+            last = event.location
+        }
+        return last
+    }
+
+    func testAClickOnAPausedVideoGoesThroughTheCover() throws {
+        for fromTrackpad in [false, true] {
+            XCTAssertEqual(try click(at: CGPoint(x: 101, y: 100), covered: true, fromTrackpad: fromTrackpad), CGPoint(x: 108, y: 100))
+        }
+        XCTAssertEqual(try click(at: CGPoint(x: 160, y: 130), covered: true), CGPoint(x: 160, y: 130), "seleccionar texto sigue igual")
+        XCTAssertEqual(try click(at: CGPoint(x: 101, y: 100), covered: false), CGPoint(x: 101, y: 100), "los demás clics no cambian")
+    }
+
+    func testTheClickStaysOnScreen() {
+        let screen = CGRect(x: 0, y: 0, width: 200, height: 200), edge = CGPoint(x: 199, y: 50)
+        XCTAssertEqual(PausedVideo.release(pressed: edge, released: edge, screen: screen), CGPoint(x: 191, y: 50))
+    }
+
     // MARK: Gestos con el ratón
 
     func testAGestureWithoutMovingIsATap() {
@@ -300,13 +328,17 @@ final class UtilitiesTests: XCTestCase {
                 return name.prefix(5).elementsEqual("Brisa".utf8CString.dropLast())
             }
         }
+        // El sistema tarda un instante en reflejar cada cambio.
+        func settles(at expected: Int) -> Bool {
+            for _ in 0..<200 where threads() != expected { usleep(1000) }
+            return threads() == expected
+        }
         for _ in 1...100 {
             let tap = InputTap(options: .init(reversesTrackpad: true))
             guard tap.start() else { throw XCTSkip("Sin permiso de Accesibilidad") }
-            XCTAssertEqual(threads(), 1)
+            XCTAssertTrue(settles(at: 1))
             tap.stop(waits: true)
-            Thread.sleep(forTimeInterval: 0.002)
         }
-        XCTAssertEqual(threads(), 0)
+        XCTAssertTrue(settles(at: 0))
     }
 }

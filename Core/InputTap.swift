@@ -45,8 +45,10 @@ final class InputTap: @unchecked Sendable {
         var buttonChord = false
         /// Con esos mismos botones, gestos de escritorio al mover el ratón. Sin moverlo solo cuenta `buttonChord`.
         var buttonGestures = false
+        /// Que un clic reanude un vídeo en pausa a pantalla completa en Safari. No es una opción: va siempre que hay permiso.
+        var pausedVideos = false
         var usesButtons: Bool { buttonChord || buttonGestures }
-        var isEmpty: Bool { !reversesAny && !threeFingers && !usesButtons }
+        var isEmpty: Bool { !reversesAny && !threeFingers && !usesButtons && !pausedVideos }
     }
 
     private let options: Options
@@ -65,11 +67,16 @@ final class InputTap: @unchecked Sendable {
     private let post: (CGEvent) -> Void
     private let joins: (ButtonChord.Button) -> Bool
 
+    /// Si hay una capa sobre el vídeo donde se acaba de pulsar.
+    private var question: PausedVideo.Question?
+    private let covers: @Sendable (CGPoint) -> Bool
     private let click: () -> Void
 
     init(options: Options, joins: @escaping (ButtonChord.Button) -> Bool = InputTap.waits(for:),
          post: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) },
-         click: @escaping () -> Void = { InputTap.postMiddle([.otherMouseDown, .otherMouseUp]) }) {
+         click: @escaping () -> Void = { InputTap.postMiddle([.otherMouseDown, .otherMouseUp]) },
+         covers: @escaping @Sendable (CGPoint) -> Bool = { PausedVideo.isCovered(at: $0) }) {
+        self.covers = covers
         self.options = options
         self.click = click
         self.joins = joins
@@ -80,7 +87,8 @@ final class InputTap: @unchecked Sendable {
     func start() -> Bool {
         var types: [UInt32] = []
         if options.reversesAny { types.append(CGEventType.scrollWheel.rawValue) }
-        if options.threeFingers || options.usesButtons { types += [CGEventType.leftMouseDown, .leftMouseUp, .leftMouseDragged].map(\.rawValue) }
+        if options.threeFingers || options.usesButtons || options.pausedVideos { types += [CGEventType.leftMouseDown, .leftMouseUp].map(\.rawValue) }
+        if options.threeFingers || options.usesButtons { types.append(CGEventType.leftMouseDragged.rawValue) }
         if options.usesButtons { types += [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDragged].map(\.rawValue) }
         guard !types.isEmpty, let port = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
@@ -128,6 +136,20 @@ final class InputTap: @unchecked Sendable {
 
     /// Devuelve `false` si el evento no debe llegar a nadie.
     @discardableResult func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        if options.pausedVideos && type == .leftMouseDown { question = PausedVideo.Question(event.location, covers: covers) }
+        let delivers = convert(type, event)
+        // Solo cuenta un clic que sigue siendo izquierdo.
+        if question != nil && !(delivers && event.type == type) { question = nil }
+        if type == .leftMouseUp, let asked = question {
+            question = nil
+            if asked.isCovered() {
+                event.location = PausedVideo.release(pressed: asked.point, released: event.location, screen: PausedVideo.screen(at: asked.point))
+            }
+        }
+        return delivers
+    }
+
+    private func convert(_ type: CGEventType, _ event: CGEvent) -> Bool {
         if convertWithFingers(type, event) { return true }
         guard options.usesButtons, !Self.isTrackpadClick(event) else { return true }
         let input: ButtonChord.Input? = switch type {

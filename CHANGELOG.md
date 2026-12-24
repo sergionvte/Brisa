@@ -2,6 +2,11 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.3.2]
+
+### Corregido
+- En Safari a pantalla completa, un clic vuelve a reanudar los vídeos en pausa aunque Texto en vivo esté activado. Funciona solo, sin nada que encender, si Brisa tiene el permiso de Accesibilidad.
+
 ## [1.3.1]
 
 ### Corregido

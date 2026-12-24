@@ -2,7 +2,7 @@ import ApplicationServices
 import AppKit
 import Observation
 
-/// Enciende y apaga las utilidades. Con todas apagadas no queda nada en marcha.
+/// Enciende y apaga las utilidades. Con todas apagadas solo queda el arreglo de los vídeos en pausa, si hay permiso.
 @MainActor @Observable
 final class Utilities {
     static let shared = Utilities()
@@ -122,7 +122,8 @@ final class Utilities {
     }
 
     private func applyInput() {
-        let wanted = isTrusted ? options : .init()
+        var wanted = isTrusted ? options : .init()
+        wanted.pausedVideos = isTrusted
         guard wanted != tapOptions else { return }
         trackpad.stop()
         tap?.stop()
