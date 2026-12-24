@@ -135,7 +135,9 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(asked, 1, "solo se espera al bajar el primero")
     }
 
-    func testWaitingEndsAtOnceIfNothingIsPressed() {
+    func testWaitingEndsAtOnceIfNothingIsPressed() throws {
+        // Mira el ratón de verdad: si alguien lo está usando ahora mismo, no se puede comprobar.
+        try XCTSkipIf(CGEventSource.buttonState(.hidSystemState, button: .right), "El botón derecho está pulsado")
         let start = ContinuousClock.now
         XCTAssertFalse(InputTap.waits(for: .right))
         XCTAssertLessThan(ContinuousClock.now - start, .milliseconds(200))
@@ -317,28 +319,18 @@ final class UtilitiesTests: XCTestCase {
 
     /// Encender y apagar una utilidad muchas veces no puede dejar hilos sueltos. Necesita el permiso de Accesibilidad.
     func testTurningOffEndsTheThread() throws {
-        func threads() -> Int {
-            var list: thread_act_array_t?, count: mach_msg_type_number_t = 0
-            guard task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let list else { return 0 }
-            defer { vm_deallocate(mach_task_self_, vm_address_t(UInt(bitPattern: list)), vm_size_t(count) * vm_size_t(MemoryLayout<thread_act_t>.stride)) }
-            return (0..<Int(count)).count { index in
-                defer { mach_port_deallocate(mach_task_self_, list[index]) }
-                var name = [CChar](repeating: 0, count: 64)
-                guard let thread = pthread_from_mach_thread_np(list[index]), pthread_getname_np(thread, &name, name.count) == 0 else { return false }
-                return name.prefix(5).elementsEqual("Brisa".utf8CString.dropLast())
+        // El hilo retiene su `InputTap` hasta que termina. Contar hilos por su nombre no sirve: macOS a veces lo deja ilegible.
+        struct Weak { weak var tap: InputTap? }
+        var started: [Weak] = []
+        for _ in 1...100 {
+            try autoreleasepool {
+                let tap = InputTap(options: .init(reversesTrackpad: true))
+                guard tap.start() else { throw XCTSkip("Sin permiso de Accesibilidad") }
+                started.append(Weak(tap: tap))
+                tap.stop(waits: true)
             }
         }
-        // El sistema tarda un instante en reflejar cada cambio.
-        func settles(at expected: Int) -> Bool {
-            for _ in 0..<200 where threads() != expected { usleep(1000) }
-            return threads() == expected
-        }
-        for _ in 1...100 {
-            let tap = InputTap(options: .init(reversesTrackpad: true))
-            guard tap.start() else { throw XCTSkip("Sin permiso de Accesibilidad") }
-            XCTAssertTrue(settles(at: 1))
-            tap.stop(waits: true)
-        }
-        XCTAssertTrue(settles(at: 0))
+        for _ in 0..<500 where started.contains(where: { $0.tap != nil }) { usleep(1000) }
+        XCTAssertEqual(started.count { $0.tap != nil }, 0)
     }
 }
