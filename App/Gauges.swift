@@ -4,18 +4,19 @@ import SwiftUI
 struct Ring: NSViewRepresentable {
     let value: Double
     let color: Color
-    var width: CGFloat = 12
+    let track: Color
+    var width: CGFloat = 10
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeNSView(context: Context) -> RingView { RingView() }
     func updateNSView(_ view: RingView, context: Context) {
-        view.update(value: min(max(value, 0), 1), color: NSColor(color), width: width, animated: !reduceMotion)
+        view.update(value: min(max(value, 0), 1), colors: [NSColor(track), NSColor(color)], width: width, animated: !reduceMotion)
     }
 }
 
 final class RingView: NSView {
-    private let track = CAShapeLayer(), arc = CAShapeLayer(), gradient = CAGradientLayer()
-    private var color = NSColor.controlAccentColor
+    private let track = CAShapeLayer(), arc = CAShapeLayer()
+    private var colors: [NSColor] = []
 
     init() {
         super.init(frame: .zero)
@@ -23,21 +24,17 @@ final class RingView: NSView {
         for shape in [track, arc] {
             shape.fillColor = nil
             shape.lineCap = .round
+            layer?.addSublayer(shape)
         }
-        arc.strokeColor = .black
         arc.strokeEnd = 0
-        gradient.startPoint = CGPoint(x: 0.5, y: 1)
-        gradient.endPoint = CGPoint(x: 0.5, y: 0)
-        gradient.mask = arc
-        layer?.addSublayer(track)
-        layer?.addSublayer(gradient)
         setAccessibilityElement(false)
     }
     @available(*, unavailable) required init?(coder: NSCoder) { fatalError() }
 
-    func update(value: Double, color: NSColor, width: CGFloat, animated: Bool) {
-        if color != self.color {
-            self.color = color
+    /// `colors`: la pista y el arco.
+    func update(value: Double, colors: [NSColor], width: CGFloat, animated: Bool) {
+        if colors != self.colors {
+            self.colors = colors
             applyColors()
         }
         if arc.lineWidth != width {
@@ -56,9 +53,7 @@ final class RingView: NSView {
 
     private func applyColors() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            let base = color.usingColorSpace(.sRGB) ?? color
-            track.strokeColor = base.withAlphaComponent(0.2).cgColor
-            gradient.colors = [(base.blended(withFraction: 0.35, of: .white) ?? base).cgColor, base.cgColor]
+            for (shape, color) in zip([track, arc], colors) { shape.strokeColor = color.cgColor }
         }
     }
     override func viewDidChangeEffectiveAppearance() {
@@ -73,7 +68,7 @@ final class RingView: NSView {
         let path = CGMutablePath()
         // Desde arriba y en el sentido del reloj.
         path.addArc(center: CGPoint(x: bounds.midX, y: bounds.midY), radius: radius, startAngle: .pi / 2, endAngle: -1.5 * .pi, clockwise: true)
-        for layer in [track, arc, gradient] { layer.frame = bounds }
+        for layer in [track, arc] { layer.frame = bounds }
         track.path = path
         arc.path = path
         CATransaction.commit()
@@ -90,7 +85,7 @@ struct Sparkline: NSViewRepresentable {
 }
 
 final class SparklineView: NSView {
-    private let line = CAShapeLayer(), area = CAShapeLayer(), gradient = CAGradientLayer()
+    private let line = CAShapeLayer(), area = CAShapeLayer()
     private var values: [Double] = []
     private var color: NSColor?
 
@@ -101,10 +96,7 @@ final class SparklineView: NSView {
         line.lineWidth = 2
         line.lineJoin = .round
         line.lineCap = .round
-        gradient.startPoint = CGPoint(x: 0.5, y: 1)
-        gradient.endPoint = CGPoint(x: 0.5, y: 0)
-        gradient.mask = area
-        layer?.addSublayer(gradient)
+        layer?.addSublayer(area)
         layer?.addSublayer(line)
         setAccessibilityElement(false)
     }
@@ -122,9 +114,8 @@ final class SparklineView: NSView {
 
     private func applyColors() {
         effectiveAppearance.performAsCurrentDrawingAppearance {
-            guard let base = color?.usingColorSpace(.sRGB) else { return }
-            line.strokeColor = base.cgColor
-            gradient.colors = [base.withAlphaComponent(0.45).cgColor, base.withAlphaComponent(0).cgColor]
+            line.strokeColor = color?.cgColor
+            area.fillColor = line.strokeColor?.copy(alpha: 0.2)
         }
     }
     override func viewDidChangeEffectiveAppearance() {
@@ -140,7 +131,7 @@ final class SparklineView: NSView {
         CATransaction.begin()
         CATransaction.setDisableActions(true)
         defer { CATransaction.commit() }
-        for layer in [line, area, gradient] { layer.frame = bounds }
+        for layer in [line, area] { layer.frame = bounds }
         guard values.count > 1, bounds.width > 0 else {
             line.path = nil
             area.path = nil

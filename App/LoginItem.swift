@@ -14,22 +14,23 @@ struct LoginToggle: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 14) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Abrir al iniciar sesión").font(.headline)
-                    Text("Se queda en la barra de menús, sin abrir la ventana.").foregroundStyle(.secondary)
-                }
-                Spacer(minLength: 12)
+        VStack(alignment: .leading, spacing: 8) {
+            SettingRow("Abrir al iniciar sesión", "Se queda en la barra de menús, sin abrir la ventana.") {
                 Toggle("Abrir al iniciar sesión", isOn: Binding { status == .enabled || status == .requiresApproval } set: { change($0) })
                     .labelsHidden().toggleStyle(.switch).disabled(!isInstalled)
             }
             if !isInstalled {
-                Text("Instala Brisa en Aplicaciones para activarlo.").font(.caption).foregroundStyle(.secondary)
+                Text("Instala Brisa en Aplicaciones para activarlo.").foregroundStyle(Palette.muted)
             } else if status == .requiresApproval {
-                Button("Falta permitirlo en Ajustes") { SMAppService.openSystemSettingsLoginItems() }.buttonStyle(.link).font(.caption)
+                HStack(spacing: 8) {
+                    CautionIcon()
+                    Button("Falta permitirlo en Ajustes") { SMAppService.openSystemSettingsLoginItems() }.buttonStyle(.pill)
+                }
             } else if let error {
-                Text(error).font(.caption).foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    CautionIcon()
+                    Text(error).fixedSize(horizontal: false, vertical: true)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)

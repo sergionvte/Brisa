@@ -4,6 +4,8 @@ struct DevelopView: View {
     @AppStorage("developFolder") private var folderPath = ""
     @State private var folders: [DevFolder]?
     @State private var selection: Set<URL> = []
+    @State private var expanded: Set<String> = []
+    @State private var showsBlocked = false
     @State private var isChoosingFolder = false
     @State private var preview: Preview?
     @State private var isRemoving = false
@@ -15,66 +17,94 @@ struct DevelopView: View {
     private let finder = DevFolders(home: home)
 
     private var root: URL { folderPath.isEmpty ? Self.home.appending(path: "Developer") : URL(filePath: folderPath) }
-    private var chosen: [DevFolder] { folders?.filter { selection.contains($0.id) } ?? [] }
-    private var renewable: Set<URL> { Set(folders?.filter { !$0.isGit }.map(\.id) ?? []) }
+    private var rootName: String { root.path == Self.home.path ? "Toda mi carpeta" : FileManager.default.displayName(atPath: root.path) }
+    private var available: [DevFolder] { folders?.filter { $0.blockedReason == nil } ?? [] }
+    private var blocked: [DevFolder] { folders?.filter { $0.blockedReason != nil } ?? [] }
+    private var renewable: [DevFolder] { available.filter { !$0.isGit } }
+    private var chosen: [DevFolder] { available.filter { selection.contains($0.id) } }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PageHeader(eyebrow: "Desarrollo", title: headline, subtitle: "Dependencias y compilaciones que tus herramientas vuelven a crear.")
-            HStack {
-                Menu(root.lastPathComponent, systemImage: "folder") {
-                    Button("Developer") { folderPath = "" }
-                    Button("Toda mi carpeta") { folderPath = Self.home.path }
-                    Divider()
-                    Button("Elegir otra…") { isChoosingFolder = true }
-                }
-                .fixedSize().tint(Palette.ink)
-                Spacer()
-                Button(renewable.isSubset(of: selection) && !renewable.isEmpty ? "Desmarcar" : "Marcar todo lo recreable") {
-                    if renewable.isSubset(of: selection) { selection.subtract(renewable) } else { selection.formUnion(renewable) }
-                }
-                .buttonStyle(.pill).disabled(renewable.isEmpty)
-            }
-            list.listPanel()
-        }
-        .listPage(bottom: 12)
-        .safeAreaInset(edge: .bottom) {
-            ActionBar(summary: "\(counted(chosen.count, "carpeta", "carpetas")), \(chosen.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize)", isWorking: isRemoving,
-                      isEnabled: !chosen.isEmpty) { Task { await simulate() } }
-        }
-        .toolbar { Button("Buscar de nuevo", systemImage: "arrow.clockwise") { round += 1 }.disabled(isRemoving) }
-        .task(id: "\(folderPath)|\(round)") { await scan() }
-        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { if case .success(let url) = $0 { folderPath = url.path } }
-        .sheet(item: $preview) { PreviewSheet(preview: $0) }
-        .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {}
-    }
-
-    private var headline: String {
-        guard let folders else { return "Buscando…" }
-        let found = folders.filter { !$0.isGit }
-        return found.isEmpty ? "Nada que recuperar" : "\(found.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize) recreables"
-    }
-
-    private var list: some View {
-        List {
-            if let problem {
-                ContentUnavailableView("No se puede buscar ahí", systemImage: "folder.badge.questionmark", description: Text(problem))
-            } else if let folders {
-                if folders.isEmpty {
-                    ContentUnavailableView("Nada que quitar", systemImage: "checkmark.circle", description: Text("No hay carpetas de dependencias, compilaciones ni Git."))
-                }
-                ForEach(groups(folders), id: \.0) { group, items in
-                    Section { ForEach(items) { row($0) } } header: { header(group, items) } footer: {
-                        if group == DevFolders.gitGroup {
-                            Text("Quitar un .git borra el historial de ese proyecto. Los archivos se quedan.").font(.callout).foregroundStyle(.secondary)
+        let available = available, chosen = chosen
+        Page {
+            header
+        } content: {
+            if !available.isEmpty || !blocked.isEmpty {
+                LazyVStack(spacing: 0) {
+                    if !renewable.isEmpty { allRenewable }
+                    ForEach(groups(available), id: \.0) { group, items in groupRows(group, items) }
+                    if !blocked.isEmpty {
+                        DisclosureRow(title: counted(blocked.count, "no se puede quitar", "no se pueden quitar"), isMuted: true, isExpanded: $showsBlocked)
+                        if showsBlocked {
+                            ForEach(blocked) { ItemRow(name: describe($0), detail: $0.blockedReason, bytes: $0.bytes, isMeasuring: $0.bytes == nil, url: $0.url) }
                         }
                     }
                 }
-            } else {
-                ProgressView("Buscando en \(root.lastPathComponent)…").frame(maxWidth: .infinity)
+                .rowsCard()
+            }
+        }
+        .safeAreaInset(edge: .bottom) {
+            if !available.isEmpty {
+                // Con algo marcado sin medir, la vista previa anunciaría un tamaño que no es.
+                ActionBar(summary: chosen.isEmpty ? "Marca lo que quieras quitar" : "\(total(chosen).asSize) marcados",
+                          isWorking: isRemoving || chosen.contains { $0.bytes == nil }, isEnabled: !chosen.isEmpty) { Task { await simulate() } }
+            }
+        }
+        .refreshButton(isDisabled: isRemoving || (folders == nil && problem == nil)) { round += 1 }
+        .task(id: "\(folderPath)|\(round)") { await scan() }
+        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { if case .success(let url) = $0 { folderPath = url.path } }
+        .sheet(item: $preview) { PreviewSheet(preview: $0).themed() }
+        .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {}
+    }
+
+    private var header: some View {
+        let (title, line, isBusy): (String, String?, Bool) = if let problem {
+            ("No se puede buscar ahí", problem, false)
+        } else if let folders {
+            if folders.isEmpty { ("Nada que quitar", "No hay dependencias, compilaciones ni historial de Git.", false) }
+            else if renewable.isEmpty { ("Solo hay historial de Git", nil, false) }
+            else if folders.contains(where: { $0.bytes == nil }) { ("Midiendo carpetas…", nil, true) }
+            else { ("\(total(renewable).asSize) que se vuelven a crear", nil, false) }
+        } else { ("Buscando en \(root.path == Self.home.path ? "toda tu carpeta" : rootName)…", nil, true) }
+        return PageHeader(title: title, line: line, isBusy: isBusy) {
+            FolderMenu(name: rootName) {
+                Button("Developer") { folderPath = "" }
+                Button("Toda mi carpeta") { folderPath = Self.home.path }
+                Divider()
+                Button("Elegir otra…") { isChoosingFolder = true }
+            }
+            .disabled(isRemoving)
+        }
+    }
+
+    /// Todo menos Git, que nunca se marca en bloque con lo demás.
+    private var allRenewable: some View {
+        let ids = Set(renewable.map(\.id)), title = "Todo lo que se vuelve a crear"
+        return HStack(spacing: 12) {
+            GroupCheckbox(title: title, ids: ids, selection: $selection)
+            Text(title).lettering(.strong).accessibilityHidden(true)
+        }
+        .row()
+        .onTapGesture { if ids.isSubset(of: selection) { selection.subtract(ids) } else { selection.formUnion(ids) } }
+    }
+
+    @ViewBuilder private func groupRows(_ group: String, _ items: [DevFolder]) -> some View {
+        let isGit = group == DevFolders.gitGroup
+        DisclosureRow(title: group, value: total(items).asSize, isMeasuring: items.contains { $0.bytes == nil }, isCaution: isGit, isExpanded: $expanded.has(group)) {
+            GroupCheckbox(title: "Marcar \(group)", ids: Set(items.map(\.id)), selection: $selection)
+        }
+        if expanded.contains(group) {
+            if isGit {
+                Notice("Si quitas un .git, pierdes el historial de ese proyecto. Los archivos se quedan.", isDanger: true)
+                    .padding(.leading, 28).padding(.horizontal, 8).padding(.bottom, 8)
+            }
+            ForEach(items) { folder in
+                ItemRow(name: describe(folder), detail: folder.git?.summary ?? folder.note, isCaution: folder.git?.hasUnsavedWork == true,
+                        bytes: folder.bytes, isMeasuring: folder.bytes == nil, url: folder.url, isOn: $selection.has(folder.id))
             }
         }
     }
+
+    private func total(_ folders: [DevFolder]) -> Int64 { folders.reduce(0) { $0 + ($1.bytes ?? 0) } }
 
     private func groups(_ folders: [DevFolder]) -> [(String, [DevFolder])] {
         Dictionary(grouping: folders, by: \.group)
@@ -87,39 +117,6 @@ struct DevelopView: View {
         let base = folder.isShared ? Self.home.path : root.path
         let path = folder.url.path
         return path.hasPrefix(base + "/") ? (folder.isShared ? "~/" : "") + path.dropFirst(base.count + 1) : path
-    }
-
-    private func header(_ group: String, _ items: [DevFolder]) -> some View {
-        let ids = Set(items.filter { $0.blockedReason == nil }.map(\.id))
-        return HStack {
-            Toggle(group, isOn: Binding { !ids.isEmpty && ids.isSubset(of: selection) } set: {
-                if $0 { selection.formUnion(ids) } else { selection.subtract(ids) }
-            }).disabled(ids.isEmpty)
-            Spacer()
-            Text(items.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize).monospacedDigit()
-        }
-    }
-
-    private func row(_ folder: DevFolder) -> some View {
-        HStack {
-            Toggle(isOn: Binding { selection.contains(folder.id) } set: {
-                if $0 { selection.insert(folder.id) } else { selection.remove(folder.id) }
-            }) {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(describe(folder)).lineLimit(1).truncationMode(.middle)
-                    HStack(spacing: 4) {
-                        if folder.git?.hasUnsavedWork == true { Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange).accessibilityLabel("Atención") }
-                        Text(folder.blockedReason ?? folder.git?.summary ?? folder.note)
-                    }
-                    .font(.caption).foregroundStyle(.secondary)
-                }
-            }
-            .disabled(folder.blockedReason != nil)
-            Spacer()
-            if let bytes = folder.bytes { Text(bytes.asSize).foregroundStyle(.secondary).monospacedDigit() } else { ProgressView().controlSize(.mini) }
-            Button("Mostrar en Finder", systemImage: "magnifyingglass") { NSWorkspace.shared.activateFileViewerSelecting([folder.url]) }
-                .labelStyle(.iconOnly).buttonStyle(.borderless).help("Mostrar en Finder")
-        }
     }
 
     private func scan() async {
@@ -148,17 +145,16 @@ struct DevelopView: View {
         let problems = await Task.detached(priority: .userInitiated) {
             chosen.map { finder.remove([$0], trash: FileOperations.dryRun.trash).failures.first?.message }
         }.value
+        let planned = Array(zip(chosen, problems)), approved = planned.filter { $0.1 == nil }.map(\.0)
         func rows(git: Bool) -> [Preview.Row] {
-            zip(chosen, problems).filter { $0.0.isGit == git }.map { folder, problem in
+            planned.filter { $0.0.isGit == git }.map { folder, problem in
                 Preview.Row(name: describe(folder), detail: folder.git?.summary ?? folder.note, bytes: folder.bytes, problem: problem)
             }
         }
-        let git = rows(git: true), rest = rows(git: false)
-        let total = (git + rest).filter { $0.problem == nil }.reduce(0) { $0 + ($1.bytes ?? 0) }
-        preview = Preview(summary: "\(total.asSize) irían a la papelera. Hasta que la vacíes, puedes devolverlo a su sitio.", groups: [
-            .init(title: "Pierden su historial de Git", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: git),
-            .init(title: "Se pueden volver a crear", symbol: "arrow.clockwise", rows: rest),
-        ], warning: gitWarning(chosen), action: "Mover a la papelera") { remove(chosen) }
+        preview = Preview(text: .cleanup(planned.map { .init(bytes: $0.0.bytes ?? 0, isSkipped: $0.1 != nil) }), groups: [
+            .init(title: "Pierden su historial de Git", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: rows(git: true)),
+            .init(title: "Se pueden volver a crear", symbol: "arrow.clockwise", rows: rows(git: false)),
+        ], warning: gitWarning(approved).map { .init(text: $0, isDanger: true) }) { remove(approved) }
     }
 
     /// Nombra lo que se perdería de verdad: trabajo que no está en ningún otro sitio.

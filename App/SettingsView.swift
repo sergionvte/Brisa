@@ -6,31 +6,29 @@ struct SettingsView: View {
     @AppStorage("theme") private var theme = Theme.brisa
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage(DeveloperTools.key) private var isDeveloper = false
-    @AppStorage("welcomed") private var welcomed = true
+    @State private var scrollLingers = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                PageHeader(eyebrow: "Ajustes", title: "Brisa a tu gusto", subtitle: "Cómo se ve y cómo arranca.")
-                VStack(alignment: .leading, spacing: 16) {
-                    Text("Tema").font(.headline)
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 14) { ForEach(Theme.allCases) { swatch($0) } }
-                    row("Aspecto") {
-                        Picker("Aspecto", selection: $appearance) { ForEach(Appearance.allCases, id: \.self) { Text($0.title) } }
-                            .pickerStyle(.segmented).labelsHidden().fixedSize()
-                    }
-                }
-                .card()
-                LoginToggle().card()
+        Page {
+            PageHeader(title: "Ajustes")
+        } content: {
+            VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 12) {
-                    row("Invertir el desplazamiento") { bigSwitch("Invertir el desplazamiento", Bindable(utilities).reversesWheel) }
-                    ScrollOptions()
+                    Text("Tema").lettering(.strong)
+                    HStack(spacing: 12) { ForEach(Theme.allCases) { swatch($0) } }
                 }
-                .card()
-                row("Opciones para programar", "Simuladores, restos de Xcode, dependencias y proyectos.") { bigSwitch("Opciones para programar", $isDeveloper) }.card()
-                row("¿Qué hace Brisa?") { Button("Ver la bienvenida") { welcomed = false }.buttonStyle(.pill) }.card()
+                SettingRow("Aspecto") { Segments(title: "Aspecto", options: Appearance.allCases, selection: $appearance) { $0.title } }
+                LoginToggle()
+                VStack(alignment: .leading, spacing: 12) {
+                    SettingRow("Invertir el desplazamiento") {
+                        bigSwitch("Invertir el desplazamiento", utilities.master(\.reversesWheel, lingers: $scrollLingers))
+                    }
+                    if utilities.reversesWheel || scrollLingers { ScrollOptions(lingers: $scrollLingers) }
+                    if utilities.reversesWheel { PermissionNotice() }
+                }
+                SettingRow("Opciones para programar", "Simuladores, restos de Xcode, dependencias y proyectos.") { bigSwitch("Opciones para programar", $isDeveloper) }
             }
-            .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)
+            .card()
         }
         .onChange(of: appearance) { appearance.apply() }
     }
@@ -40,47 +38,39 @@ struct SettingsView: View {
     }
 
     private func swatch(_ option: Theme) -> some View {
-        Button { theme = option } label: {
+        let isChosen = option == theme
+        return Button { theme = option } label: {
             VStack(spacing: 8) {
-                HStack(spacing: 5) { ForEach(0..<3) { Circle().fill(option.rings[$0]).frame(width: 18, height: 18) } }
-                    .frame(maxWidth: .infinity).padding(.vertical, 16)
-                    .background { Backdrop(theme: option).clipShape(.rect(cornerRadius: 12)) }
-                    .overlay { RoundedRectangle(cornerRadius: 12).strokeBorder(option == theme ? Palette.ink : Palette.line, lineWidth: option == theme ? 2 : 1) }
-                Text(option.title).font(.callout.weight(option == theme ? .semibold : .regular))
+                Circle().fill(option.accent).frame(width: 20, height: 20)
+                    .frame(maxWidth: .infinity).frame(height: 56)
+                    .background { Backdrop(theme: option).clipShape(.rect(cornerRadius: 10, style: .continuous)) }
+                    .overlay { if isChosen { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.ink, lineWidth: 2) } }
+                Text(option.title).fontWeight(isChosen ? .semibold : .regular).lineLimit(1)
             }
-            .contentShape(.rect)
         }
-        .buttonStyle(.plain)
-        .accessibilityAddTraits(option == theme ? .isSelected : [])
+        .buttonStyle(BareStyle())
+        .accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 
 /// Título y explicación a la izquierda, control a la derecha.
-@MainActor private func row(_ title: String, _ text: String? = nil, @ViewBuilder control: () -> some View) -> some View {
-    HStack(spacing: 14) {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(title).font(.headline)
-            if let text { Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true) }
-        }
-        Spacer(minLength: 12)
-        control()
-    }
-}
+struct SettingRow<Control: View>: View {
+    private let title: String
+    private let text: String?
+    private let control: Control
 
-struct SidebarFooter: View {
-    @Binding var section: AppSection
+    init(_ title: String, _ text: String? = nil, @ViewBuilder control: () -> Control) {
+        (self.title, self.text, self.control) = (title, text, control())
+    }
 
     var body: some View {
-        let isSelected = section == .settings
-        Button { section = .settings } label: {
-            Label { Text(AppSection.settings.title) } icon: {
-                IconView(icon: .settings, size: 19)
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).lettering(.strong)
+                if let text { Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
             }
-            .font(.body.weight(isSelected ? .semibold : .regular)).foregroundStyle(Palette.ink).padding(.vertical, 7).padding(.horizontal, 8).frame(maxWidth: .infinity, alignment: .leading)
-            .background(.primary.opacity(isSelected ? 0.1 : 0), in: .rect(cornerRadius: 8, style: .continuous))
-            .contentShape(.rect)
+            Spacer(minLength: 0)
+            control
         }
-        .buttonStyle(.plain).padding(10)
-        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

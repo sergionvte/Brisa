@@ -38,7 +38,7 @@ final class Monitor {
         let isProtected: Bool
     }
 
-    @ObservationIgnored private var watched = (window: false, panel: false)
+    @ObservationIgnored private var watched = (window: false, panel: false, apps: false)
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var ticks: CPUTicks?
     @ObservationIgnored private let table = ProcessTable()
@@ -70,16 +70,17 @@ final class Monitor {
 
     // MARK: Ritmo
 
-    func watch(window: Bool, panel: Bool) {
-        guard watched != (window, panel) else { return }
-        watched = (window, panel)
+    /// `apps`: la ventana enseña la lista de apps. Leerla es lo más caro, así que en Inicio no se hace.
+    func watch(window: Bool, panel: Bool, apps: Bool) {
+        guard watched != (window, panel, apps) else { return }
+        watched = (window, panel, apps)
         loop?.cancel()
         loop = nil
         guard window || panel else { return }
-        let interval = Duration.seconds(panel ? 1 : 2), appsEvery = panel ? 2 : 3
+        let interval = Duration.seconds(panel ? 1 : 2), appsEvery = panel ? 2 : 3, listsApps = apps || panel
         ticks = SystemStats.cpuTicks()
         loop = Task { [weak self] in
-            await self?.refreshApps()
+            if listsApps { await self?.refreshApps() }
             // Una primera muestra corta, para no enseñar un procesador a cero.
             try? await Task.sleep(for: .milliseconds(300))
             var tick = 1
@@ -88,7 +89,7 @@ final class Monitor {
                 sampleMemory()
                 sampleCPU()
                 if tick % 10 == 0 { sampleDisk() }
-                if tick % appsEvery == 0 { await refreshApps() }
+                if listsApps && tick % appsEvery == 0 { await refreshApps() }
                 tick += 1
                 try? await Task.sleep(for: interval, tolerance: interval / 10)
             }

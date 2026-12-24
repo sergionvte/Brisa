@@ -16,83 +16,128 @@ struct Preview: Identifiable {
         let symbol: String
         var isRisky = false
         let rows: [Row]
+        /// Lo que se saltaría no suma.
+        var bytes: Int64? {
+            let known = rows.filter { $0.problem == nil }.compactMap(\.bytes)
+            return known.isEmpty ? nil : known.reduce(0, +)
+        }
+    }
+    struct Warning {
+        let text: String
+        let isDanger: Bool
     }
 
     let id = UUID()
-    let summary: String
+    let text: PreviewText
+    /// Los que tienen riesgo, primero.
     let groups: [Group]
     /// Si existe, hay que aceptarlo para continuar.
-    var warning: String?
-    let action: String
+    var warning: Warning?
+    /// Recibe ya filtrado lo que se saltaría: hace exactamente lo que se ha mostrado.
     let perform: @MainActor () -> Void
 
     var skipped: Int { groups.flatMap(\.rows).count { $0.problem != nil } }
     var isEmpty: Bool { groups.flatMap(\.rows).allSatisfy { $0.problem != nil } }
+
+    init(text: PreviewText, groups: [Group], warning: Warning? = nil, perform: @escaping @MainActor () -> Void) {
+        (self.text, self.warning, self.perform) = (text, warning, perform)
+        self.groups = groups.filter { !$0.rows.isEmpty }
+    }
 }
 
 struct PreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
-    let preview: Preview
+    private let preview: Preview
+    @State private var expanded: Set<UUID>
     @State private var accepted = false
 
+    init(preview: Preview) {
+        self.preview = preview
+        _expanded = State(initialValue: Set(preview.groups.filter { $0.isRisky || preview.groups.count == 1 || $0.rows.count <= 8 }.map(\.id)))
+    }
+
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            PageHeader(eyebrow: "Simulacro", title: "Vista previa", subtitle: "Todavía no se ha tocado nada.")
-            Text(preview.summary).font(.headline).fixedSize(horizontal: false, vertical: true)
-            if preview.skipped > 0 {
-                Label("\(preview.skipped) se saltarían; el motivo está en la lista.", systemImage: "info.circle").foregroundStyle(.secondary)
+        let isDanger = preview.warning?.isDanger == true
+        VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(preview.text.title).headline(.title)
+                Text(preview.text.line).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                if preview.skipped > 0 {
+                    HStack(spacing: 4) {
+                        CautionIcon()
+                        Text(counted(preview.skipped, "se saltará", "se saltarán"))
+                    }
+                    .padding(.top, 4)
+                }
             }
-            List {
-                ForEach(preview.groups.filter { !$0.rows.isEmpty }) { group in
-                    Section { ForEach(group.rows) { row($0) } } header: {
-                        Label { Text(group.title) } icon: { Image(systemName: group.symbol).foregroundStyle(group.isRisky ? .red : .secondary) }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(preview.groups) { group in
+                        header(group)
+                        if expanded.contains(group.id) { ForEach(group.rows) { row($0) } }
                     }
                 }
             }
-            .clipShape(.rect(cornerRadius: 10))
-            if let warning = preview.warning { Toggle(warning, isOn: $accepted) }
-            HStack {
-                Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
-                Button(preview.action, role: preview.warning == nil ? nil : .destructive) { dismiss(); preview.perform() }
-                    .buttonStyle(.primaryPill).disabled(preview.isEmpty || (preview.warning != nil && !accepted))
+            .scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity)
+            if let warning = preview.warning {
+                Notice(isDanger: isDanger) { Toggle(warning.text, isOn: $accepted) }
             }
-            .controlSize(.large)
+            SheetButtons(action: preview.text.action, isDanger: isDanger, isDisabled: preview.isEmpty || (preview.warning != nil && !accepted)) {
+                dismiss()
+                preview.perform()
+            }
         }
-        .padding(24).frame(width: 580, height: 560)
+        .sheetSurface()
+    }
+
+    @ViewBuilder private func header(_ group: Preview.Group) -> some View {
+        let title = "\(group.title) · \(group.rows.count)"
+        if group.isRisky {
+            HStack(spacing: 12) {
+                Image(systemName: group.symbol).foregroundStyle(Palette.danger).accessibilityHidden(true)
+                Text(title).lettering(.strong)
+                Spacer(minLength: 0)
+                if let bytes = group.bytes { Text(bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
+            }
+            .padding(.trailing, 40).row()
+        } else {
+            DisclosureRow(title: title, value: group.bytes?.asSize, isExpanded: $expanded.has(group.id)) {
+                Image(systemName: group.symbol).accessibilityHidden(true)
+            }
+        }
     }
 
     private func row(_ row: Preview.Row) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 1) {
+        HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 2) {
                 Text(row.name).lineLimit(1).truncationMode(.middle).strikethrough(row.problem != nil)
-                if let text = row.problem.map({ "Se saltará. \($0)" }) ?? (row.detail.isEmpty ? nil : row.detail) {
-                    Text(text).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                if let problem = row.problem { Text("Se saltará. \(problem)").foregroundStyle(Palette.muted) } else if !row.detail.isEmpty {
+                    Text(row.detail).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(2)
                 }
             }
-            Spacer()
-            if let bytes = row.bytes { Text(bytes.asSize).foregroundStyle(.secondary).monospacedDigit() }
+            Spacer(minLength: 0)
+            if let bytes = row.bytes { Text(bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
         }
+        .padding(.leading, 28).padding(.trailing, 40).row(minHeight: row.detail.isEmpty && row.problem == nil ? 44 : 52)
+        .accessibilityElement(children: .combine)
     }
 }
 
-/// Barra inferior común: qué hay marcado y el único botón que importa.
-struct ActionBar: View {
-    let summary: String
-    var isWorking = false
-    let isEnabled: Bool
-    let action: () -> Void
+/// Pie de las hojas: Escape cancela e Intro nunca confirma algo irreversible.
+struct SheetButtons: View {
+    @Environment(\.dismiss) private var dismiss
+    let action: String
+    var isDanger = false
+    let isDisabled: Bool
+    let perform: () -> Void
 
     var body: some View {
-        HStack {
-            Text(summary).font(.headline).monospacedDigit()
+        HStack(spacing: 8) {
             Spacer()
-            if isWorking { ProgressView().controlSize(.small) }
-            Button("Vista previa", systemImage: "eye", action: action)
-                .buttonStyle(.primaryPill).controlSize(.large).disabled(!isEnabled || isWorking)
+            Button("Cancelar", role: .cancel) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
+            Button(action, action: perform).buttonStyle(PillStyle(kind: isDanger ? .danger : .primary))
+                .keyboardShortcut(isDanger ? nil : .defaultAction).disabled(isDisabled)
         }
-        .padding(.leading, 24).padding(.trailing, 8).padding(.vertical, 8)
-        .panel(radius: 26)
-        .padding(.horizontal, 24).padding(.bottom, 16)
+        .controlSize(.large)
     }
 }

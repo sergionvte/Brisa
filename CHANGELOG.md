@@ -5,7 +5,13 @@ El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y l
 ## [1.3.0]
 
 ### Cambiado
-- Nuevo aspecto: fondo de cielo y arena, tarjetas lisas, titulares grandes y botones en píldora, en claro y en oscuro.
+- Interfaz mucho más simple: un titular y una acción por pantalla, sin datos repetidos. No se quita ninguna función.
+- Inicio enseña cuánto puedes recuperar, abre la vista previa sin cambiar de pantalla y resume el Mac en tres anillos.
+- Limpiar se reparte en «Listo para limpiar» y «Revísalo antes», con los avisos a la vista antes de marcar.
+- Para desinstalar, eliges una app y usas la barra de abajo. En Abiertas, la lista no se reordena mientras tienes el puntero encima.
+- Las opciones de cada utilidad aparecen al encenderla. «Deshacer» en Organizar pide confirmación.
+- Lo que la vista previa marca como «se saltará» ya no se intenta después.
+- Nuevo aspecto: tarjetas lisas, titulares grandes, botones en píldora y un color propio por tema también en oscuro.
 - Cada gesto con el ratón cambia un escritorio entero y no más de uno. Se puede seguir yendo y volviendo a medio camino.
 
 ## [1.2.1]

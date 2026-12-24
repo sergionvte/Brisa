@@ -3,109 +3,123 @@ import SwiftUI
 struct MemoryView: View {
     @Environment(Monitor.self) private var monitor
     @State private var forcing: AppUsage?
+    /// Con el puntero o el foco en la lista el orden se congela, para que ninguna app se mueva justo al ir a cerrarla.
+    @State private var frozen: [AppUsage.ID]?
+    @State private var isPointing = false
+    @FocusState private var focused: AppUsage.ID?
+
+    private var apps: [AppUsage] { frozen.map { keepingOrder(monitor.apps, $0) } ?? monitor.apps }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                MemoryHeader()
-                LazyVStack(spacing: 0) {
-                    let largest = Double(max(monitor.apps.first?.bytes ?? 1, 1))
-                    ForEach(monitor.apps) { app in
-                        AppRow(app: app, share: Double(app.bytes) / largest, isStubborn: monitor.stubborn.contains(app.id)) { forcing = app }
-                        if app.id != monitor.apps.last?.id { Hairline().padding(.leading, 66).padding(.trailing, 16) }
+        let apps = apps
+        Page {
+            MemoryHeader()
+        } content: {
+            Group {
+                if apps.isEmpty {
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text("Mirando tus apps…").foregroundStyle(Palette.muted)
+                    }
+                    .row()
+                } else {
+                    LazyVStack(spacing: 0) {
+                        ForEach(apps) { app in
+                            AppRow(app: app, isStubborn: monitor.stubborn.contains(app.id), focus: $focused) { forcing = app }
+                        }
                     }
                 }
-                .padding(.vertical, 6).panel()
-                Text("La cifra suma los procesos auxiliares de cada app. En Safari no incluye las pestañas, que macOS cuenta aparte.")
-                    .font(.callout).foregroundStyle(Palette.soft).frame(maxWidth: .infinity, alignment: .leading)
             }
-            .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)
+            .rowsCard()
+            .onHover { isPointing = $0 }
         }
+        .onChange(of: isPointing || focused != nil) { _, isFrozen in frozen = isFrozen ? apps.map(\.id) : nil }
+        // Las nuevas se quedan en el sitio en que aparecieron.
+        .onChange(of: monitor.apps.map(\.id)) { if frozen != nil { frozen = self.apps.map(\.id) } }
         .confirmationDialog("¿Forzar el cierre de \(forcing?.name ?? "")?", isPresented: Binding { forcing != nil } set: { if !$0 { forcing = nil } },
                             presenting: forcing) { app in
             Button("Forzar cierre", role: .destructive) { monitor.forceQuit(app) }
+            Button("Cancelar", role: .cancel) {}
         } message: { _ in Text("Perderás lo que no hayas guardado en esa app.") }
     }
 }
 
+/// Aparte de la lista: la cifra cambia más a menudo.
 private struct MemoryHeader: View {
+    @Environment(Monitor.self) private var monitor
+    @State private var showsBreakdown = false
+
+    var body: some View {
+        let memory = monitor.memory, isTight = monitor.pressure != .normal
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(spacing: 8) {
+                if isTight { CautionIcon(size: 20) }
+                Text(monitor.pressure.headline).headline(.title)
+            }
+            HStack(spacing: 4) {
+                Text("\(portion(memory.used.asMemory, of: memory.total.asMemory)) en uso\(isTight ? ". Cierra lo que no uses." : "")").monospacedDigit()
+                Button("Reparto de la memoria", systemImage: "info.circle") { showsBreakdown.toggle() }
+                    .buttonStyle(IconStyle()).help("Reparto de la memoria")
+                    .popover(isPresented: $showsBreakdown, arrowEdge: .bottom) { MemoryBreakdown().themed() }
+            }
+            .foregroundStyle(Palette.soft)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private struct MemoryBreakdown: View {
     @Environment(Monitor.self) private var monitor
     @Environment(\.theme) private var theme
 
     var body: some View {
-        let memory = monitor.memory, total = Double(max(memory.total, 1))
-        let parts: [(String, UInt64, Color)] = [("Apps", memory.app, theme.rings[0]), ("Sistema", memory.wired, theme.rings[1]), ("Comprimida", memory.compressed, theme.rings[2])]
-        VStack(alignment: .leading, spacing: 16) {
-            PageHeader(eyebrow: "Memoria en uso", title: "\(memory.used.asMemory) de \(memory.total.asMemory)", subtitle: "Cerrar lo que no usas es lo que de verdad libera memoria.")
-            VStack(alignment: .leading, spacing: 16) {
-                HStack {
-                    Text("Reparto").font(.headline)
-                    Spacer()
-                    PressureBadge(pressure: monitor.pressure)
-                }
-                Hairline()
-                GeometryReader { proxy in
-                    HStack(spacing: 3) {
-                        ForEach(parts, id: \.0) { Capsule().fill($0.2).frame(width: max(0, proxy.size.width * Double($0.1) / total - 3)) }
-                        Spacer(minLength: 0)
-                    }
-                }
-                .frame(height: 10).background(Palette.chip, in: .capsule).accessibilityHidden(true)
-                HStack(spacing: 20) {
-                    ForEach(parts, id: \.0) { part in
-                        HStack(spacing: 6) {
-                            Circle().fill(part.2).frame(width: 9, height: 9)
-                            Text(part.0).foregroundStyle(.secondary)
-                            Text(part.1.asMemory).monospacedDigit()
-                        }
-                    }
-                }
-                .font(.callout)
-            }
-            .card()
+        let memory = monitor.memory
+        VStack(alignment: .leading, spacing: 8) {
+            line("Apps", memory.app)
+            line("Sistema", memory.wired)
+            line("Comprimida", memory.compressed)
+            Text("La cifra de cada app incluye sus procesos auxiliares. En Safari no incluye las pestañas, que macOS cuenta aparte.")
+                .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
         }
+        .padding(16).frame(width: 280).presentationBackground(theme.card)
+    }
+
+    private func line(_ name: String, _ bytes: UInt64) -> some View {
+        HStack {
+            Text(name)
+            Spacer()
+            Text(bytes.asMemory).monospacedDigit().foregroundStyle(Palette.muted)
+        }
+        .accessibilityElement(children: .combine)
     }
 }
 
 private struct AppRow: View {
-    @Environment(\.theme) private var theme
     let app: AppUsage
-    let share: Double
     let isStubborn: Bool
+    let focus: FocusState<AppUsage.ID?>.Binding
     let force: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
-            Image(nsImage: app.icon).resizable().frame(width: 36, height: 36).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 6) {
-                HStack(spacing: 8) {
-                    Text(app.name).font(.body.weight(.medium)).lineLimit(1)
-                    if app.isIdle {
-                        Badge(text: "Sin usar", color: .orange).help("Llevas más de 30 minutos sin usarla")
-                    }
-                }
-                ShareBar(share: share, color: theme.rings[0]).frame(height: 5)
+        HStack(spacing: 12) {
+            Image(nsImage: app.icon).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(app.name).lettering(.strong).lineLimit(1)
+                if app.isIdle { Text("Sin usar hace más de 30 min").lettering(.caption).foregroundStyle(Palette.muted) }
             }
-            Text(app.bytes.asMemory).monospacedDigit().frame(width: 84, alignment: .trailing)
+            Spacer(minLength: 0)
+            Text(app.bytes.asMemory).monospacedDigit().foregroundStyle(Palette.muted)
             Group {
                 if app.isProtected {
-                    Image(systemName: "lock.fill").foregroundStyle(.secondary).help("Brisa no cierra esta app").accessibilityLabel("Protegida")
+                    Image(systemName: "lock.fill").foregroundStyle(Palette.muted).help("Brisa no cierra esta app").accessibilityLabel("Brisa no cierra esta app")
                 } else if isStubborn {
-                    Button("Forzar…", role: .destructive, action: force).help("Sigue abierta: quizá te está pidiendo que guardes")
+                    Button("Forzar…", action: force).help("Sigue abierta: quizá te está pidiendo que guardes").accessibilityLabel("Forzar el cierre de \(app.name)")
                 } else {
                     Button("Cerrar") { Monitor.shared.quit(app) }.accessibilityLabel("Cerrar \(app.name)")
                 }
             }
-            .buttonStyle(.pill).frame(width: 84)
+            .buttonStyle(.inlinePill).focused(focus, equals: app.id).frame(width: 84)
         }
-        .padding(.horizontal, 16).padding(.vertical, 9)
-    }
-}
-
-struct ShareBar: View {
-    let share: Double
-    let color: Color
-    var body: some View {
-        GeometryReader { Capsule().fill(color).frame(width: max($0.size.height, $0.size.width * min(share, 1))) }.accessibilityHidden(true)
+        .row(minHeight: 52)
     }
 }

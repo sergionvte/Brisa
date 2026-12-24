@@ -2,10 +2,9 @@ import SwiftUI
 
 /// Iconos propios de Brisa: dos tonos sobre una cuadrícula de 24 puntos, trazo de 2,2 y esquinas redondas.
 enum BrisaIcon {
-    case home, clean, organize, apps, memory, cpu, wind, eye, shield
+    case home, clean, organize, apps, wind, shield
     case caches, temporary, logs, trash, leftovers
-    case code, hammer, phone, layers
-    case closeApp, uninstall
+    case hammer, phone, layers
     case tools, coffee, scroll, middleClick, gestures, settings
 
     fileprivate struct Layer {
@@ -53,11 +52,6 @@ enum BrisaIcon {
             return [soft(back), solid(rect(3, 10.4, 18, 10, 2.6))]
         case .apps:
             return [solid(rect(3.2, 3.2, 7.8, 7.8, 2.4)), solid(rect(13, 13, 7.8, 7.8, 2.4)), solid(rect(3.2, 13, 7.8, 7.8, 2.4)), soft(circle(16.9, 7.1, 3.9))]
-        case .memory:
-            return [line(lines([8, 12, 16].flatMap { x in [[(x, 3.6), (x, 6)], [(x, 18), (x, 20.4)]] }), soft: true), solid(rect(4, 7, 16, 10, 2.8))]
-        case .cpu:
-            let dial = Path { $0.addArc(center: CGPoint(x: 12, y: 14.5), radius: 8.4, startAngle: .degrees(170), endAngle: .degrees(370), clockwise: false) }
-            return [line(dial, 3, soft: true), line(lines([[(12, 14.5), (16.2, 8.6)]]), 2.4), solid(circle(12, 14.5, 2.5))]
         case .wind:
             func gust(_ y: Double, _ x: Double, up: Bool) -> Path {
                 Path { path in
@@ -68,14 +62,6 @@ enum BrisaIcon {
                 }
             }
             return [line(gust(9.4, 11.6, up: true), 2.3), line(gust(13, 17.6, up: true), 2.3), line(gust(16.6, 12.6, up: false), 2.3, soft: true)]
-        case .eye:
-            let lid = Path { path in
-                path.move(to: CGPoint(x: 2.4, y: 12))
-                path.addQuadCurve(to: CGPoint(x: 21.6, y: 12), control: CGPoint(x: 12, y: 0.6))
-                path.addQuadCurve(to: CGPoint(x: 2.4, y: 12), control: CGPoint(x: 12, y: 23.4))
-                path.closeSubpath()
-            }
-            return [soft(lid), line(lid, 2), solid(circle(12, 12, 3.2))]
         case .shield:
             let shield = Path { path in
                 path.move(to: CGPoint(x: 12, y: 2.8))
@@ -98,8 +84,6 @@ enum BrisaIcon {
             return [soft(bin), line(bin, 1.8), line(lines([[(4.2, 6), (19.8, 6)], [(9.4, 5.8), (9.8, 3.4), (14.2, 3.4), (14.6, 5.8)]]), 2)]
         case .leftovers:
             return [line(rect(4, 4, 16, 16, 4.6), 2.2, dash: [3.4, 3.9]), soft(circle(12, 12, 4))]
-        case .code:
-            return [soft(rect(2.6, 4, 18.8, 16, 3.6)), line(lines([[(9.4, 8.8), (6.2, 12), (9.4, 15.2)], [(14.6, 8.8), (17.8, 12), (14.6, 15.2)]]))]
         case .hammer:
             return [soft(rect(10.2, 8, 3.8, 13.4, 1.7)), solid(rect(4, 3.4, 13, 6, 1.8)), line(lines([[(17, 5), (20.4, 7.8)]]), 2.4)]
         case .phone:
@@ -107,8 +91,6 @@ enum BrisaIcon {
         case .layers:
             func sheet(_ y: Double) -> Path { lines([[(12, y - 4.8), (20.6, y), (12, y + 4.8), (3.4, y)]], closed: true) }
             return [soft(sheet(15.8)), solid(sheet(8.4)), line(sheet(8.4), 1.2)]
-        case .closeApp:
-            return [soft(rect(3, 3, 18, 18, 5)), line(lines([[(8.8, 8.8), (15.2, 15.2)], [(15.2, 8.8), (8.8, 15.2)]]), 2.4)]
         case .tools:
             return [line(lines([[(3.6, 8), (20.4, 8)], [(3.6, 16), (20.4, 16)]]), 2.4, soft: true), solid(circle(8.6, 8, 3.3)), solid(circle(15.4, 16, 3.3))]
         case .coffee:
@@ -123,9 +105,6 @@ enum BrisaIcon {
         case .settings:
             // Ocho dientes: el trazo se reparte por la circunferencia.
             return [line(circle(12, 12, 8.6), 3.6, soft: true, dash: [0.6, 2 * .pi * 8.6 / 8 - 0.6]), line(circle(12, 12, 5.4), 3.2)]
-        case .uninstall:
-            return [soft(rect(5.4, 2.6, 13.2, 10.6, 3)), line(lines([[(12, 6.6), (12, 16)], [(8.6, 12.8), (12, 16.2), (15.4, 12.8)]]), 2.3),
-                    line(lines([[(4, 17.4), (4, 20.6), (20, 20.6), (20, 17.4)]]), 2.2)]
         }
     }
 }

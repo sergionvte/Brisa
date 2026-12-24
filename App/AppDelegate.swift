@@ -79,20 +79,22 @@ import SwiftUI
     @objc private func windowVisibilityChanged(_ notification: Notification) { Self.updateMonitor() }
 
     /// Solo Inicio y Apps → Abiertas enseñan datos en vivo; en las demás secciones no se mide nada.
-    private static var showsMeters: Bool {
+    private static var liveContent: (meters: Bool, apps: Bool) {
         let defaults = UserDefaults.standard
-        return switch defaults.string(forKey: "section").flatMap(AppSection.init) ?? .home {
-        case .home: true
-        case .apps: defaults.string(forKey: "appsTab").flatMap(AppsTab.init) ?? .open == .open
-        default: false
+        switch defaults.string(forKey: "section").flatMap(AppSection.init) ?? .home {
+        case .home: return (true, false)
+        case .apps:
+            let isOpenTab = defaults.string(forKey: "appsTab").flatMap(AppsTab.init) ?? .open == .open
+            return (isOpenTab, isOpenTab)
+        default: return (false, false)
         }
     }
 
     /// Los medidores siguen a lo que se ve: tapada del todo, minimizada o cerrada cuenta como no visible.
     static func updateMonitor() {
         func isSeen(_ window: NSWindow) -> Bool { window.isVisible && window.occlusionState.contains(.visible) }
-        Monitor.shared.watch(window: showsMeters && NSApp.windows.contains { $0.canBecomeMain && $0 !== panelWindow && isSeen($0) },
-                             panel: panelWindow.map(isSeen) ?? false)
+        let live = liveContent, isWindowSeen = NSApp.windows.contains { $0.canBecomeMain && $0 !== panelWindow && isSeen($0) }
+        Monitor.shared.watch(window: live.meters && isWindowSeen, panel: panelWindow.map(isSeen) ?? false, apps: live.apps && isWindowSeen)
     }
 
     @objc private func windowBecameKey(_ notification: Notification) {

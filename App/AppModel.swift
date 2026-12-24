@@ -5,12 +5,15 @@ import Observation
 final class AppModel {
     static let shared = AppModel()
 
-    private(set) var items: [CleanupItem] = []
+    private(set) var items: [CleanupItem] = [] { didSet { split = CleanupSplit(items) } }
+    private(set) var split = CleanupSplit()
     private(set) var isWorking = false
     private(set) var hasScanned = false
     private(set) var hasFullDiskAccess = false
     private(set) var report: CleanupReport?
     var selection: Set<CleanupItem.ID> = []
+    /// Inicio puede abrir Limpiar con «Revísalo antes» ya desplegado.
+    var isReviewExpanded = false
 
     private(set) var installed: [InstalledApp] = []
 
@@ -20,7 +23,9 @@ final class AppModel {
 
     // MARK: Limpieza
 
-    var suggestedBytes: Int64 { items.filter(\.isSuggested).reduce(0) { $0 + $1.bytes } }
+    var suggestedBytes: Int64 { split.ready.bytes }
+    /// Por debajo de esto no compensa molestar.
+    var isWorthCleaning: Bool { suggestedBytes >= 50_000_000 }
     var selectedItems: [CleanupItem] { items.filter { selection.contains($0.id) } }
 
     private var running: [RunningApp] {
@@ -70,31 +75,34 @@ final class AppModel {
         await performScan()
     }
 
-    /// Simulacro de la limpieza, elemento a elemento.
-    func preview(_ chosen: [CleanupItem]) async -> Preview {
+    /// Simulacro de la limpieza, elemento a elemento. Nulo si ya hay algo en marcha.
+    func preview(_ chosen: [CleanupItem]) async -> Preview? {
+        guard !isWorking else { return nil }
+        isWorking = true
+        defer { isWorking = false }
         let home = home, running = running
         let problems = await Task.detached(priority: .userInitiated) {
             let cleaner = Cleaner(policy: SafetyPolicy(home: home), operations: .dryRun, orphans: .live(home: home))
             return chosen.map { cleaner.run([$0], running: running).failures.first?.message }
         }.value
+        let planned = Array(zip(chosen, problems))
+        // Solo se ejecuta lo que se anuncia: lo que sale como «se saltará» no se intenta después.
+        let approved = planned.filter { $0.1 == nil }.map(\.0)
         func rows(permanent: Bool) -> [Preview.Row] {
-            zip(chosen, problems).filter { $0.0.category.isPermanent == permanent }.map { item, problem in
-                Preview.Row(name: item.name, detail: "\(item.category.title), \(item.detail)", bytes: item.bytes, problem: problem)
+            planned.filter { $0.0.category.isPermanent == permanent }.map { item, problem in
+                Preview.Row(name: item.name, detail: item.detail == item.category.title ? item.detail : "\(item.category.title), \(item.detail)", bytes: item.bytes, problem: problem)
             }
         }
-        let trash = rows(permanent: false), permanent = rows(permanent: true)
-        func total(_ rows: [Preview.Row]) -> Int64 { rows.filter { $0.problem == nil }.reduce(0) { $0 + ($1.bytes ?? 0) } }
-        var parts: [String] = []
-        if !trash.isEmpty { parts.append("\(total(trash).asSize) irían a la papelera y se podrían recuperar.") }
-        if !permanent.isEmpty { parts.append("\(total(permanent).asSize) se borrarían para siempre.") }
-        let hasOrphans = chosen.contains { $0.category == .orphans }
-        let warning = !permanent.isEmpty ? permanent.count == 1 ? "Entiendo que ese elemento no se podrá recuperar" : "Entiendo que \(permanent.count) elementos no se podrán recuperar"
-            : hasOrphans ? "He comprobado que no necesito los datos de esas apps" : nil
-        return Preview(summary: parts.joined(separator: " "), groups: [
-            .init(title: "Se borran para siempre", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: permanent),
-            .init(title: "Van a la papelera", symbol: "trash", rows: trash),
-        ], warning: warning,
-           action: permanent.isEmpty ? "Mover a la papelera" : "Limpiar y borrar") { Task { await self.clean(chosen) } }
+        let permanent = approved.count { $0.category.isPermanent }
+        let warning: Preview.Warning? = if permanent > 0 {
+            .init(text: permanent == 1 ? "Entiendo que ese elemento no se podrá recuperar" : "Entiendo que \(permanent) elementos no se podrán recuperar", isDanger: true)
+        } else if approved.contains(where: { $0.category == .orphans }) {
+            .init(text: "He comprobado que no necesito los datos de esas apps", isDanger: false)
+        } else { nil }
+        return Preview(text: .cleanup(planned.map { .init(bytes: $0.0.bytes, isPermanent: $0.0.category.isPermanent, isSkipped: $0.1 != nil) }), groups: [
+            .init(title: "Se borran para siempre", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: rows(permanent: true)),
+            .init(title: "Van a la papelera", symbol: "trash", rows: rows(permanent: false)),
+        ], warning: warning) { Task { await self.clean(approved) } }
     }
 
     func dismissReport() { report = nil }

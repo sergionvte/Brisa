@@ -3,33 +3,96 @@ import SwiftUI
 struct AppsView: View {
     @Environment(AppModel.self) private var model
     @State private var search = ""
-    @State private var chosen: InstalledApp?
+    @State private var chosenID: InstalledApp.ID?
+    @State private var uninstalling: InstalledApp?
     @State private var message: String?
+    @FocusState private var isListFocused: Bool
+
+    private var apps: [InstalledApp] { model.installed.filter { search.isEmpty || $0.name.localizedStandardContains(search) } }
+    /// Brisa sale en la lista, pero no puede desinstalarse a sí misma.
+    private func canChoose(_ app: InstalledApp) -> Bool { app.bundleID != Bundle.main.bundleIdentifier }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            PageHeader(eyebrow: "Apps", title: model.installed.isEmpty ? "Buscando apps…" : "\(model.installed.count) apps instaladas",
-                       subtitle: "Al desinstalar una, Brisa busca también lo que deja por el disco.")
-            List(model.installed.filter { search.isEmpty || $0.name.localizedStandardContains(search) }) { app in
-                HStack(spacing: 12) {
-                    Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 36, height: 36).accessibilityHidden(true)
-                    Text(app.name).font(.body.weight(.medium))
-                    Spacer()
-                    if app.bytes > 0 { Text(app.bytes.asSize).foregroundStyle(.secondary).monospacedDigit() }
-                    if app.bundleID != Bundle.main.bundleIdentifier {
-                        Button("Desinstalar…") { chosen = app }.buttonStyle(.pill).accessibilityLabel("Desinstalar \(app.name)")
-                    }
+        let apps = apps, chosen = apps.first { $0.id == chosenID }
+        ScrollViewReader { scroller in
+            Page {
+                if model.installed.isEmpty { PageHeader(title: "Buscando apps…", isBusy: true) } else {
+                    PageHeader(title: counted(model.installed.count, "app instalada", "apps instaladas"))
                 }
-                .padding(.vertical, 5).listRowSeparatorTint(Palette.line)
+            } content: {
+                if apps.isEmpty && !search.isEmpty {
+                    ContentUnavailableView.search(text: search).card()
+                } else if !apps.isEmpty {
+                    // Filas propias: `List` pinta la selección con el acento y no deja cambiarla.
+                    LazyVStack(spacing: 0) { ForEach(apps) { row($0, isChosen: $0.id == chosenID) } }
+                        .rowsCard()
+                        .focusable().focusEffectDisabled().focused($isListFocused)
+                        .overlay { if chosen == nil { KeyboardRing(isFocused: isListFocused, radius: 20) } }
+                        .onMoveCommand { move($0, in: apps, scroller) }
+                        .onKeyPress(.return) {
+                            guard let chosen else { return .ignored }
+                            uninstalling = chosen
+                            return .handled
+                        }
+                }
             }
-            .listPanel()
         }
-        .listPage(bottom: 24)
+        .safeAreaInset(edge: .bottom) {
+            // No depende de la búsqueda: así no salta mientras se escribe.
+            if model.installed.contains(where: canChoose) {
+                ActionBar(summary: chosen.map { $0.bytes > 0 ? "\($0.name), \($0.bytes.asSize)" : $0.name } ?? "Elige una app para desinstalarla",
+                          isEnabled: chosen != nil) { uninstalling = chosen }
+            }
+        }
         .searchable(text: $search, prompt: "Buscar app")
-        .overlay { if model.installed.isEmpty { ProgressView() } }
+        .onChange(of: search) { if !self.apps.contains(where: { $0.id == chosenID }) { chosenID = nil } }
         .task { await model.loadInstalled() }
-        .sheet(item: $chosen) { app in UninstallSheet(app: app) { message = $0 } }
+        .sheet(item: $uninstalling) { app in UninstallSheet(app: app) { message = $0 }.themed() }
         .alert(message ?? "", isPresented: Binding { message != nil } set: { if !$0 { message = nil } }) {}
+    }
+
+    private func move(_ direction: MoveCommandDirection, in apps: [InstalledApp], _ scroller: ScrollViewProxy) {
+        guard direction == .up || direction == .down else { return }
+        let options = apps.filter(canChoose), step = direction == .down ? 1 : -1
+        let index = options.firstIndex { $0.id == chosenID }.map { $0 + step } ?? (step > 0 ? 0 : options.count - 1)
+        guard options.indices.contains(index) else { return }
+        chosenID = options[index].id
+        scroller.scrollTo(options[index].id)
+    }
+
+    @ViewBuilder private func row(_ app: InstalledApp, isChosen: Bool) -> some View {
+        let content = HStack(spacing: 12) {
+            Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
+            Text(app.name).lettering(.strong).lineLimit(1)
+            Spacer(minLength: 0)
+            if app.bytes > 0 { Text(app.bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
+            Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).opacity(isChosen ? 1 : 0).accessibilityHidden(true)
+        }
+        .row(isChosen: isChosen)
+        if canChoose(app) {
+            content
+                .overlay { if isChosen { KeyboardRing(isFocused: isListFocused, radius: 10) } }
+                .onTapGesture { choose(app) }
+                // A la vez, para que elegir no espere por si llega un segundo clic.
+                .simultaneousGesture(TapGesture(count: 2).onEnded { uninstalling = app })
+                .contextMenu { Button("Desinstalar…") { uninstall(app) } }
+                .accessibilityElement(children: .combine)
+                .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
+                .accessibilityAction { choose(app) }
+                .accessibilityAction(named: "Desinstalar…") { uninstall(app) }
+        } else {
+            content.foregroundStyle(Palette.muted).help("Brisa no puede desinstalarse a sí misma").accessibilityElement(children: .combine)
+        }
+    }
+
+    private func choose(_ app: InstalledApp) {
+        chosenID = app.id
+        isListFocused = true
+    }
+
+    private func uninstall(_ app: InstalledApp) {
+        choose(app)
+        uninstalling = app
     }
 }
 
@@ -48,57 +111,52 @@ private struct UninstallSheet: View {
     }
 
     var body: some View {
+        let problem = problem
         VStack(alignment: .leading, spacing: 16) {
-            HStack(spacing: 16) {
-                Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 3) {
-                    Text("Desinstalar \(app.name)").headline(22)
-                    Text("Vista previa: todavía no se ha tocado nada. La app y lo que marques irán a la papelera. Lo que puede contener documentos o ajustes tuyos aparece sin marcar.")
-                        .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .top, spacing: 16) {
+                Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 40, height: 40).accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("Desinstalar \(app.name)").headline(.title)
+                    Text("Vista previa: todavía no se ha tocado nada. La app y lo que marques irán a la papelera.")
+                        .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
             }
-            if let problem { Label(problem, systemImage: "exclamationmark.triangle.fill") }
-            List {
-                HStack {
-                    Label(app.url.lastPathComponent, systemImage: "app")
-                    Spacer()
-                    Text(app.bytes.asSize).foregroundStyle(.secondary).monospacedDigit()
-                }
-                if let leftovers {
-                    if leftovers.isEmpty { Text("No se han encontrado restos que se puedan quitar.").foregroundStyle(.secondary) }
-                    ForEach(leftovers) { item in
-                        Toggle(isOn: Binding { selection.contains(item.id) } set: {
-                            if $0 { selection.insert(item.id) } else { selection.remove(item.id) }
-                        }) {
-                            HStack {
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(item.url.lastPathComponent).lineLimit(1).truncationMode(.middle)
-                                    Text(item.url.deletingLastPathComponent().lastPathComponent + (item.mayHoldData ? ", puede tener datos tuyos" : ""))
-                                        .font(.caption).foregroundStyle(.secondary)
-                                }
-                                Spacer()
-                                Text(item.bytes.asSize).foregroundStyle(.secondary).monospacedDigit()
-                            }
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    HStack {
+                        Text(app.url.lastPathComponent).lettering(.strong)
+                        Spacer(minLength: 0)
+                        if app.bytes > 0 { Text(app.bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
+                    }
+                    .padding(.trailing, 40).row()
+                    if let leftovers {
+                        if leftovers.isEmpty { Text("No se han encontrado restos.").foregroundStyle(Palette.muted).row() }
+                        ForEach(leftovers) { item in
+                            ItemRow(name: item.url.deletingLastPathComponent().lastPathComponent + "/" + item.url.lastPathComponent,
+                                    detail: item.mayHoldData ? "Puede tener datos tuyos" : nil, isCaution: item.mayHoldData,
+                                    bytes: item.bytes, url: item.url, isOn: $selection.has(item.id))
                         }
-                    }
-                } else { ProgressView("Buscando restos…") }
-            }
-            HStack {
-                Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
-                Button("Mover a la papelera", role: .destructive) {
-                    isWorking = true
-                    Task {
-                        let result = await model.uninstall(app, leftovers: (leftovers ?? []).filter { selection.contains($0.id) })
-                        dismiss()
-                        onFinish(result)
+                    } else {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Buscando restos…").foregroundStyle(Palette.muted)
+                        }
+                        .row()
                     }
                 }
-                .buttonStyle(.primaryPill).disabled(leftovers == nil || isWorking || problem != nil)
             }
-            .controlSize(.large)
+            .scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity).disabled(isWorking)
+            if let problem { Notice(problem) }
+            SheetButtons(action: "Mover a la papelera", isDisabled: leftovers == nil || isWorking || problem != nil) {
+                isWorking = true
+                Task {
+                    let result = await model.uninstall(app, leftovers: (leftovers ?? []).filter { selection.contains($0.id) })
+                    dismiss()
+                    onFinish(result)
+                }
+            }
         }
-        .padding(24).frame(width: 560, height: 480)
+        .sheetSurface()
         .task {
             let found = await model.leftovers(of: app)
             selection = Set(found.filter { !$0.mayHoldData }.map(\.id))

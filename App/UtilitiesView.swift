@@ -2,60 +2,47 @@ import SwiftUI
 
 struct UtilitiesView: View {
     @Environment(Utilities.self) private var utilities
+    /// Se apagó al quitar su última opción: las opciones siguen a la vista para poder elegir otra.
+    @State private var scrollLingers = false
+    @State private var clickLingers = false
 
     var body: some View {
         @Bindable var utilities = utilities
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                PageHeader(eyebrow: "Utilidades", title: "Pequeñas mejoras para el día a día", subtitle: "Enciende solo las que uses. Apagadas no gastan nada.")
-                if utilities.needsPermission || utilities.hasFailed { permissionCard }
-                card(.coffee, "Mantener despierto",
-                     "Tu Mac no se dormirá solo: útil para descargas, presentaciones o vídeos. Al cerrar la tapa se duerme igual.",
-                     isOn: Binding { utilities.isAwake } set: { if $0 != utilities.isAwake { utilities.toggleAwake() } }) {
-                    HStack(spacing: 16) {
-                        Picker("Durante", selection: $utilities.duration) {
-                            ForEach(Utilities.Duration.allCases) { Text($0.title) }
-                        }
-                        .pickerStyle(.segmented).fixedSize()
+        Page {
+            PageHeader(title: "Utilidades")
+        } content: {
+            PermissionNotice()
+            VStack(alignment: .leading, spacing: 24) {
+                row(.coffee, "Mantener despierto", "Tu Mac no se duerme solo.",
+                    isOn: Binding { utilities.isAwake } set: { if $0 != utilities.isAwake { utilities.toggleAwake() } }) {
+                    HStack(spacing: 12) {
+                        Text("Durante").accessibilityHidden(true)
+                        Segments(title: "Durante", options: Utilities.Duration.allCases, selection: $utilities.duration) { $0.title }
                         Spacer(minLength: 0)
-                        if utilities.isAwake { Text(utilities.awakeStatus).foregroundStyle(.secondary).monospacedDigit() }
+                        Text(utilities.awakeStatus).monospacedDigit().foregroundStyle(Palette.muted)
                     }
                     Toggle("Dejar que se apague la pantalla", isOn: $utilities.allowsDisplaySleep)
+                    note("Al cerrar la tapa se duerme igual.")
                 }
-                card(.scroll, "Invertir el desplazamiento",
-                     "Elige por separado si cambia el ratón, el trackpad o los dos.",
-                     isOn: $utilities.reversesWheel) {
-                    ScrollOptions()
-                    if utilities.reversesWheel { rivalNote(.wheel) }
+                row(.scroll, "Invertir el desplazamiento", "La rueda o el trackpad, al revés.",
+                    isOn: utilities.master(\.reversesWheel, lingers: $scrollLingers), lingers: scrollLingers) {
+                    ScrollOptions(lingers: $scrollLingers)
+                    if utilities.reversesWheel { rivalNotice(.wheel) }
                 }
-                card(.middleClick, "Clic central",
-                     "Abre enlaces en otra pestaña o cierra pestañas sin tener botón central.",
-                     isOn: $utilities.middleClick) {
-                    Group {
-                        Toggle(isOn: $utilities.middleWithFingers) {
-                            Text("Con tres dedos en el trackpad")
-                            Text("Tocando o pulsando. Coincide con «Consultar» y «Arrastrar con tres dedos», si los usas.")
-                        }
-                        Toggle(isOn: $utilities.middleWithButtons) {
-                            Text("Con los botones izquierdo y derecho del ratón a la vez")
-                            Text("Como en Linux. Al mantener pulsado un botón del ratón, el clic tarda 0,05 segundos más. El trackpad no cambia.")
-                        }
-                    }
-                    .disabled(!utilities.middleClick)
-                    if utilities.middleClick && utilities.middleWithFingers { rivalNote(.middleClick) }
+                row(.middleClick, "Clic central", "Abre enlaces en otra pestaña o cierra pestañas.",
+                    isOn: utilities.master(\.middleClick, lingers: $clickLingers), lingers: clickLingers) {
+                    Toggle("Con tres dedos en el trackpad", isOn: utilities.option(\.middleWithFingers, of: \.middleClick, lingers: $clickLingers))
+                    if utilities.middleWithFingers { note("Puede coincidir con «Consultar» y «Arrastrar con tres dedos».") }
+                    Toggle("Con los dos botones del ratón a la vez", isOn: utilities.option(\.middleWithButtons, of: \.middleClick, lingers: $clickLingers))
+                    if utilities.middleWithButtons { note("Al mantener pulsado un botón, el clic tarda 0,05 segundos más.") }
+                    if utilities.middleClick && utilities.middleWithFingers { rivalNotice(.middleClick) }
                 }
-                card(.gestures, "Gestos con el ratón",
-                     "Pulsa a la vez los botones izquierdo y derecho y mueve el ratón, como si deslizaras tres dedos en el trackpad.",
-                     isOn: $utilities.mouseGestures) {
-                    Group {
-                        Text("A los lados cambia de escritorio, uno por gesto; hacia arriba abre Mission Control y hacia abajo muestra las ventanas de la app.")
-                        Text(utilities.buttonsMakeMiddleClick ? "Si no lo mueves, es un clic central, como has elegido arriba."
-                             : "Si no lo mueves, no pasa nada. Para que sea un clic central, marca esa opción en «Clic central».")
-                    }
-                    .font(.callout).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                row(.gestures, "Gestos con el ratón", "Pulsa los dos botones y mueve el ratón.", isOn: $utilities.mouseGestures) {
+                    note("A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app.")
+                    note(utilities.buttonsMakeMiddleClick ? "Si no mueves el ratón, es un clic central." : "Si no mueves el ratón, no pasa nada.")
                 }
             }
-            .padding(.horizontal, 24).padding(.top, 10).padding(.bottom, 24)
+            .card()
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             utilities.refreshPermission()
@@ -64,71 +51,68 @@ struct UtilitiesView: View {
         .onAppear { utilities.refreshRivals() }
     }
 
-    @ViewBuilder private func rivalNote(_ kind: Utilities.Kind) -> some View {
-        if let name = utilities.rivals[kind]?.localizedName {
+    private func row(_ icon: BrisaIcon, _ title: String, _ text: String, isOn: Binding<Bool>, lingers: Bool = false,
+                     @ViewBuilder options: () -> some View) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
-                Label { Text("\(name) está abierta y hace lo mismo. Usa solo una de las dos.") } icon: {
-                    Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(.orange)
-                }
-                .font(.callout)
-                Spacer(minLength: 0)
-                Button("Cerrar \(name)") { utilities.quitRival(kind) }.buttonStyle(.pill)
+                Glyph(icon: icon, fill: isOn.wrappedValue ? .on : .neutral)
+                SettingRow(title, text) { Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch) }
             }
+            if isOn.wrappedValue || lingers { VStack(alignment: .leading, spacing: 8) { options() }.padding(.leading, 44) }
         }
     }
 
-    private var permissionCard: some View {
-        HStack(spacing: 14) {
-            Glyph(icon: .shield, size: 44)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(utilities.hasFailed ? "macOS no ha dejado activarlo" : "Falta un permiso").font(.headline)
-                Text(utilities.hasFailed ? "Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo."
-                     : "Para cambiar la rueda o los clics, macOS pide activar Brisa en Accesibilidad. No lee lo que escribes.")
-                    .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-            }
-            Spacer(minLength: 8)
-            Button("Abrir Ajustes") {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
-            }
-            .buttonStyle(.primaryPill)
+    private func note(_ text: String) -> some View { Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+
+    @ViewBuilder private func rivalNotice(_ kind: Utilities.Kind) -> some View {
+        if let name = utilities.rivals[kind]?.localizedName {
+            Notice("\(name) está abierta y hace lo mismo. Usa solo una de las dos.", action: "Cerrar \(name)") { utilities.quitRival(kind) }
         }
-        .card()
+    }
+}
+
+extension Utilities {
+    /// Interruptor general: al apagarlo, sus opciones se pliegan al momento.
+    func master(_ utility: ReferenceWritableKeyPath<Utilities, Bool>, lingers: Binding<Bool>) -> Binding<Bool> {
+        Binding { self[keyPath: utility] } set: {
+            lingers.wrappedValue = false
+            self[keyPath: utility] = $0
+        }
     }
 
-    private func card(_ icon: BrisaIcon, _ title: String, _ text: String, isOn: Binding<Bool>,
-                      @ViewBuilder options: () -> some View = { EmptyView() }) -> some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 14) {
-                Glyph(icon: icon, size: 44, isOn: isOn.wrappedValue)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(.headline)
-                    Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
-                }
-                Spacer(minLength: 12)
-                Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch).controlSize(.large)
-            }
-            VStack(alignment: .leading, spacing: 10) { options().padding(.top, 2) }.padding(.leading, 58).padding(.top, 10)
+    /// Opción de una utilidad: marcarla la enciende; quitar la última la apaga sin esconder las opciones.
+    func option(_ option: ReferenceWritableKeyPath<Utilities, Bool>, of utility: ReferenceWritableKeyPath<Utilities, Bool>, lingers: Binding<Bool>) -> Binding<Bool> {
+        Binding { self[keyPath: option] } set: { isOn in
+            self[keyPath: option] = isOn
+            if isOn && !self[keyPath: utility] { self[keyPath: utility] = true }
+            lingers.wrappedValue = !self[keyPath: utility]
         }
-        .card()
     }
 }
 
 /// Se muestra en Utilidades y en Ajustes; es el mismo ajuste.
 struct ScrollOptions: View {
     @Environment(Utilities.self) private var utilities
+    @Binding var lingers: Bool
     var body: some View {
-        @Bindable var utilities = utilities
-        Group {
-            Toggle(isOn: $utilities.reversesMouse) {
-                Text("Ratón")
-                Text("La rueda gira al revés de como está en Ajustes del Sistema.")
-            }
-            Toggle(isOn: $utilities.reversesTrackpad) {
-                Text("Trackpad")
-                Text("También el Magic Mouse, que se desliza igual.")
+        VStack(alignment: .leading, spacing: 8) {
+            Toggle("Ratón", isOn: utilities.option(\.reversesMouse, of: \.reversesWheel, lingers: $lingers))
+            Toggle("Trackpad y Magic Mouse", isOn: utilities.option(\.reversesTrackpad, of: \.reversesWheel, lingers: $lingers))
+        }
+    }
+}
+
+/// Falta el permiso de Accesibilidad, o macOS no ha dejado usarlo.
+struct PermissionNotice: View {
+    @Environment(Utilities.self) private var utilities
+    var body: some View {
+        if utilities.hasFailed || utilities.needsPermission {
+            Notice(title: utilities.hasFailed ? "macOS no ha dejado activarlo" : "Falta un permiso de macOS",
+                   utilities.hasFailed ? "Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo."
+                       : "Activa Brisa en Accesibilidad para usar estas opciones. No lee lo que escribes.", action: "Abrir Ajustes") {
+                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             }
         }
-        .disabled(!utilities.reversesWheel)
     }
 }
 
@@ -137,32 +121,33 @@ struct QuickUtilities: View {
     @Environment(Utilities.self) private var utilities
 
     var body: some View {
-        HStack(spacing: 8) {
-            tile(.coffee, "Despierto", utilities.isAwake, status: utilities.awakeUntil.map { "Hasta \($0.formatted(date: .omitted, time: .shortened))" }, help: "Mantener despierto: \(utilities.awakeStatus.lowercased())") { utilities.toggleAwake() }
-            tile(.scroll, "Invertir", utilities.reversesWheel, needsPermission: true, help: "Invertir el desplazamiento") { utilities.reversesWheel.toggle() }
-            tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, help: "Clic central") { utilities.middleClick.toggle() }
-            tile(.gestures, "Gestos", utilities.mouseGestures, needsPermission: true, help: "Gestos con el ratón") { utilities.mouseGestures.toggle() }
+        HStack(alignment: .top, spacing: 4) {
+            tile(.coffee, "Despierto", utilities.isAwake, status: utilities.awakeUntil.map { "Hasta \($0.formatted(date: .omitted, time: .shortened))" },
+                 name: "Mantener despierto") { utilities.toggleAwake() }
+            tile(.scroll, "Invertir", utilities.reversesWheel, needsPermission: true, name: "Invertir el desplazamiento") { utilities.reversesWheel.toggle() }
+            tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, name: "Clic central") { utilities.middleClick.toggle() }
+            tile(.gestures, "Gestos", utilities.mouseGestures, needsPermission: true, name: "Gestos con el ratón") { utilities.mouseGestures.toggle() }
         }
     }
 
-    private func tile(_ icon: BrisaIcon, _ title: String, _ isOn: Bool, status: String? = nil, needsPermission: Bool = false, help: String, action: @escaping () -> Void) -> some View {
+    private func tile(_ icon: BrisaIcon, _ title: String, _ isOn: Bool, status: String? = nil, needsPermission: Bool = false, name: String,
+                      action: @escaping () -> Void) -> some View {
         let isBlocked = isOn && needsPermission && (!utilities.isTrusted || utilities.hasFailed)
+        let state = isBlocked ? "Falta permiso" : isOn ? status ?? "Encendido" : nil
         return Button(action: action) {
-            VStack(spacing: 5) {
-                IconView(icon: icon, size: 22)
-                VStack(spacing: 1) {
-                    Text(title).font(.caption.weight(.medium))
-                    Text(isBlocked ? "Falta permiso" : isOn ? status ?? "Encendido" : "Apagado").font(.caption2).opacity(0.75).monospacedDigit()
+            VStack(spacing: 4) {
+                Glyph(icon: icon, fill: isBlocked ? .caution : isOn ? .on : .neutral)
+                VStack(spacing: 0) {
+                    Text(title).lettering(.caption).fontWeight(isOn ? .semibold : .regular)
+                    // El hueco se reserva siempre: el panel no cambia de alto al encender algo.
+                    Text(state ?? " ").lettering(.caption).foregroundStyle(isBlocked ? Palette.ink : Palette.soft)
                 }
-                .lineLimit(1).minimumScaleFactor(0.8)
+                .lineLimit(1).minimumScaleFactor(0.85)
             }
-            .foregroundStyle(isOn && !isBlocked ? Palette.card : Palette.ink)
-            .frame(maxWidth: .infinity).padding(.vertical, 9)
-            .background(isOn && !isBlocked ? Palette.ink : Palette.card, in: .rect(cornerRadius: 16, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.line) }
+            .frame(maxWidth: .infinity)
         }
-        .buttonStyle(LiftStyle())
-        .help(isBlocked ? "Activa Brisa en Ajustes del Sistema, Accesibilidad" : help)
-        .accessibilityLabel(help).accessibilityAddTraits(isOn ? .isSelected : [])
+        .buttonStyle(BareStyle())
+        .help(isBlocked ? "Activa Brisa en Ajustes del Sistema, Accesibilidad" : name)
+        .accessibilityLabel(name).accessibilityValue(state ?? "Apagado")
     }
 }

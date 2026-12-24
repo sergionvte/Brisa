@@ -32,44 +32,37 @@ struct MenuBarView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 10) {
-            header
-            HStack(spacing: 10) {
-                LiveMeter(title: "Memoria", color: theme.rings[0], value: \.memory.fraction, history: \.memoryHistory)
-                LiveMeter(title: "Procesador", color: theme.rings[1], value: \.cpu, history: \.cpuHistory)
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                LivePressure()
+                Spacer(minLength: 0)
+                Menu("Más opciones", systemImage: "ellipsis") {
+                    Button("Ajustes…") { open(.settings) }
+                    Button("Salir de Brisa") { NSApp.terminate(nil) }
+                }
+                .menuStyle(.button).buttonStyle(IconStyle()).menuIndicator(.hidden).fixedSize().help("Más opciones")
             }
-            QuickUtilities()
+            HStack(spacing: 12) {
+                LiveMeter(title: "Memoria", value: \.memory.fraction, history: \.memoryHistory)
+                LiveMeter(title: "Procesador", value: \.cpu, history: \.cpuHistory)
+            }
             DiskRow()
+            QuickUtilities()
             LiveApps()
             HStack(spacing: 8) {
-                Button { open(.clean) } label: {
-                    Text(model.suggestedBytes > 0 ? "Limpiar \(model.suggestedBytes.asSize)" : "Limpiar").frame(maxWidth: .infinity)
+                if model.isWorthCleaning {
+                    Button { open(.clean) } label: { Text("Revisar \(model.suggestedBytes.asSize)").frame(maxWidth: .infinity) }.buttonStyle(.primaryPill)
+                    Button("Abrir Brisa") { open(nil) }.buttonStyle(.pill)
+                } else {
+                    Button { open(nil) } label: { Text("Abrir Brisa").frame(maxWidth: .infinity) }.buttonStyle(.primaryPill)
                 }
-                .buttonStyle(.primaryPill)
-                Button { open(nil) } label: { Text("Abrir Brisa").frame(maxWidth: .infinity) }.buttonStyle(.pill)
             }
             .controlSize(.large)
         }
-        .padding(14).frame(width: 348)
+        .padding(12).frame(width: 320)
         .background { Backdrop(theme: theme) }
         .background { PanelProbe() }
         .task { if !model.hasScanned { await model.scan() } }
-    }
-
-    private var header: some View {
-        HStack(spacing: 10) {
-            Glyph(icon: .wind, size: 36, isOn: true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text("Brisa").headline(16).foregroundStyle(Palette.ink)
-                LivePressure()
-            }
-            Spacer()
-            Group {
-                Button("Ajustes", systemImage: "gearshape.fill") { open(.settings) }.help("Ajustes")
-                Button("Salir de Brisa", systemImage: "power") { NSApp.terminate(nil) }.help("Salir de Brisa")
-            }
-            .buttonStyle(RoundStyle())
-        }
     }
 
     private func open(_ section: AppSection?) {
@@ -81,48 +74,46 @@ struct MenuBarView: View {
 
 private struct LivePressure: View {
     @Environment(Monitor.self) private var monitor
-    var body: some View { PressureLabel(pressure: monitor.pressure).font(.callout).foregroundStyle(Palette.soft) }
+    var body: some View {
+        HStack(spacing: 6) {
+            if monitor.pressure != .normal { CautionIcon() }
+            Text(monitor.pressure.headline).lettering(.strong)
+        }
+        .accessibilityElement(children: .combine)
+    }
 }
 
 private struct LiveMeter: View {
     @Environment(Monitor.self) private var monitor
+    @Environment(\.theme) private var theme
     let title: String
-    let color: Color
     let value: KeyPath<Monitor, Double>
     let history: KeyPath<Monitor, [Double]>
 
     var body: some View {
-        let value = monitor[keyPath: value]
+        let value = monitor[keyPath: value].asPercent
         VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 10) {
-                Ring(value: value, color: color, width: 6).frame(width: 38, height: 38)
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(value.asPercent).headline(21)
-                    Text(title).font(.caption).foregroundStyle(.secondary)
-                }
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(value).lettering(.section)
+                Text(title).foregroundStyle(Palette.muted)
             }
-            Sparkline(values: monitor[keyPath: history], color: color).frame(height: 30)
+            .lineLimit(1)
+            Sparkline(values: monitor[keyPath: history], color: theme.accent).frame(height: 32)
         }
         .card(padding: 12)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title).accessibilityValue(value.asPercent)
+        .accessibilityLabel(title).accessibilityValue(value)
     }
 }
 
 private struct DiskRow: View {
     @Environment(Monitor.self) private var monitor
-    @Environment(\.theme) private var theme
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
-            HStack {
-                Text("Disco").fontWeight(.medium)
-                Spacer()
-                Text("\(monitor.disk.free.asSize) libres").foregroundStyle(.secondary).monospacedDigit()
-            }
-            .font(.callout)
-            ShareBar(share: monitor.disk.fraction, color: theme.rings[2]).frame(height: 7).background(Palette.chip, in: .capsule)
+        HStack {
+            Text("Disco").lettering(.strong)
+            Spacer()
+            Text("\(monitor.disk.free.asSize) libres").monospacedDigit().foregroundStyle(Palette.soft)
         }
-        .card(padding: 12)
         .accessibilityElement(children: .combine)
     }
 }
@@ -130,33 +121,19 @@ private struct DiskRow: View {
 private struct LiveApps: View {
     @Environment(Monitor.self) private var monitor
     var body: some View {
-        let apps = monitor.apps.filter { !$0.isProtected }.prefix(5), largest = Double(max(apps.first?.bytes ?? 1, 1))
-        VStack(spacing: 0) {
-            ForEach(apps) { MenuBarAppRow(app: $0, share: Double($0.bytes) / largest) }
-        }
-        .padding(6).frame(maxWidth: .infinity).panel(radius: 18)
-    }
-}
-
-private struct MenuBarAppRow: View {
-    @Environment(\.theme) private var theme
-    let app: AppUsage
-    let share: Double
-    @State private var isHovering = false
-
-    var body: some View {
-        HStack(spacing: 10) {
-            Image(nsImage: app.icon).resizable().frame(width: 26, height: 26).accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(app.name).lineLimit(1)
-                ShareBar(share: share, color: theme.rings[0]).frame(height: 4)
+        VStack(spacing: 4) {
+            ForEach(monitor.apps.filter { !$0.isProtected }.prefix(3)) { app in
+                HStack(spacing: 8) {
+                    Image(nsImage: app.icon).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
+                    Text(app.name).lettering(.strong).lineLimit(1)
+                    Spacer(minLength: 0)
+                    Text(app.bytes.asMemory).monospacedDigit().foregroundStyle(Palette.muted)
+                    Button("Cerrar \(app.name)", systemImage: "xmark") { Monitor.shared.quit(app) }
+                        .buttonStyle(IconStyle()).foregroundStyle(Palette.muted).help("Cerrar \(app.name)")
+                }
             }
-            Text(app.bytes.asMemory).font(.callout).foregroundStyle(.secondary).monospacedDigit()
-            Button("Cerrar \(app.name)", systemImage: "xmark.circle.fill") { Monitor.shared.quit(app) }
-                .labelStyle(.iconOnly).buttonStyle(.borderless).foregroundStyle(isHovering ? .primary : .tertiary).help("Cerrar \(app.name)")
         }
-        .padding(.horizontal, 8).padding(.vertical, 6)
-        .background(.primary.opacity(isHovering ? 0.08 : 0), in: .rect(cornerRadius: 12))
-        .onHover { isHovering = $0 }
+        // El hueco de tres filas, para que el panel no crezca al llegar la lista.
+        .frame(minHeight: 92, alignment: .top).card(padding: 12)
     }
 }

@@ -1,5 +1,6 @@
 import SwiftUI
 
+@dynamicMemberLookup
 enum Theme: String, CaseIterable, Identifiable {
     case brisa, oceano, lavanda, atardecer, bosque, grafito
     var id: Self { self }
@@ -15,41 +16,49 @@ enum Theme: String, CaseIterable, Identifiable {
         }
     }
 
-    var accent: Color { rings[0] }
-
-    /// Memoria, procesador y disco.
-    var rings: [Color] {
-        let teal = Color.dynamic(0x00907A, 0x00A888), blue = Color.dynamic(0x257DE0, 0x338CED)
-        let violet = Color.dynamic(0x6A4CE2, 0x9887EF), orange = Color.dynamic(0xD9541E, 0xE76624)
-        let magenta = Color.dynamic(0xD94C88, 0xE24D8B), green = Color.dynamic(0x008A17, 0x0A9A20)
-        let yellow = Color.dynamic(0xD18F00, 0xD28E05)
-        return switch self {
-        case .brisa: [teal, blue, violet]
-        case .oceano: [blue, teal, violet]
-        case .lavanda: [violet, magenta, blue]
-        case .atardecer: [orange, magenta, yellow]
-        case .bosque: [green, yellow, teal]
-        case .grafito: [.dynamic(0x5F6672, 0x8A93A1), .dynamic(0x7C8594, 0xA9B1BD), .dynamic(0x454B55, 0x6B7380)]
-        }
-    }
+    subscript<Value>(dynamicMember path: KeyPath<ThemeColors, Value>) -> Value { ThemeColors.all[self]![keyPath: path] }
 }
 
-extension Theme {
-    /// Cielo, arena y cielo, de arriba abajo.
-    fileprivate func sky(isDark: Bool) -> [Color] {
-        let light: [UInt32] = switch self {
-        case .brisa: [0xA3D6CF, 0xEFE4D4, 0xAEDDE0]
-        case .oceano: [0x9CC1E7, 0xEDDFD0, 0xA7CBF2]
-        case .lavanda: [0xC0B4EA, 0xF0DFE4, 0xB9C3F2]
-        case .atardecer: [0xF3BFA0, 0xF6E3CB, 0xEFB4BC]
-        case .bosque: [0xA9CFA8, 0xEDE6CD, 0xB3D8BE]
-        case .grafito: [0xC3C8D0, 0xECEAE7, 0xCCD2DA]
+/// Colores que cambian con el tema. Se crean una vez: dos `NSColor` dinámicos nunca son iguales y obligarían a redibujar.
+struct ThemeColors: Sendable {
+    /// Lo encendido o medido.
+    let accent: Color
+    /// Interruptores y casillas.
+    let tint: Color
+    let card: Color
+    /// Relleno neutro sobre una tarjeta.
+    let chip: Color
+    /// Pista de anillos y selectores.
+    let track: Color
+    /// Acento suave y opaco, para el icono de lo que está encendido.
+    let glow: Color
+    fileprivate let day: [Color]
+    fileprivate let night: [Color]
+
+    fileprivate static let all = Dictionary(uniqueKeysWithValues: Theme.allCases.map { ($0, make($0)) })
+
+    private static func make(_ theme: Theme) -> ThemeColors {
+        // Acento, fondo de arriba abajo, tarjeta e iconos; primero en claro y después en oscuro.
+        let (accent, day, darkAccent, night, card, chip): (UInt32, [UInt32], UInt32, [UInt32], UInt32, UInt32) = switch theme {
+        case .brisa: (0x00907A, [0xBFE3DD, 0xEBE3D6], 0x00A888, [0x12332F, 0x0D1517], 0x1D3835, 0x2C4A46)
+        case .oceano: (0x257DE0, [0xBDD6F0, 0xEADFD3], 0x338CED, [0x14294A, 0x0D131D], 0x1D3050, 0x2C4166)
+        case .lavanda: (0x6A4CE2, [0xD5CCF2, 0xEFE2E4], 0x9887EF, [0x2A2150, 0x13101F], 0x322A55, 0x443B6B)
+        case .atardecer: (0xD9541E, [0xF7D3BD, 0xF3E4D0], 0xE76624, [0x45221A, 0x1B1210], 0x472B24, 0x5C3B32)
+        case .bosque: (0x008A17, [0xC6DFC5, 0xE9E3CF], 0x0A9A20, [0x17331C, 0x0E1510], 0x213925, 0x304C35)
+        case .grafito: (0x5F6672, [0xD5D9DF, 0xE6E3DF], 0x8A93A1, [0x282B31, 0x131417], 0x2E3138, 0x40444D)
         }
-        let night = Color(red: 0.055, green: 0.055, blue: 0.075)
-        return zip(light, [0.58, 0.78, 0.64]).map { tone, depth in
-            let color = Color.dynamic(tone, tone)
-            return isDark ? color.mix(with: night, by: depth) : color
+        func mix(_ base: UInt32, _ top: UInt32, _ amount: Double) -> UInt32 {
+            [16, 8, 0].reduce(0) { result, shift in
+                let a = Double(base >> shift & 255), b = Double(top >> shift & 255)
+                return result | UInt32((a + (b - a) * amount).rounded()) << shift
+            }
         }
+        return ThemeColors(accent: .dynamic(accent, darkAccent),
+                           // La marca blanca de una casilla necesita más contraste que el lavanda claro.
+                           tint: .dynamic(accent, theme == .lavanda ? 0x8E7CEB : darkAccent),
+                           card: .dynamic(0xFFFFFF, card), chip: .dynamic(0xF1EDE9, chip), track: .dynamic(0xF1EDE9, night[1]),
+                           glow: .dynamic(mix(0xFFFFFF, accent, 0.2), mix(card, darkAccent, 0.3)),
+                           day: day.map { .dynamic($0, $0) }, night: night.map { .dynamic($0, $0) })
     }
 }
 
@@ -69,9 +78,7 @@ struct Backdrop: View {
     @MainActor private static func image(theme: Theme, scheme: ColorScheme) -> CGImage? {
         let key = Key(theme: theme, scheme: scheme)
         if let image = cache[key] { return image }
-        let sky = theme.sky(isDark: scheme == .dark)
-        let gradient = LinearGradient(stops: [.init(color: sky[0], location: 0), .init(color: sky[1], location: 0.55), .init(color: sky[2], location: 1)],
-                                      startPoint: .top, endPoint: .bottom)
+        let gradient = LinearGradient(colors: scheme == .dark ? theme.night : theme.day, startPoint: .top, endPoint: .bottom)
         let image = ImageRenderer(content: gradient.frame(width: 8, height: 256)).cgImage
         cache[key] = image
         return image
@@ -102,6 +109,7 @@ extension EnvironmentValues { @Entry var theme = Theme.brisa }
 
 private struct Themed: ViewModifier {
     @AppStorage("theme") private var theme = Theme.brisa
-    func body(content: Content) -> some View { content.environment(\.theme, theme).tint(theme.accent) }
+    func body(content: Content) -> some View { content.environment(\.theme, theme).tint(theme.tint).foregroundStyle(Palette.ink) }
 }
+/// Las hojas y los popovers no siempre heredan el tema: también la llevan.
 extension View { func themed() -> some View { modifier(Themed()) } }

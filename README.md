@@ -7,7 +7,7 @@
 <p align="center">Limpia, ordena y aligera tu Mac, viendo siempre antes qué va a pasar.</p>
 
 <p align="center">
-  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con los medidores de memoria, procesador y disco">
+  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede recuperar y los anillos de disco, memoria y procesador">
 </p>
 
 Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet, no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
@@ -33,9 +33,9 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 
 | Sección | Para qué sirve |
 |---|---|
-| **Inicio** | Memoria, procesador y disco en vivo, y un acceso directo a cada tarea. |
-| **Limpiar → General** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en un mapa de bloques por tamaño. |
-| **Limpiar → Desarrollo** (opcional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
+| **Inicio** | Cuánto puedes recuperar, con su vista previa a un clic, y el disco, la memoria y el procesador en vivo. |
+| **Limpiar → Mac** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en dos grupos: «Listo para limpiar» y «Revísalo antes». |
+| **Limpiar → Proyectos** (opcional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Apps por consumo de memoria; destaca las que llevas 30 minutos sin usar. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
@@ -43,7 +43,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 
 También tiene un panel en la **barra de menús**, seis temas de color y aspecto claro, oscuro o automático.
 
-Lo de programar (Desarrollo, simuladores, restos de Xcode y proyectos) aparece solo si Brisa ve que usas el Mac para eso. Se activa o se quita en **Ajustes → Opciones para programar**.
+Lo de programar (Proyectos, simuladores, restos de Xcode y proyectos) aparece solo si Brisa ve que usas el Mac para eso. Se activa o se quita en **Ajustes → Opciones para programar**.
 
 ## Instalación
 
@@ -72,7 +72,7 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 ### Desinstalar
 
 1. Apaga «Abrir al iniciar sesión».
-2. Sal desde el botón de encendido del panel de la barra de menús.
+2. Sal desde el menú ⋯ del panel de la barra de menús.
 3. Lleva a la papelera `~/Applications/Brisa.app`, `~/Library/Application Support/Brisa` y `~/Library/Preferences/com.sergionvte.brisa.plist`.
 
 ## Permisos
@@ -88,12 +88,12 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 
 ## Uso
 
-1. Elige una tarea en **Inicio** o en la barra lateral.
-2. Marca lo que quieras. Lo seguro ya viene marcado en General; en Desarrollo no hay nada marcado.
+1. Pulsa **Vista previa** en Inicio para limpiar lo seguro, o elige una tarea en la barra lateral.
+2. Marca lo que quieras. Lo seguro ya viene marcado en Limpiar → Mac; en Proyectos no hay nada marcado.
 3. Pulsa **Vista previa**. Es un simulacro: hace las mismas comprobaciones que la acción real, sin mover nada, y dice qué se saltaría y por qué.
 4. Confirma. Si algo es irreversible o borra un historial de Git, antes hay que aceptar un aviso.
 
-**Mover a la papelera no libera espacio** hasta que la vacías, desde Finder o desde Limpiar → General → Papelera.
+**Mover a la papelera no libera espacio** hasta que la vacías, desde Finder o desde Limpiar → Mac → Revísalo antes → Papelera.
 
 ### Ventana, Dock y barra de menús
 
@@ -111,6 +111,7 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 |---|---|
 | <kbd>⌘1</kbd> a <kbd>⌘5</kbd> | Inicio, Limpiar, Organizar, Apps y Utilidades |
 | <kbd>⌘,</kbd> | Ajustes |
+| <kbd>⌘R</kbd> | Volver a buscar en Inicio, Limpiar u Organizar |
 | <kbd>⌘W</kbd> | Cerrar la ventana y dejar Brisa en la barra |
 | <kbd>⌘Q</kbd> | Salir del todo |
 
