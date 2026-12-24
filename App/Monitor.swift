@@ -146,7 +146,11 @@ final class Monitor {
 
     private func makeCatalog() -> [Entry] {
         var seen: [String: Entry] = [:]
-        for app in NSWorkspace.shared.runningApplications where app.activationPolicy != .prohibited && !app.isTerminated {
+        let running = NSWorkspace.shared.runningApplications
+        // Las apps cerradas no se recuerdan: macOS puede dar su número a otra.
+        let alive = Set(running.map(\.processIdentifier))
+        lastUsed = lastUsed.filter { alive.contains($0.key) }
+        for app in running where app.activationPolicy != .prohibited && !app.isTerminated {
             guard let executable = ProcessTable.path(of: app.processIdentifier), let path = ProcessTable.appPath(of: executable) else { continue }
             let isProtected = ProcessTable.isProtected(path: path, bundleID: app.bundleIdentifier ?? "", own: Bundle.main.bundleIdentifier)
             // Los agentes internos de macOS solo serían ruido.

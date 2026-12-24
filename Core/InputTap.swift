@@ -51,6 +51,9 @@ final class InputTap: @unchecked Sendable {
 
     private let options: Options
     private var port: CFMachPort?
+    /// El bucle del hilo; se escribe antes de avisar con `ready`.
+    private var loop: CFRunLoop?
+    private let ready = DispatchSemaphore(value: 0)
     /// Lo escribe el hilo del trackpad y lo lee el de los clics.
     private let touch = Mutex((fingers: 0, tap: ThreeFingerTap()))
     // Solo los usa el hilo del tap.
@@ -88,10 +91,15 @@ final class InputTap: @unchecked Sendable {
                 return delivers ? Unmanaged.passUnretained(event) : nil
             }, userInfo: Unmanaged.passUnretained(self).toOpaque()) else { return false }
         self.port = port
-        // El hilo retiene `self`; al invalidar el puerto su bucle se queda sin fuentes y termina.
+        // El hilo retiene `self` hasta que `stop` le pide terminar.
         let thread = Thread { [self] in
-            guard let port = self.port, let source = CFMachPortCreateRunLoopSource(nil, port, 0) else { return }
+            guard let port = self.port, let source = CFMachPortCreateRunLoopSource(nil, port, 0) else {
+                ready.signal()
+                return
+            }
             CFRunLoopAddSource(CFRunLoopGetCurrent(), source, .commonModes)
+            loop = CFRunLoopGetCurrent()
+            ready.signal()
             CFRunLoopRun()
             // Al apagarlo a medias, que no se quede nada pulsado.
             release()
@@ -100,14 +108,21 @@ final class InputTap: @unchecked Sendable {
         thread.name = "Brisa: ratón y trackpad"
         thread.qualityOfService = .userInteractive
         thread.start()
+        ready.wait()
         return true
     }
 
     /// Con `waits`, no vuelve hasta soltar lo que estuviera a medias; hace falta si la app se va a cerrar.
     func stop(waits: Bool = false) {
-        guard let port else { return }
+        guard let port, let loop else { return }
+        self.loop = nil
         CGEvent.tapEnable(tap: port, enable: false)
-        CFMachPortInvalidate(port)
+        // Lo cierra su propio hilo: si se invalida desde otro, a veces no se entera y se queda dormido para siempre.
+        CFRunLoopPerformBlock(loop, CFRunLoopMode.commonModes.rawValue) {
+            CFMachPortInvalidate(port)
+            CFRunLoopStop(CFRunLoopGetCurrent())
+        }
+        CFRunLoopWakeUp(loop)
         if waits { _ = finished.wait(timeout: .now() + 0.3) }
     }
 

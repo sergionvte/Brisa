@@ -64,6 +64,7 @@ struct CleanupScanner: Sendable {
     }
 
     /// Espacio ocupado en disco, sin seguir enlaces ni salir a otros discos. Con `fts`, mucho más ligero que `FileManager`.
+    /// Si se cancela la tarea, para enseguida y lo que devuelve no sirve.
     static func size(of url: URL) -> Int64 {
         guard let path = strdup(url.path) else { return 0 }
         defer { free(path) }
@@ -71,7 +72,7 @@ struct CleanupScanner: Sendable {
         guard let tree = fts_open(&paths, FTS_PHYSICAL | FTS_NOCHDIR | FTS_XDEV, nil) else { return 0 }
         defer { fts_close(tree) }
         var blocks: Int64 = 0
-        while let entry = fts_read(tree) {
+        while !Task.isCancelled, let entry = fts_read(tree) {
             switch Int32(entry.pointee.fts_info) {
             case FTS_F, FTS_SL, FTS_SLNONE, FTS_DEFAULT: blocks += entry.pointee.fts_statp.pointee.st_blocks
             default: break

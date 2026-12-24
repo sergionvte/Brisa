@@ -286,4 +286,27 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(assertions().first?[kIOPMAssertionTypeKey] as? String, kIOPMAssertPreventUserIdleSystemSleep)
         system.stop()
     }
+
+    /// Encender y apagar una utilidad muchas veces no puede dejar hilos sueltos. Necesita el permiso de Accesibilidad.
+    func testTurningOffEndsTheThread() throws {
+        func threads() -> Int {
+            var list: thread_act_array_t?, count: mach_msg_type_number_t = 0
+            guard task_threads(mach_task_self_, &list, &count) == KERN_SUCCESS, let list else { return 0 }
+            defer { vm_deallocate(mach_task_self_, vm_address_t(UInt(bitPattern: list)), vm_size_t(count) * vm_size_t(MemoryLayout<thread_act_t>.stride)) }
+            return (0..<Int(count)).count { index in
+                defer { mach_port_deallocate(mach_task_self_, list[index]) }
+                var name = [CChar](repeating: 0, count: 64)
+                guard let thread = pthread_from_mach_thread_np(list[index]), pthread_getname_np(thread, &name, name.count) == 0 else { return false }
+                return name.prefix(5).elementsEqual("Brisa".utf8CString.dropLast())
+            }
+        }
+        for _ in 1...100 {
+            let tap = InputTap(options: .init(reversesTrackpad: true))
+            guard tap.start() else { throw XCTSkip("Sin permiso de Accesibilidad") }
+            XCTAssertEqual(threads(), 1)
+            tap.stop(waits: true)
+            Thread.sleep(forTimeInterval: 0.002)
+        }
+        XCTAssertEqual(threads(), 0)
+    }
 }

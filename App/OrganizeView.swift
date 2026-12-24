@@ -125,7 +125,7 @@ struct OrganizeView: View {
         plan = nil
         problem = nil
         let organizer = organizer, folder = folder, mode = mode
-        let result = await Task.detached { (Result { try organizer.plan(folder, mode: mode) }, organizer.history()) }.value
+        let result = await inBackground(.userInitiated) { (Result { try organizer.plan(folder, mode: mode) }, organizer.history()) }
         guard !Task.isCancelled else { return }
         history = result.1
         switch result.0 {

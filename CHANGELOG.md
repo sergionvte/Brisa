@@ -2,6 +2,15 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.3.1]
+
+### Corregido
+- Al apagar o cambiar una utilidad del ratón o del trackpad, a veces su hilo quedaba dormido sin cerrarse. Ahora termina siempre.
+- Al salir de Proyectos, Organizar o Apps → Instaladas, lo que se estaba midiendo se detiene en el momento en lugar de seguir hasta el final.
+
+### Cambiado
+- Apps → Instaladas recuerda el tamaño de cada app y solo la vuelve a medir si se ha actualizado.
+
 ## [1.3.0]
 
 ### Cambiado

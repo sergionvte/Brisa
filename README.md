@@ -223,6 +223,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.3.1** | macOS 26 o posterior | Cierra siempre los hilos de las utilidades y deja de medir al salir de cada pantalla: [ver cambios](CHANGELOG.md#131) |
 | **1.3.0** | macOS 26 o posterior | Interfaz más simple, nuevo aspecto y un escritorio por gesto del ratón: [ver cambios](CHANGELOG.md#130) |
 | **1.2.1** | macOS 26 o posterior | Ajustes en la ventana, arranque silencioso y utilidades más coherentes: [ver cambios](CHANGELOG.md#121) |
 | **1.2.0** | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |

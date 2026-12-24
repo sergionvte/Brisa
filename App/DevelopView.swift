@@ -124,16 +124,14 @@ struct DevelopView: View {
         problem = nil
         selection = []
         let finder = finder, root = root
-        // Sin .detached a secas: al cambiar de carpeta se cancela también la búsqueda.
-        let search = Task.detached(priority: .userInitiated) { try finder.scan(root) }
-        let result = await withTaskCancellationHandler { await search.result } onCancel: { search.cancel() }
+        let result = await inBackground(.userInitiated) { Result { try finder.scan(root) } }
         guard !Task.isCancelled else { return }
         switch result {
         case .failure(let error): problem = error.localizedDescription
         case .success(let found):
             folders = found
             for folder in found {
-                let bytes = await Task.detached(priority: .utility) { CleanupScanner.size(of: folder.url) }.value
+                let bytes = await inBackground { CleanupScanner.size(of: folder.url) }
                 guard !Task.isCancelled else { return }
                 if let index = folders?.firstIndex(where: { $0.id == folder.id }) { folders?[index].bytes = bytes }
             }

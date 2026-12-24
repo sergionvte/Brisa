@@ -111,9 +111,11 @@ final class AppModel {
 
     func loadInstalled() async {
         let uninstaller = Uninstaller(home: home)
-        installed = await Task.detached { uninstaller.installedApps() }.value
-        for app in installed {
-            let bytes = await Task.detached(priority: .utility) { CleanupScanner.size(of: app.url) }.value
+        let known = installed
+        installed = await inBackground(.userInitiated) { uninstaller.installedApps().map { $0.keepingSize(from: known) } }
+        // Medir una app grande cuesta: solo se repite si se ha actualizado.
+        for app in installed where app.bytes == 0 {
+            let bytes = await inBackground { CleanupScanner.size(of: app.url) }
             if Task.isCancelled { return }
             if let index = installed.firstIndex(where: { $0.id == app.id }) { installed[index].bytes = bytes }
         }
@@ -121,7 +123,7 @@ final class AppModel {
 
     func leftovers(of app: InstalledApp) async -> [Leftover] {
         let uninstaller = Uninstaller(home: home), installed = installed
-        return await Task.detached { uninstaller.leftovers(of: app, installed: installed) }.value
+        return await inBackground(.userInitiated) { uninstaller.leftovers(of: app, installed: installed) }
     }
 
     func isOpen(_ app: InstalledApp) -> Bool { !NSRunningApplication.runningApplications(withBundleIdentifier: app.bundleID).isEmpty }

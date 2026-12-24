@@ -115,4 +115,23 @@ final class ScannerTests: XCTestCase {
         XCTAssertEqual(CleanupScanner.size(of: files[0]), expected - CleanupScanner.size(of: files[1]))
         XCTAssertEqual(CleanupScanner.size(of: base.appending(path: "no existe")), 0)
     }
+
+    func testMeasuringStopsWhenNobodyWaits() async throws {
+        let started = Date.now
+        // El sistema entero tarda muchos segundos; cancelado, casi nada.
+        let task = Task { await inBackground { CleanupScanner.size(of: URL(filePath: "/System")) } }
+        try await Task.sleep(for: .milliseconds(50))
+        task.cancel()
+        _ = await task.value
+        XCTAssertLessThan(Date.now.timeIntervalSince(started), 1)
+    }
+
+    func testInstalledAppsAreMeasuredAgainOnlyAfterAnUpdate() {
+        let url = URL(filePath: "/Applications/Foo.app"), old = Date(timeIntervalSince1970: 1)
+        let known = [InstalledApp(name: "Foo", bundleID: "com.foo", url: url, updated: old, bytes: 42)]
+        func now(_ date: Date?) -> Int64 { InstalledApp(name: "Foo", bundleID: "com.foo", url: url, updated: date).keepingSize(from: known).bytes }
+        XCTAssertEqual(now(old), 42)
+        XCTAssertEqual(now(.now), 0)
+        XCTAssertEqual(now(nil), 0)
+    }
 }

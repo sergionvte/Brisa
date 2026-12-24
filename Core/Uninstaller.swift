@@ -4,8 +4,18 @@ struct InstalledApp: Identifiable, Hashable, Sendable {
     let name: String
     let bundleID: String
     let url: URL
+    /// Cambia cuando la app se actualiza.
+    var updated: Date?
     var bytes: Int64 = 0
     var id: URL { url }
+
+    /// Aprovecha lo ya medido si sigue siendo la misma versión.
+    func keepingSize(from known: [InstalledApp]) -> InstalledApp {
+        guard let updated, let same = known.first(where: { $0.url == url && $0.updated == updated }) else { return self }
+        var copy = self
+        copy.bytes = same.bytes
+        return copy
+    }
 }
 
 struct Leftover: Identifiable, Hashable, Sendable {
@@ -26,7 +36,9 @@ struct Uninstaller: Sendable {
             .filter { $0.pathExtension == "app" }
             .compactMap { url in
                 guard let id = Bundle(url: url)?.bundleIdentifier, !SafetyPolicy.isApple(id) else { return nil }
-                return InstalledApp(name: url.deletingPathExtension().lastPathComponent, bundleID: id, url: url)
+                let info = url.appending(path: "Contents/Info.plist")
+                let updated = try? info.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate
+                return InstalledApp(name: url.deletingPathExtension().lastPathComponent, bundleID: id, url: url, updated: updated)
             }
             .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
     }
