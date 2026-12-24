@@ -119,8 +119,8 @@ struct RootView: View {
         NavigationSplitView {
             List(AppSection.main, selection: Binding { section } set: { section = $0 ?? section }) {
                 item in
-                Label { Text(item.title) } icon: { IconView(icon: item.icon, size: 22).foregroundStyle(item == section ? AnyShapeStyle(.primary) : AnyShapeStyle(theme.accent)) }
-                    .font(.title3).padding(.vertical, 5)
+                Label { Text(item.title) } icon: { IconView(icon: item.icon, size: 19).foregroundStyle(Palette.ink) }
+                    .font(.body.weight(item == section ? .semibold : .regular)).foregroundStyle(Palette.ink).padding(.vertical, 5)
             }
             .navigationSplitViewColumnWidth(210)
             .safeAreaInset(edge: .bottom) { SidebarFooter(section: $section) }
@@ -137,9 +137,11 @@ struct RootView: View {
             }
             .scrollContentBackground(.hidden)
             .navigationTitle(section.title)
+            // Cada pantalla ya lleva su propio titular.
+            .toolbar(removing: .title)
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
         }
-        .containerBackground(for: .window) { Backdrop(theme: theme, turn: AppSection.allCases.firstIndex(of: section) ?? 0) }
+        .containerBackground(for: .window) { Backdrop(theme: theme) }
         .frame(minWidth: 860, minHeight: 600)
         .task { if !model.hasScanned { await model.scan() } }
         .onChange(of: section) { AppDelegate.updateMonitor() }

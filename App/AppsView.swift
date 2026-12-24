@@ -7,18 +7,24 @@ struct AppsView: View {
     @State private var message: String?
 
     var body: some View {
-        List(model.installed.filter { search.isEmpty || $0.name.localizedStandardContains(search) }) { app in
-            HStack(spacing: 12) {
-                Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 36, height: 36).accessibilityHidden(true)
-                Text(app.name).font(.body.weight(.medium))
-                Spacer()
-                if app.bytes > 0 { Text(app.bytes.asSize).foregroundStyle(.secondary).monospacedDigit() }
-                if app.bundleID != Bundle.main.bundleIdentifier {
-                    Button("Desinstalar…") { chosen = app }.buttonStyle(.glass).accessibilityLabel("Desinstalar \(app.name)")
+        VStack(alignment: .leading, spacing: 16) {
+            PageHeader(eyebrow: "Apps", title: model.installed.isEmpty ? "Buscando apps…" : "\(model.installed.count) apps instaladas",
+                       subtitle: "Al desinstalar una, Brisa busca también lo que deja por el disco.")
+            List(model.installed.filter { search.isEmpty || $0.name.localizedStandardContains(search) }) { app in
+                HStack(spacing: 12) {
+                    Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 36, height: 36).accessibilityHidden(true)
+                    Text(app.name).font(.body.weight(.medium))
+                    Spacer()
+                    if app.bytes > 0 { Text(app.bytes.asSize).foregroundStyle(.secondary).monospacedDigit() }
+                    if app.bundleID != Bundle.main.bundleIdentifier {
+                        Button("Desinstalar…") { chosen = app }.buttonStyle(.pill).accessibilityLabel("Desinstalar \(app.name)")
+                    }
                 }
+                .padding(.vertical, 5).listRowSeparatorTint(Palette.line)
             }
-            .padding(.vertical, 5).listRowSeparatorTint(.primary.opacity(0.1))
+            .listPanel()
         }
+        .listPage(bottom: 24)
         .searchable(text: $search, prompt: "Buscar app")
         .overlay { if model.installed.isEmpty { ProgressView() } }
         .task { await model.loadInstalled() }
@@ -46,7 +52,7 @@ private struct UninstallSheet: View {
             HStack(spacing: 16) {
                 Image(nsImage: Icons.icon(for: app.url.path)).resizable().frame(width: 56, height: 56).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Desinstalar \(app.name)").font(.system(.title2, design: .rounded, weight: .bold))
+                    Text("Desinstalar \(app.name)").headline(22)
                     Text("Vista previa: todavía no se ha tocado nada. La app y lo que marques irán a la papelera. Lo que puede contener documentos o ajustes tuyos aparece sin marcar.")
                         .foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
@@ -79,7 +85,7 @@ private struct UninstallSheet: View {
             }
             HStack {
                 Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancelar", role: .cancel) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
                 Button("Mover a la papelera", role: .destructive) {
                     isWorking = true
                     Task {
@@ -88,8 +94,9 @@ private struct UninstallSheet: View {
                         onFinish(result)
                     }
                 }
-                .buttonStyle(.borderedProminent).disabled(leftovers == nil || isWorking || problem != nil)
+                .buttonStyle(.primaryPill).disabled(leftovers == nil || isWorking || problem != nil)
             }
+            .controlSize(.large)
         }
         .padding(24).frame(width: 560, height: 480)
         .task {

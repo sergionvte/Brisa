@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct OrganizeView: View {
-    @Environment(\.theme) private var theme
     @AppStorage("organizeMode") private var savedMode = Organizer.Mode.files
     @AppStorage(DeveloperTools.key) private var isDeveloper = false
     @AppStorage("organizeFolder") private var folderPath = ""
@@ -24,45 +23,61 @@ struct OrganizeView: View {
     private var chosen: [OrganizerMove] { plan?.moves.filter { selection.contains($0.id) } ?? [] }
 
     var body: some View {
-        List {
-            Section {
-                PageHeader(title: plan.map { $0.moves.isEmpty ? "Todo en su sitio" : "\(counted($0.moves.count, "elemento", "elementos")) por ordenar" } ?? "Mirando…",
-                           subtitle: "Brisa propone y tú decides. Nunca sobrescribe y se puede deshacer.", icon: .organize, color: theme.rings[2])
-                    .listRowSeparator(.hidden)
+        VStack(alignment: .leading, spacing: 16) {
+            PageHeader(eyebrow: "Organizar", title: plan.map { $0.moves.isEmpty ? "Todo en su sitio" : "\(counted($0.moves.count, "elemento", "elementos")) por ordenar" } ?? "Mirando…",
+                       subtitle: "Brisa propone y tú decides. Nunca sobrescribe y se puede deshacer.")
+            HStack {
+                if isDeveloper {
+                    Picker("Qué ordenar", selection: $savedMode) {
+                        Text("Archivos por tipo").tag(Organizer.Mode.files)
+                        Text("Proyectos por tecnología").tag(Organizer.Mode.projects)
+                    }
+                    .pickerStyle(.segmented).labelsHidden().fixedSize()
+                    Spacer()
+                } else {
+                    Text("Carpeta").foregroundStyle(Palette.soft)
+                }
+                Menu(folder.lastPathComponent, systemImage: "folder") {
+                    Button("Descargas") { folderPath = URL.downloadsDirectory.path }
+                    Button("Escritorio") { folderPath = URL.desktopDirectory.path }
+                    Button("Documentos") { folderPath = URL.documentsDirectory.path }
+                    if isDeveloper { Button("Developer") { folderPath = Self.home.appending(path: "Developer").path } }
+                    Divider()
+                    Button("Elegir otra…") { isChoosingFolder = true }
+                }
+                .fixedSize().tint(Palette.ink)
+            }
+            if mode == .projects {
+                Label("Mover un proyecto puede romper rutas guardadas, entornos virtuales de Python y proyectos recientes de tu editor. Por eso no hay ninguno marcado.",
+                      systemImage: "exclamationmark.triangle").foregroundStyle(Palette.soft)
+            }
+            if let last = history.last {
                 HStack {
-                    if isDeveloper {
-                        Picker("Qué ordenar", selection: $savedMode) {
-                            Text("Archivos por tipo").tag(Organizer.Mode.files)
-                            Text("Proyectos por tecnología").tag(Organizer.Mode.projects)
-                        }
-                        .pickerStyle(.segmented).labelsHidden().fixedSize()
-                        Spacer()
-                    } else {
-                        Text("Carpeta").foregroundStyle(.secondary)
-                    }
-                    Menu(folder.lastPathComponent, systemImage: "folder") {
-                        Button("Descargas") { folderPath = URL.downloadsDirectory.path }
-                        Button("Escritorio") { folderPath = URL.desktopDirectory.path }
-                        Button("Documentos") { folderPath = URL.documentsDirectory.path }
-                        if isDeveloper { Button("Developer") { folderPath = Self.home.appending(path: "Developer").path } }
-                        Divider()
-                        Button("Elegir otra…") { isChoosingFolder = true }
-                    }
-                    .fixedSize()
-                }
-                .padding(.vertical, 6)
-                if mode == .projects {
-                    Label("Mover un proyecto puede romper rutas guardadas, entornos virtuales de Python y proyectos recientes de tu editor. Por eso no hay ninguno marcado.",
-                          systemImage: "exclamationmark.triangle").foregroundStyle(.secondary)
-                }
-                if let last = history.last {
-                    HStack {
-                        Text("Última vez: \(last.moves.count) en \(last.folder.lastPathComponent), \(last.date.formatted(.relative(presentation: .named)))")
-                        Spacer()
-                        Button("Deshacer", systemImage: "arrow.uturn.backward") { undo(last) }.disabled(isWorking)
-                    }
+                    Text("Última vez: \(last.moves.count) en \(last.folder.lastPathComponent), \(last.date.formatted(.relative(presentation: .named)))")
+                    Spacer()
+                    Button("Deshacer", systemImage: "arrow.uturn.backward") { undo(last) }.buttonStyle(.pill).disabled(isWorking)
                 }
             }
+            list.listPanel()
+        }
+        .listPage(bottom: 12)
+        .safeAreaInset(edge: .bottom) {
+            ActionBar(summary: "\(chosen.count) de \(plan?.moves.count ?? 0) elementos", isWorking: isWorking, isEnabled: !chosen.isEmpty) {
+                Task { await simulate() }
+            }
+        }
+        .toolbar { Button("Volver a mirar", systemImage: "arrow.clockwise") { Task { await reload() } }.disabled(isWorking) }
+        .task(id: "\(mode.rawValue)|\(folderPath)") { await reload() }
+        .onChange(of: mode) { folderPath = "" }
+        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
+            if case .success(let url) = result { folderPath = url.path }
+        }
+        .sheet(item: $preview) { PreviewSheet(preview: $0) }
+        .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {}
+    }
+
+    private var list: some View {
+        List {
             if let problem {
                 ContentUnavailableView("No se puede ordenar esta carpeta", systemImage: "folder.badge.questionmark", description: Text(problem))
             } else if let plan {
@@ -86,19 +101,6 @@ struct OrganizeView: View {
                 ProgressView("Preparando la propuesta…").frame(maxWidth: .infinity)
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            ActionBar(summary: "\(chosen.count) de \(plan?.moves.count ?? 0) elementos", isWorking: isWorking, isEnabled: !chosen.isEmpty) {
-                Task { await simulate() }
-            }
-        }
-        .toolbar { Button("Volver a mirar", systemImage: "arrow.clockwise") { Task { await reload() } }.disabled(isWorking) }
-        .task(id: "\(mode.rawValue)|\(folderPath)") { await reload() }
-        .onChange(of: mode) { folderPath = "" }
-        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result { folderPath = url.path }
-        }
-        .sheet(item: $preview) { PreviewSheet(preview: $0) }
-        .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {}
     }
 
     private func header(_ group: String, _ moves: [OrganizerMove]) -> some View {
@@ -145,7 +147,7 @@ struct OrganizeView: View {
                             detail: move.to.lastPathComponent == move.from.lastPathComponent ? "" : "Se llamará \(move.to.lastPathComponent)", problem: problem)
             })
         }
-        preview = Preview(summary: "\(moves.count) elementos se repartirían en \(groups.count) carpetas. No se borra ni se sobrescribe nada, y se puede deshacer.",
+        preview = Preview(summary: "\(counted(moves.count, "elemento iría", "elementos irían")) a \(counted(groups.count, "carpeta", "carpetas")). No se borra ni se sobrescribe nada, y se puede deshacer.",
                           groups: groups, action: "Organizar") { apply(moves) }
     }
 

@@ -27,7 +27,7 @@ struct TreemapView: View {
             if isSelected { model.selection.remove(item.id) } else { model.selection.insert(item.id) }
         } label: {
             RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .fill(item.category.color.gradient.opacity(isSelected ? 1 : 0.32))
+                .fill(item.category.color.mix(with: .white, by: 0.28).opacity(isSelected ? 1 : 0.28))
                 .overlay(alignment: .topLeading) {
                     if rect.width > 74 && rect.height > 40 {
                         VStack(alignment: .leading, spacing: 1) {

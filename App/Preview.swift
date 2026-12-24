@@ -32,13 +32,12 @@ struct Preview: Identifiable {
 
 struct PreviewSheet: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.theme) private var theme
     let preview: Preview
     @State private var accepted = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            PageHeader(title: "Vista previa", subtitle: "Es un simulacro: todavía no se ha tocado nada.", icon: .eye, color: theme.accent)
+            PageHeader(eyebrow: "Simulacro", title: "Vista previa", subtitle: "Todavía no se ha tocado nada.")
             Text(preview.summary).font(.headline).fixedSize(horizontal: false, vertical: true)
             if preview.skipped > 0 {
                 Label("\(preview.skipped) se saltarían; el motivo está en la lista.", systemImage: "info.circle").foregroundStyle(.secondary)
@@ -54,10 +53,11 @@ struct PreviewSheet: View {
             if let warning = preview.warning { Toggle(warning, isOn: $accepted) }
             HStack {
                 Spacer()
-                Button("Cancelar", role: .cancel) { dismiss() }.keyboardShortcut(.cancelAction)
+                Button("Cancelar", role: .cancel) { dismiss() }.buttonStyle(.pill).keyboardShortcut(.cancelAction)
                 Button(preview.action, role: preview.warning == nil ? nil : .destructive) { dismiss(); preview.perform() }
-                    .buttonStyle(.borderedProminent).disabled(preview.isEmpty || (preview.warning != nil && !accepted))
+                    .buttonStyle(.primaryPill).disabled(preview.isEmpty || (preview.warning != nil && !accepted))
             }
+            .controlSize(.large)
         }
         .padding(24).frame(width: 580, height: 560)
     }
@@ -89,10 +89,10 @@ struct ActionBar: View {
             Spacer()
             if isWorking { ProgressView().controlSize(.small) }
             Button("Vista previa", systemImage: "eye", action: action)
-                .buttonStyle(.glassProminent).controlSize(.extraLarge).disabled(!isEnabled || isWorking)
+                .buttonStyle(.primaryPill).controlSize(.large).disabled(!isEnabled || isWorking)
         }
-        .padding(.leading, 22).padding(.trailing, 10).padding(.vertical, 10)
-        .glassEffect(.regular, in: .capsule)
+        .padding(.leading, 24).padding(.trailing, 8).padding(.vertical, 8)
+        .panel(radius: 26)
         .padding(.horizontal, 24).padding(.bottom, 16)
     }
 }

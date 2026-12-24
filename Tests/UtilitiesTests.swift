@@ -185,16 +185,22 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(gesture.progress, 500 / MouseGesture.travel.horizontal, accuracy: 0.0001)
     }
 
-    func testAGestureNeverGoesPastOneDesktop() {
-        for sign in [1.0, -1.0] {
-            var gesture = MouseGesture()
-            for step in 0..<20 { _ = gesture.move(dx: 200 * sign, dy: 0, at: Double(step) * 0.01) }
-            XCTAssertEqual(gesture.progress, sign, accuracy: 0.0001)
-            XCTAssertEqual(gesture.speed(at: 0.2), 0, accuracy: 0.001, "Sin impulso hacia el siguiente")
-            // Lo que se pasó no hay que deshacerlo: vuelve enseguida, y con impulso.
-            _ = gesture.move(dx: -350 * sign, dy: 0, at: 0.21)
-            XCTAssertEqual(gesture.progress, 0.5 * sign, accuracy: 0.0001)
-            XCTAssertLessThan(gesture.speed(at: 0.22) * sign, -1)
+    func testMacOSMeasuresADesktopByHowManyThereAre() {
+        XCTAssertEqual([0, 1, 2, 3, 5].map { Spaces.span(count: $0) }, [1, 1, 2, 1.5, 1.25])
+    }
+
+    func testAGestureCompletesOneDesktopAndNeverMore() {
+        for desktop in [2, 1.5, 1.25] {
+            for sign in [1.0, -1.0] {
+                var gesture = MouseGesture(desktop: desktop)
+                for step in 0..<20 { _ = gesture.move(dx: 200 * sign, dy: 0, at: Double(step) * 0.01) }
+                XCTAssertEqual(gesture.progress, desktop * sign, accuracy: 0.0001, "Llega entero")
+                XCTAssertEqual(gesture.speed(at: 0.2), 0, accuracy: 0.001, "Sin impulso hacia el siguiente")
+                // Lo que se pasó no hay que deshacerlo: vuelve enseguida, y con impulso.
+                _ = gesture.move(dx: -MouseGesture.travel.horizontal / 2 * sign, dy: 0, at: 0.21)
+                XCTAssertEqual(gesture.progress, desktop / 2 * sign, accuracy: 0.0001)
+                XCTAssertLessThan(gesture.speed(at: 0.22) * sign, -1)
+            }
         }
     }
 

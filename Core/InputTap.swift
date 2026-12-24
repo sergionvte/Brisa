@@ -129,7 +129,7 @@ final class InputTap: @unchecked Sendable {
         case .pass: break
         case .middleDown:
             if options.buttonGestures {
-                gesture = MouseGesture()
+                gesture = MouseGesture(desktop: Spaces.span())
                 return false
             }
             Self.makeMiddle(event, .otherMouseDown)

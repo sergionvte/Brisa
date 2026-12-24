@@ -43,10 +43,10 @@ struct MenuBarView: View {
             LiveApps()
             HStack(spacing: 8) {
                 Button { open(.clean) } label: {
-                    Label(model.suggestedBytes > 0 ? "Limpiar \(model.suggestedBytes.asSize)" : "Limpiar", systemImage: "sparkles").frame(maxWidth: .infinity)
+                    Text(model.suggestedBytes > 0 ? "Limpiar \(model.suggestedBytes.asSize)" : "Limpiar").frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.glassProminent)
-                Button { open(nil) } label: { Label("Abrir Brisa", systemImage: "macwindow").frame(maxWidth: .infinity) }.buttonStyle(.glass)
+                .buttonStyle(.primaryPill)
+                Button { open(nil) } label: { Text("Abrir Brisa").frame(maxWidth: .infinity) }.buttonStyle(.pill)
             }
             .controlSize(.large)
         }
@@ -58,9 +58,9 @@ struct MenuBarView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Glyph(icon: .wind, color: theme.accent, size: 34)
+            Glyph(icon: .wind, size: 36, isOn: true)
             VStack(alignment: .leading, spacing: 1) {
-                Text("Brisa").font(.system(.headline, design: .rounded, weight: .bold))
+                Text("Brisa").headline(16).foregroundStyle(Palette.ink)
                 LivePressure()
             }
             Spacer()
@@ -68,7 +68,7 @@ struct MenuBarView: View {
                 Button("Ajustes", systemImage: "gearshape.fill") { open(.settings) }.help("Ajustes")
                 Button("Salir de Brisa", systemImage: "power") { NSApp.terminate(nil) }.help("Salir de Brisa")
             }
-            .labelStyle(.iconOnly).buttonStyle(.glass).buttonBorderShape(.circle)
+            .buttonStyle(RoundStyle())
         }
     }
 
@@ -81,7 +81,7 @@ struct MenuBarView: View {
 
 private struct LivePressure: View {
     @Environment(Monitor.self) private var monitor
-    var body: some View { PressureLabel(pressure: monitor.pressure).font(.callout).foregroundStyle(.secondary) }
+    var body: some View { PressureLabel(pressure: monitor.pressure).font(.callout).foregroundStyle(Palette.soft) }
 }
 
 private struct LiveMeter: View {
@@ -97,7 +97,7 @@ private struct LiveMeter: View {
             HStack(spacing: 10) {
                 Ring(value: value, color: color, width: 6).frame(width: 38, height: 38)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(value.asPercent).font(.system(.title2, design: .rounded, weight: .bold)).monospacedDigit()
+                    Text(value.asPercent).headline(21)
                     Text(title).font(.caption).foregroundStyle(.secondary)
                 }
             }
@@ -120,7 +120,7 @@ private struct DiskRow: View {
                 Text("\(monitor.disk.free.asSize) libres").foregroundStyle(.secondary).monospacedDigit()
             }
             .font(.callout)
-            ShareBar(share: monitor.disk.fraction, color: theme.rings[2]).frame(height: 7).background(.primary.opacity(0.1), in: .capsule)
+            ShareBar(share: monitor.disk.fraction, color: theme.rings[2]).frame(height: 7).background(Palette.chip, in: .capsule)
         }
         .card(padding: 12)
         .accessibilityElement(children: .combine)

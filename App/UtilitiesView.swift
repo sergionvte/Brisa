@@ -2,15 +2,14 @@ import SwiftUI
 
 struct UtilitiesView: View {
     @Environment(Utilities.self) private var utilities
-    @Environment(\.theme) private var theme
 
     var body: some View {
         @Bindable var utilities = utilities
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                PageHeader(title: "Utilidades", subtitle: "Pequeñas mejoras para el día a día. Apagadas no gastan nada.", icon: .tools, color: theme.accent)
+                PageHeader(eyebrow: "Utilidades", title: "Pequeñas mejoras para el día a día", subtitle: "Enciende solo las que uses. Apagadas no gastan nada.")
                 if utilities.needsPermission || utilities.hasFailed { permissionCard }
-                card(.coffee, theme.rings[0], "Mantener despierto",
+                card(.coffee, "Mantener despierto",
                      "Tu Mac no se dormirá solo: útil para descargas, presentaciones o vídeos. Al cerrar la tapa se duerme igual.",
                      isOn: Binding { utilities.isAwake } set: { if $0 != utilities.isAwake { utilities.toggleAwake() } }) {
                     HStack(spacing: 16) {
@@ -23,13 +22,13 @@ struct UtilitiesView: View {
                     }
                     Toggle("Dejar que se apague la pantalla", isOn: $utilities.allowsDisplaySleep)
                 }
-                card(.scroll, theme.rings[1], "Invertir el desplazamiento",
+                card(.scroll, "Invertir el desplazamiento",
                      "Elige por separado si cambia el ratón, el trackpad o los dos.",
                      isOn: $utilities.reversesWheel) {
                     ScrollOptions()
                     if utilities.reversesWheel { rivalNote(.wheel) }
                 }
-                card(.middleClick, theme.rings[2], "Clic central",
+                card(.middleClick, "Clic central",
                      "Abre enlaces en otra pestaña o cierra pestañas sin tener botón central.",
                      isOn: $utilities.middleClick) {
                     Group {
@@ -45,7 +44,7 @@ struct UtilitiesView: View {
                     .disabled(!utilities.middleClick)
                     if utilities.middleClick && utilities.middleWithFingers { rivalNote(.middleClick) }
                 }
-                card(.gestures, theme.rings[0], "Gestos con el ratón",
+                card(.gestures, "Gestos con el ratón",
                      "Pulsa a la vez los botones izquierdo y derecho y mueve el ratón, como si deslizaras tres dedos en el trackpad.",
                      isOn: $utilities.mouseGestures) {
                     Group {
@@ -73,14 +72,14 @@ struct UtilitiesView: View {
                 }
                 .font(.callout)
                 Spacer(minLength: 0)
-                Button("Cerrar \(name)") { utilities.quitRival(kind) }.buttonStyle(.glass)
+                Button("Cerrar \(name)") { utilities.quitRival(kind) }.buttonStyle(.pill)
             }
         }
     }
 
     private var permissionCard: some View {
         HStack(spacing: 14) {
-            Glyph(icon: .shield, color: .orange)
+            Glyph(icon: .shield, size: 44)
             VStack(alignment: .leading, spacing: 2) {
                 Text(utilities.hasFailed ? "macOS no ha dejado activarlo" : "Falta un permiso").font(.headline)
                 Text(utilities.hasFailed ? "Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo."
@@ -91,16 +90,16 @@ struct UtilitiesView: View {
             Button("Abrir Ajustes") {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             }
-            .buttonStyle(.glassProminent)
+            .buttonStyle(.primaryPill)
         }
         .card()
     }
 
-    private func card(_ icon: BrisaIcon, _ color: Color, _ title: String, _ text: String, isOn: Binding<Bool>,
+    private func card(_ icon: BrisaIcon, _ title: String, _ text: String, isOn: Binding<Bool>,
                       @ViewBuilder options: () -> some View = { EmptyView() }) -> some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 14) {
-                Glyph(icon: icon, color: color, size: 44)
+                Glyph(icon: icon, size: 44, isOn: isOn.wrappedValue)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title).font(.headline)
                     Text(text).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
@@ -136,7 +135,6 @@ struct ScrollOptions: View {
 /// Los interruptores, a mano en la barra de menús.
 struct QuickUtilities: View {
     @Environment(Utilities.self) private var utilities
-    @Environment(\.theme) private var theme
 
     var body: some View {
         HStack(spacing: 8) {
@@ -158,10 +156,10 @@ struct QuickUtilities: View {
                 }
                 .lineLimit(1).minimumScaleFactor(0.8)
             }
-            .foregroundStyle(isOn && !isBlocked ? AnyShapeStyle(.white) : AnyShapeStyle(.primary))
+            .foregroundStyle(isOn && !isBlocked ? Palette.card : Palette.ink)
             .frame(maxWidth: .infinity).padding(.vertical, 9)
-            .background(isOn && !isBlocked ? theme.accent.mix(with: .black, by: 0.18) : .clear, in: .rect(cornerRadius: 16, style: .continuous))
-            .panel(radius: 16)
+            .background(isOn && !isBlocked ? Palette.ink : Palette.card, in: .rect(cornerRadius: 16, style: .continuous))
+            .overlay { RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(Palette.line) }
         }
         .buttonStyle(LiftStyle())
         .help(isBlocked ? "Activa Brisa en Ajustes del Sistema, Accesibilidad" : help)

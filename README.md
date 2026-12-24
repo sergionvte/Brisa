@@ -222,7 +222,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
-| **1.2.2** (sin publicar) | macOS 26 o posterior | Un escritorio por gesto del ratón: [ver cambios](CHANGELOG.md#122) |
+| **1.3.0** (sin publicar) | macOS 26 o posterior | Nuevo aspecto y un escritorio por gesto del ratón: [ver cambios](CHANGELOG.md#130) |
 | **1.2.1** | macOS 26 o posterior | Ajustes en la ventana, arranque silencioso y utilidades más coherentes: [ver cambios](CHANGELOG.md#121) |
 | **1.2.0** | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |
 | **1.1.0** | macOS 26 o posterior | Rediseño, bienvenida, iconos propios y menos consumo: [ver cambios](CHANGELOG.md#110) |

@@ -24,6 +24,19 @@ extension CleanupCategory {
         case .trash: "Papelera"
         }
     }
+    /// Para las listas estrechas.
+    var shortTitle: String {
+        switch self {
+        case .caches: "Cachés"
+        case .temporary: "De paso"
+        case .logs: "Registros"
+        case .xcode: "Xcode"
+        case .simulators: "Simuladores"
+        case .runtimes: "Sistemas"
+        case .orphans: "Restos de apps"
+        case .trash: "Papelera"
+        }
+    }
     var icon: BrisaIcon {
         switch self {
         case .caches: .caches
@@ -103,67 +116,147 @@ extension UInt64 { var asMemory: String { Int64(clamping: self).formatted(.byteC
 /// "1 carpeta", "3 carpetas".
 func counted(_ count: Int, _ one: String, _ many: String) -> String { "\(count) \(count == 1 ? one : many)" }
 
-/// Placa translúcida sobre el fondo de color. Es un relleno plano: desenfocar en directo gasta mucho más.
-private struct Panel: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-    let radius: CGFloat
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous), isDark = scheme == .dark
-        content
-            .background(.white.opacity(isDark ? 0.08 : 0.62), in: shape)
-            .overlay {
-                // Liso a propósito: un borde degradado se guarda como una imagen del tamaño de la tarjeta, hasta 20 MB cada una.
-                shape.strokeBorder(.white.opacity(isDark ? 0.13 : 0.65)).allowsHitTesting(false)
-            }
-    }
+/// Tinta cálida sobre tarjetas lisas; el color queda para el fondo y los datos.
+enum Palette {
+    static let ink = Color.dynamic(0x1A1615, 0xF4F0ED)
+    /// Texto secundario directamente sobre el fondo de color.
+    static let soft = Color.dynamic(0x453F3D, 0xC9C2BD)
+    static let card = Color.dynamic(0xFFFFFF, 0x201F22)
+    /// Relleno neutro de los iconos y las etiquetas.
+    static let chip = Color.dynamic(0xF1EDE9, 0x323035)
+    static let line = ink.opacity(0.09)
+    static let danger = Color.dynamic(0xB3261E, 0xF2857D)
 }
 
 extension View {
-    func panel(radius: CGFloat = 20) -> some View { modifier(Panel(radius: radius)) }
-    func card(padding: CGFloat = 18) -> some View {
+    /// Tarjeta lisa y opaca. Sin sombra a propósito: se guardaría como una imagen del tamaño de cada tarjeta.
+    func panel(radius: CGFloat = 22) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return background(Palette.card, in: shape).overlay { shape.strokeBorder(Palette.line).allowsHitTesting(false) }
+    }
+    func card(padding: CGFloat = 20) -> some View {
         self.padding(padding).frame(maxWidth: .infinity, alignment: .leading).panel()
+    }
+    /// Lista dentro de una tarjeta.
+    func listPanel() -> some View {
+        padding(.vertical, 6).panel().clipShape(.rect(cornerRadius: 22, style: .continuous))
+    }
+    /// Página con titular fijo y una lista debajo. Declara un alto mínimo de cero: si no, el titular pediría el que necesitaría
+    /// en una columna estrechísima y la ventana crecería más que la pantalla.
+    func listPage(bottom: CGFloat) -> some View {
+        padding(.horizontal, 24).padding(.top, 10).padding(.bottom, bottom)
+            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .top)
+    }
+    /// Cifras y titulares: letra del sistema, apretada como en un titular.
+    func headline(_ size: CGFloat) -> some View {
+        font(.system(size: size, weight: .semibold)).tracking(-size * 0.025).monospacedDigit()
     }
 }
 
-/// Icono con volumen, como los de Ajustes del Sistema.
+struct Hairline: View { var body: some View { Rectangle().fill(Palette.line).frame(height: 1).accessibilityHidden(true) } }
+
+/// Botones en píldora: el principal, de tinta; los demás, de contorno.
+struct PillStyle: ButtonStyle {
+    var isPrimary = false
+    @Environment(\.controlSize) private var size
+    @Environment(\.isEnabled) private var isEnabled
+    @State private var isHovering = false
+
+    private var metrics: (height: CGFloat, padding: CGFloat, font: Font) {
+        switch size {
+        case .mini, .small: (24, 10, .callout)
+        case .large: (36, 16, .body.weight(.medium))
+        case .extraLarge: (42, 20, .body.weight(.medium))
+        default: (28, 13, .callout.weight(.medium))
+        }
+    }
+
+    func makeBody(configuration: Configuration) -> some View {
+        let isDanger = configuration.role == .destructive, fill = isDanger ? Palette.danger : Palette.ink
+        configuration.label
+            .font(metrics.font).lineLimit(1)
+            .padding(.horizontal, metrics.padding).frame(minHeight: metrics.height)
+            .foregroundStyle(isPrimary ? Palette.card : fill)
+            .background(isPrimary ? fill : Palette.card.opacity(0.55), in: .capsule)
+            .overlay { if !isPrimary { Capsule().strokeBorder(Palette.ink.opacity(isHovering ? 0.32 : 0.16)) } }
+            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : isPrimary && isHovering ? 0.88 : 1)
+            .contentShape(.capsule)
+            .onHover { isHovering = $0 }
+    }
+}
+extension ButtonStyle where Self == PillStyle {
+    static var pill: PillStyle { PillStyle() }
+    static var primaryPill: PillStyle { PillStyle(isPrimary: true) }
+}
+
+/// Botón redondo solo con icono.
+struct RoundStyle: ButtonStyle {
+    @State private var isHovering = false
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label.labelStyle(.iconOnly).foregroundStyle(Palette.ink)
+            .frame(width: 30, height: 30)
+            .background(Palette.card, in: .circle)
+            .overlay { Circle().strokeBorder(Palette.ink.opacity(isHovering ? 0.32 : 0.12)) }
+            .opacity(configuration.isPressed ? 0.7 : 1).contentShape(.circle)
+            .onHover { isHovering = $0 }
+    }
+}
+
+/// Icono en un círculo neutro. Con `isOn`, en tinta.
 struct Glyph: View {
     let icon: BrisaIcon
-    let color: Color
-    var size: CGFloat = 36
+    var size: CGFloat = 38
+    var isOn = false
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-        IconView(icon: icon, size: size * 0.6).foregroundStyle(.white)
+        IconView(icon: icon, size: size * 0.52).foregroundStyle(isOn ? Palette.card : Palette.ink)
             .frame(width: size, height: size)
-            .background(LinearGradient(colors: [color.mix(with: .white, by: 0.28), color.mix(with: .black, by: 0.14)], startPoint: .top, endPoint: .bottom), in: shape)
-            .overlay { shape.strokeBorder(LinearGradient(colors: [.white.opacity(0.55), .white.opacity(0.05)], startPoint: .top, endPoint: .bottom)) }
+            .background(isOn ? Palette.ink : Palette.chip, in: .circle)
             .accessibilityHidden(true)
     }
 }
 
-/// Cabecera común: qué es esta pantalla y qué va a pasar.
+/// Etiqueta de estado con el color del dato.
+struct Badge: View {
+    let text: String
+    let color: Color
+    var body: some View {
+        Text(text).font(.caption.weight(.medium)).lineLimit(1).foregroundStyle(Palette.ink)
+            .padding(.horizontal, 9).padding(.vertical, 3)
+            .background(color.opacity(0.16), in: .capsule)
+            .overlay { Capsule().strokeBorder(color.opacity(0.55)) }
+    }
+}
+
+/// Rótulo pequeño en mayúsculas encima de un titular.
+struct Eyebrow: View {
+    let text: String
+    var body: some View {
+        Text(text).textCase(.uppercase).font(.caption.weight(.semibold)).tracking(0.9).foregroundStyle(Palette.soft)
+    }
+}
+
+/// Cabecera común: dónde estás, qué hay y qué va a pasar.
 struct PageHeader<Trailing: View>: View {
+    let eyebrow: String
     let title: String
     let subtitle: String
-    let icon: BrisaIcon
-    let color: Color
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(spacing: 16) {
-            Glyph(icon: icon, color: color, size: 56)
-            VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(.title, design: .rounded, weight: .bold)).monospacedDigit()
-                Text(subtitle).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+        HStack(alignment: .bottom, spacing: 16) {
+            VStack(alignment: .leading, spacing: 6) {
+                Eyebrow(text: eyebrow)
+                Text(title).headline(32).foregroundStyle(Palette.ink).accessibilityAddTraits(.isHeader)
+                Text(subtitle).font(.title3).foregroundStyle(Palette.soft).fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 12)
             trailing
         }
+        .padding(.bottom, 4)
         .accessibilityElement(children: .contain)
     }
 }
 extension PageHeader where Trailing == EmptyView {
-    init(title: String, subtitle: String, icon: BrisaIcon, color: Color) {
-        self.init(title: title, subtitle: subtitle, icon: icon, color: color) { EmptyView() }
-    }
+    init(eyebrow: String, title: String, subtitle: String) { self.init(eyebrow: eyebrow, title: title, subtitle: subtitle) { EmptyView() } }
 }

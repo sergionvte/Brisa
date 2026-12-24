@@ -2,7 +2,6 @@ import SwiftUI
 
 struct CleanupView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.theme) private var theme
     @State private var preview: Preview?
     @State private var expanded: Set<CleanupCategory> = []
 
@@ -11,11 +10,11 @@ struct CleanupView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                PageHeader(title: model.hasScanned ? "\(model.items.reduce(0) { $0 + $1.bytes }.asSize) encontrados" : "Analizando…",
-                           subtitle: "Lo seguro ya está marcado. Cada bloque es algo que ocupa espacio: púlsalo para añadirlo o quitarlo.", icon: .clean, color: theme.accent)
+                PageHeader(eyebrow: "Limpiar", title: model.hasScanned ? "\(model.items.reduce(0) { $0 + $1.bytes }.asSize) encontrados" : "Analizando…",
+                           subtitle: "Lo seguro ya está marcado. Cada bloque es algo que ocupa espacio: púlsalo para añadirlo o quitarlo.")
                 if let report = model.report { ReportCard(report: report) }
                 if model.hasScanned && !model.hasFullDiskAccess { accessCard }
-                TreemapView().frame(height: 250).padding(10).panel()
+                TreemapView().frame(height: 250).padding(12).panel()
                 ForEach(CleanupCategory.allCases.filter { category in model.items.contains { $0.category == category } }) { category in
                     CategoryCard(category: category, isExpanded: Binding { expanded.contains(category) } set: {
                         if $0 { expanded.insert(category) } else { expanded.remove(category) }
@@ -44,6 +43,7 @@ struct CleanupView: View {
             Button("Abrir Ajustes") {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
             }
+            .buttonStyle(.pill)
         }
         .card()
     }
@@ -96,13 +96,16 @@ private struct CategoryCard: View {
                 .labelsHidden().disabled(available.isEmpty)
                 Button { withAnimation(.snappy(duration: 0.25)) { isExpanded.toggle() } } label: {
                     HStack(spacing: 12) {
-                        Glyph(icon: category.icon, color: category.color)
+                        Glyph(icon: category.icon)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(category.title).font(.headline)
+                            HStack(spacing: 7) {
+                                Circle().fill(category.color).frame(width: 8, height: 8).accessibilityHidden(true)
+                                Text(category.title).font(.headline)
+                            }
                             Text(category.note).font(.callout).foregroundStyle(.secondary)
                         }
                         Spacer()
-                        Text(items.reduce(0) { $0 + $1.bytes }.asSize).font(.system(.title3, design: .rounded, weight: .semibold)).monospacedDigit()
+                        Text(items.reduce(0) { $0 + $1.bytes }.asSize).headline(17)
                         Image(systemName: "chevron.right").rotationEffect(.degrees(isExpanded ? 90 : 0)).foregroundStyle(.secondary)
                     }
                     .contentShape(.rect)
@@ -115,7 +118,7 @@ private struct CategoryCard: View {
                     .font(.callout).padding(.leading, 28)
             }
             if isExpanded {
-                Divider()
+                Hairline()
                 LazyVStack(spacing: 8) {
                     ForEach(items) { item in
                         HStack {

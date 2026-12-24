@@ -2,10 +2,11 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
-## [1.2.2]
+## [1.3.0]
 
 ### Cambiado
-- Cada gesto con el ratón cambia como mucho un escritorio. Se puede seguir yendo y volviendo a medio camino.
+- Nuevo aspecto: fondo de cielo y arena, tarjetas lisas, titulares grandes y botones en píldora, en claro y en oscuro.
+- Cada gesto con el ratón cambia un escritorio entero y no más de uno. Se puede seguir yendo y volviendo a medio camino.
 
 ## [1.2.1]
 

@@ -1,7 +1,6 @@
 import SwiftUI
 
 struct DevelopView: View {
-    @Environment(\.theme) private var theme
     @AppStorage("developFolder") private var folderPath = ""
     @State private var folders: [DevFolder]?
     @State private var selection: Set<URL> = []
@@ -20,27 +19,44 @@ struct DevelopView: View {
     private var renewable: Set<URL> { Set(folders?.filter { !$0.isGit }.map(\.id) ?? []) }
 
     var body: some View {
-        List {
-            Section {
-                PageHeader(title: folders.map { $0.contains { !$0.isGit } ? "\($0.filter { !$0.isGit }.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize) recreables" : "Nada que recuperar" } ?? "Buscando…",
-                           subtitle: "Dependencias y compilaciones que tus herramientas vuelven a crear.", icon: .code, color: theme.rings[1])
-                    .listRowSeparator(.hidden)
-                HStack {
-                    Menu(root.lastPathComponent, systemImage: "folder") {
-                        Button("Developer") { folderPath = "" }
-                        Button("Toda mi carpeta") { folderPath = Self.home.path }
-                        Divider()
-                        Button("Elegir otra…") { isChoosingFolder = true }
-                    }
-                    .fixedSize()
-                    Spacer()
-                    Button(renewable.isSubset(of: selection) && !renewable.isEmpty ? "Desmarcar" : "Marcar todo lo recreable") {
-                        if renewable.isSubset(of: selection) { selection.subtract(renewable) } else { selection.formUnion(renewable) }
-                    }
-                    .disabled(renewable.isEmpty)
+        VStack(alignment: .leading, spacing: 16) {
+            PageHeader(eyebrow: "Desarrollo", title: headline, subtitle: "Dependencias y compilaciones que tus herramientas vuelven a crear.")
+            HStack {
+                Menu(root.lastPathComponent, systemImage: "folder") {
+                    Button("Developer") { folderPath = "" }
+                    Button("Toda mi carpeta") { folderPath = Self.home.path }
+                    Divider()
+                    Button("Elegir otra…") { isChoosingFolder = true }
                 }
-                .padding(.vertical, 6)
+                .fixedSize().tint(Palette.ink)
+                Spacer()
+                Button(renewable.isSubset(of: selection) && !renewable.isEmpty ? "Desmarcar" : "Marcar todo lo recreable") {
+                    if renewable.isSubset(of: selection) { selection.subtract(renewable) } else { selection.formUnion(renewable) }
+                }
+                .buttonStyle(.pill).disabled(renewable.isEmpty)
             }
+            list.listPanel()
+        }
+        .listPage(bottom: 12)
+        .safeAreaInset(edge: .bottom) {
+            ActionBar(summary: "\(counted(chosen.count, "carpeta", "carpetas")), \(chosen.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize)", isWorking: isRemoving,
+                      isEnabled: !chosen.isEmpty) { Task { await simulate() } }
+        }
+        .toolbar { Button("Buscar de nuevo", systemImage: "arrow.clockwise") { round += 1 }.disabled(isRemoving) }
+        .task(id: "\(folderPath)|\(round)") { await scan() }
+        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { if case .success(let url) = $0 { folderPath = url.path } }
+        .sheet(item: $preview) { PreviewSheet(preview: $0) }
+        .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {}
+    }
+
+    private var headline: String {
+        guard let folders else { return "Buscando…" }
+        let found = folders.filter { !$0.isGit }
+        return found.isEmpty ? "Nada que recuperar" : "\(found.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize) recreables"
+    }
+
+    private var list: some View {
+        List {
             if let problem {
                 ContentUnavailableView("No se puede buscar ahí", systemImage: "folder.badge.questionmark", description: Text(problem))
             } else if let folders {
@@ -58,15 +74,6 @@ struct DevelopView: View {
                 ProgressView("Buscando en \(root.lastPathComponent)…").frame(maxWidth: .infinity)
             }
         }
-        .safeAreaInset(edge: .bottom) {
-            ActionBar(summary: "\(counted(chosen.count, "carpeta", "carpetas")), \(chosen.reduce(0) { $0 + ($1.bytes ?? 0) }.asSize)", isWorking: isRemoving,
-                      isEnabled: !chosen.isEmpty) { Task { await simulate() } }
-        }
-        .toolbar { Button("Buscar de nuevo", systemImage: "arrow.clockwise") { round += 1 }.disabled(isRemoving) }
-        .task(id: "\(folderPath)|\(round)") { await scan() }
-        .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { if case .success(let url) = $0 { folderPath = url.path } }
-        .sheet(item: $preview) { PreviewSheet(preview: $0) }
-        .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {}
     }
 
     private func groups(_ folders: [DevFolder]) -> [(String, [DevFolder])] {
