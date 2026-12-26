@@ -57,7 +57,8 @@ private struct MemoryHeader: View {
                 Text(monitor.pressure.headline).headline(.title)
             }
             HStack(spacing: 4) {
-                Text("\(portion(memory.used.asMemory, of: memory.total.asMemory)) en uso\(isTight ? ". Cierra lo que no uses." : "")").monospacedDigit()
+                let used = portion(memory.used.asMemory, of: memory.total.asMemory)
+                Text(isTight ? "\(used) en uso. Cierra lo que no uses." : "\(used) en uso").monospacedDigit()
                 Button("Reparto de la memoria", systemImage: "info.circle") { showsBreakdown.toggle() }
                     .buttonStyle(IconStyle()).help("Reparto de la memoria")
                     .popover(isPresented: $showsBreakdown, arrowEdge: .bottom) { MemoryBreakdown().themed() }
@@ -75,9 +76,9 @@ private struct MemoryBreakdown: View {
     var body: some View {
         let memory = monitor.memory
         VStack(alignment: .leading, spacing: 8) {
-            line("Apps", memory.app)
-            line("Sistema", memory.wired)
-            line("Comprimida", memory.compressed)
+            line(String(localized: "Apps"), memory.app)
+            line(String(localized: "Sistema"), memory.wired)
+            line(String(localized: "Comprimida"), memory.compressed)
             Text("La cifra de cada app incluye sus procesos auxiliares. En Safari no incluye las pestañas, que macOS cuenta aparte.")
                 .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
         }

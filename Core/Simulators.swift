@@ -16,7 +16,7 @@ enum Simulators {
             devices.map { device in
                 CleanupItem(name: device.name, detail: runtimeName(runtime), bytes: device.dataPathSize ?? 0,
                             category: .simulators, target: .simulator(device.udid),
-                            blockedReason: device.state == "Shutdown" ? nil : "El simulador está encendido.")
+                            blockedReason: device.state == "Shutdown" ? nil : String(localized: "El simulador está encendido."))
             }
         }.sorted { $0.bytes > $1.bytes }
     }
@@ -44,11 +44,11 @@ enum Simulators {
         return try JSONDecoder().decode([String: Runtime].self, from: data).values.filter { $0.deletable == true }.map { runtime in
             let users = devices[runtime.runtimeIdentifier] ?? []
             let used = runtime.lastUsedAt.flatMap { try? Date($0, strategy: .iso8601) }
-                .map { "último uso el \($0.formatted(date: .abbreviated, time: .omitted))" } ?? "no consta ningún uso"
-            let count = users.count == 1 ? "1 simulador lo necesita" : "\(users.count) simuladores lo necesitan"
+                .map { String(localized: "último uso el \($0.formatted(date: .abbreviated, time: .omitted))") } ?? String(localized: "no consta ningún uso")
+            let count = users.count == 1 ? String(localized: "1 simulador lo necesita") : String(localized: "\(users.count) simuladores lo necesitan")
             return CleanupItem(name: "\(runtimeName(runtime.runtimeIdentifier)) (\(runtime.build))", detail: "\(count); \(used)",
                                bytes: runtime.sizeBytes ?? 0, category: .runtimes, target: .runtime(runtime.identifier),
-                               blockedReason: users.contains { $0.state != "Shutdown" } ? "Tiene un simulador encendido." : nil)
+                               blockedReason: users.contains { $0.state != "Shutdown" } ? String(localized: "Tiene un simulador encendido.") : nil)
         }.sorted { $0.bytes > $1.bytes }
     }
 
@@ -57,14 +57,14 @@ enum Simulators {
     }
 
     static func deleteRuntime(_ id: String) throws {
-        guard UUID(uuidString: id) != nil else { throw BrisaError("Identificador no válido.") }
+        guard UUID(uuidString: id) != nil else { throw BrisaError(String(localized: "Identificador no válido.")) }
         guard let current = try currentRuntimes().first(where: { $0.target == .runtime(id) }) else { return }
         if let reason = current.blockedReason { throw BrisaError(reason) }
         _ = try simctl(["runtime", "delete", id])
     }
 
     static func delete(_ udid: String) throws {
-        guard UUID(uuidString: udid) != nil else { throw BrisaError("Identificador de simulador no válido.") }
+        guard UUID(uuidString: udid) != nil else { throw BrisaError(String(localized: "Identificador de simulador no válido.")) }
         // Se comprueba otra vez: simctl borraría también un simulador encendido.
         let current = try parse(simctl(["list", "devices", "-j"])).first { $0.target == .simulator(udid) }
         guard let current else { return }
@@ -83,10 +83,10 @@ enum Simulators {
     private static func simctl(_ arguments: [String]) throws -> Data {
         // Sin herramientas de desarrollo, xcrun abriría un instalador.
         guard FileManager.default.fileExists(atPath: "/Applications/Xcode.app") else {
-            throw BrisaError("Xcode no está instalado.")
+            throw BrisaError(String(localized: "Xcode no está instalado."))
         }
         let result = try Shell.run("/usr/bin/xcrun", ["simctl"] + arguments)
-        guard result.status == 0 else { throw BrisaError("Xcode no pudo completar la operación con el simulador.") }
+        guard result.status == 0 else { throw BrisaError(String(localized: "Xcode no pudo completar la operación con el simulador.")) }
         return result.output
     }
 }

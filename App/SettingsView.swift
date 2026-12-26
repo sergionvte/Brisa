@@ -10,23 +10,23 @@ struct SettingsView: View {
 
     var body: some View {
         Page {
-            PageHeader(title: "Ajustes")
+            PageHeader(title: String(localized: "Ajustes"))
         } content: {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 12) {
                     Text("Tema").lettering(.strong)
                     HStack(spacing: 12) { ForEach(Theme.allCases) { swatch($0) } }
                 }
-                SettingRow("Aspecto") { Segments(title: "Aspecto", options: Appearance.allCases, selection: $appearance) { $0.title } }
+                SettingRow(String(localized: "Aspecto")) { Segments(title: String(localized: "Aspecto"), options: Appearance.allCases, selection: $appearance) { $0.title } }
                 LoginToggle()
                 VStack(alignment: .leading, spacing: 12) {
-                    SettingRow("Invertir el desplazamiento") {
-                        bigSwitch("Invertir el desplazamiento", utilities.master(\.reversesWheel, lingers: $scrollLingers))
+                    SettingRow(String(localized: "Invertir el desplazamiento")) {
+                        bigSwitch(String(localized: "Invertir el desplazamiento"), utilities.master(\.reversesWheel, lingers: $scrollLingers))
                     }
                     if utilities.reversesWheel || scrollLingers { ScrollOptions(lingers: $scrollLingers) }
                     if utilities.reversesWheel { PermissionNotice() }
                 }
-                SettingRow("Opciones para programar", "Simuladores, restos de Xcode, dependencias y proyectos.") { bigSwitch("Opciones para programar", $isDeveloper) }
+                SettingRow(String(localized: "Opciones para programar"), String(localized: "Simuladores, restos de Xcode, dependencias y proyectos.")) { bigSwitch(String(localized: "Opciones para programar"), $isDeveloper) }
             }
             .card()
         }

@@ -15,7 +15,7 @@ struct LoginToggle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            SettingRow("Abrir al iniciar sesión", "Se queda en la barra de menús, sin abrir la ventana.") {
+            SettingRow(String(localized: "Abrir al iniciar sesión"), String(localized: "Se queda en la barra de menús, sin abrir la ventana.")) {
                 Toggle("Abrir al iniciar sesión", isOn: Binding { status == .enabled || status == .requiresApproval } set: { change($0) })
                     .labelsHidden().toggleStyle(.switch).disabled(!isInstalled)
             }
@@ -41,7 +41,7 @@ struct LoginToggle: View {
         do {
             if isOn { try SMAppService.mainApp.register() } else { try SMAppService.mainApp.unregister() }
             error = nil
-        } catch { self.error = "macOS no lo ha permitido: \(error.localizedDescription)" }
+        } catch { self.error = String(localized: "macOS no lo ha permitido: \(error.localizedDescription)") }
         status = SMAppService.mainApp.status
     }
 }

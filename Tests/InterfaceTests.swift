@@ -72,4 +72,22 @@ final class InterfaceTests: XCTestCase {
         XCTAssertEqual(portion("6.14 GB", of: "8 GB"), "6.14 de 8 GB")
         XCTAssertEqual(portion("900 MB", of: "8 GB"), "900 MB de 8 GB")
     }
+
+    /// Cada texto tiene su versión en inglés, con los mismos huecos y en el mismo orden.
+    func testEnglishCatalogIsComplete() throws {
+        struct Catalog: Decodable {
+            struct Entry: Decodable { let localizations: [String: Localization]? }
+            struct Localization: Decodable { let stringUnit: Unit }
+            struct Unit: Decodable { let value: String }
+            let strings: [String: Entry]
+        }
+        let url = URL(filePath: #filePath).deletingLastPathComponent().appending(path: "../App/Localizable.xcstrings")
+        let strings = try JSONDecoder().decode(Catalog.self, from: Data(contentsOf: url)).strings
+        XCTAssertGreaterThan(strings.count, 200)
+        for (key, entry) in strings {
+            let english = entry.localizations?["en"]?.stringUnit.value ?? ""
+            XCTAssertFalse(english.isEmpty, "Sin inglés: \(key)")
+            XCTAssertEqual(english.matches(of: /%(@|lld)/).map(\.output.0), key.matches(of: /%(@|lld)/).map(\.output.0), key)
+        }
+    }
 }

@@ -4,7 +4,7 @@ struct FileOperations: Sendable {
     var trash: @Sendable (URL) throws -> Void
     var delete: @Sendable (URL) throws -> Void
     var deleteSimulator: @Sendable (String) throws -> Void
-    var deleteRuntime: @Sendable (String) throws -> Void = { _ in throw BrisaError("Operación no disponible.") }
+    var deleteRuntime: @Sendable (String) throws -> Void = { _ in throw BrisaError(String(localized: "Operación no disponible.")) }
 
     static let live = FileOperations(
         trash: { try FileManager.default.trashItem(at: $0, resultingItemURL: nil) },
@@ -23,7 +23,7 @@ struct FileOperations: Sendable {
 
     @Sendable private static func checkPermission(_ url: URL) throws {
         guard FileManager.default.isDeletableFile(atPath: url.path(percentEncoded: false)) else {
-            throw BrisaError("No tienes permiso para moverlo.")
+            throw BrisaError(String(localized: "No tienes permiso para moverlo."))
         }
     }
 }
@@ -61,7 +61,7 @@ struct Cleaner: Sendable {
                     report.freedBytes += item.bytes
                 case .file(let url) where item.category == .orphans:
                     guard url.existsWithoutFollowingLinks else { continue }
-                    guard orphans?.allows(url, policy: policy) == true else { throw BrisaError("Su app vuelve a estar instalada.") }
+                    guard orphans?.allows(url, policy: policy) == true else { throw BrisaError(String(localized: "Su app vuelve a estar instalada.")) }
                     try operations.trash(url)
                     report.trashedBytes += item.bytes
                 case .file(let url) where item.category == .trash:
@@ -71,7 +71,7 @@ struct Cleaner: Sendable {
                     report.freedBytes += item.bytes
                 case .file(let url) where item.category == .temporary:
                     guard url.existsWithoutFollowingLinks else { continue }
-                    guard policy.allowsTemporary(url) else { throw BrisaError("Se ha vuelto a usar hace poco.") }
+                    guard policy.allowsTemporary(url) else { throw BrisaError(String(localized: "Se ha vuelto a usar hace poco.")) }
                     try operations.trash(url)
                     report.trashedBytes += item.bytes
                 case .file(let url):
@@ -94,7 +94,7 @@ struct Cleaner: Sendable {
 struct BrisaError: LocalizedError {
     let errorDescription: String?
     init(_ message: String) { errorDescription = message }
-    static let notAllowed = BrisaError("Está fuera de las carpetas que Brisa puede limpiar.")
+    static let notAllowed = BrisaError(String(localized: "Está fuera de las carpetas que Brisa puede limpiar."))
 }
 
 extension URL {

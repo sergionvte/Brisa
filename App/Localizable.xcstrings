@@ -1,0 +1,3426 @@
+{
+  "sourceLanguage": "es",
+  "strings": {
+    " y ": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " and "
+          }
+        }
+      }
+    },
+    "%@ No se sobrescribe nada y se puede deshacer.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Nothing is overwritten and you can undo it."
+          }
+        }
+      }
+    },
+    "%@ a %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to %@"
+          }
+        }
+      }
+    },
+    "%@ a %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to %@."
+          }
+        }
+      }
+    },
+    "%@ borrados": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ deleted"
+          }
+        }
+      }
+    },
+    "%@ de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ of %@"
+          }
+        }
+      }
+    },
+    "%@ en la papelera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in the Trash"
+          }
+        }
+      }
+    },
+    "%@ en la papelera (%@). Vacíala para recuperar el espacio.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in the Trash (%@). Empty it to get the space back."
+          }
+        }
+      }
+    },
+    "%@ en uso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in use"
+          }
+        }
+      }
+    },
+    "%@ en uso. Cierra lo que no uses.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ in use. Close what you don’t use."
+          }
+        }
+      }
+    },
+    "%@ está abierta y hace lo mismo. Usa solo una de las dos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is open and does the same thing. Use only one of them."
+          }
+        }
+      }
+    },
+    "%@ está abierta. Ciérrala antes de desinstalarla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is open. Close it before uninstalling it."
+          }
+        }
+      }
+    },
+    "%@ está abierta. Ciérrala y vuelve a intentarlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is open. Close it and try again."
+          }
+        }
+      }
+    },
+    "%@ está en la papelera, pero no se pudo mover: %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is in the Trash, but this couldn’t be moved: %@."
+          }
+        }
+      }
+    },
+    "%@ está en la papelera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is in the Trash."
+          }
+        }
+      }
+    },
+    "%@ irán a la papelera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will go to the Trash"
+          }
+        }
+      }
+    },
+    "%@ libres": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ free"
+          }
+        }
+      }
+    },
+    "%@ marcados": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ selected"
+          }
+        }
+      }
+    },
+    "%@ no se pueden limpiar ahora": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ can’t be cleaned now"
+          }
+        }
+      }
+    },
+    "%@ por ordenar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to organize"
+          }
+        }
+      }
+    },
+    "%@ que se vuelven a crear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ that can be recreated"
+          }
+        }
+      }
+    },
+    "%@ se borrarán para siempre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ will be deleted forever"
+          }
+        }
+      }
+    },
+    "%lld archivos con cambios": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld changed files"
+          }
+        }
+      }
+    },
+    "%lld commits sin subir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld unpushed commits"
+          }
+        }
+      }
+    },
+    "%lld simuladores lo necesitan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld simulators need it"
+          }
+        }
+      }
+    },
+    "%lld sin limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld not cleaned"
+          }
+        }
+      }
+    },
+    "1 archivo con cambios": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 changed file"
+          }
+        }
+      }
+    },
+    "1 commit sin subir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 unpushed commit"
+          }
+        }
+      }
+    },
+    "1 hora": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 hour"
+          }
+        }
+      }
+    },
+    "1 simulador lo necesita": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 simulator needs it"
+          }
+        }
+      }
+    },
+    "2 horas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2 hours"
+          }
+        }
+      }
+    },
+    "30 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 min"
+          }
+        }
+      }
+    },
+    "A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sideways switches desktops, one per gesture. Up opens Mission Control. Down shows the app’s windows."
+          }
+        }
+      }
+    },
+    "Abiertas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
+          }
+        }
+      }
+    },
+    "Abre enlaces en otra pestaña o cierra pestañas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens links in another tab or closes tabs."
+          }
+        }
+      }
+    },
+    "Abrir Ajustes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Settings"
+          }
+        }
+      }
+    },
+    "Abrir Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Brisa"
+          }
+        }
+      }
+    },
+    "Abrir al iniciar sesión": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open at login"
+          }
+        }
+      }
+    },
+    "Activa Brisa en Accesibilidad para usar estas opciones. No lee lo que escribes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Brisa in Accessibility to use these options. It doesn’t read what you type."
+          }
+        }
+      }
+    },
+    "Activa Brisa en Ajustes del Sistema, Accesibilidad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on Brisa in System Settings, Accessibility"
+          }
+        }
+      }
+    },
+    "Actualizar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Refresh"
+          }
+        }
+      }
+    },
+    "Actívala en Acceso total al disco y vuelve a abrirla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on in Full Disk Access and open it again."
+          }
+        }
+      }
+    },
+    "Ahora no se puede hacer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This can’t be done right now"
+          }
+        }
+      }
+    },
+    "Ajustes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings"
+          }
+        }
+      }
+    },
+    "Ajustes…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings…"
+          }
+        }
+      }
+    },
+    "Al cerrar la tapa se duerme igual.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It still sleeps when you close the lid."
+          }
+        }
+      }
+    },
+    "Al mantener pulsado un botón, el clic tarda 0,05 segundos más.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you hold a button down, the click takes 0.05 seconds longer."
+          }
+        }
+      }
+    },
+    "Antes de limpiar u ordenar, ves la lista de lo que va a pasar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before cleaning or organizing, you see the list of what’s going to happen."
+          }
+        }
+      }
+    },
+    "Apagado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Off"
+          }
+        }
+      }
+    },
+    "Apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apps"
+          }
+        }
+      }
+    },
+    "Archivos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files"
+          }
+        }
+      }
+    },
+    "Archivos de paso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Temporary files"
+          }
+        }
+      }
+    },
+    "Archivos que las apps recrean": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files that apps recreate"
+          }
+        }
+      }
+    },
+    "Aspecto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Appearance"
+          }
+        }
+      }
+    },
+    "Atardecer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sunset"
+          }
+        }
+      }
+    },
+    "Atención": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Warning"
+          }
+        }
+      }
+    },
+    "Audio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Audio"
+          }
+        }
+      }
+    },
+    "Automático": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic"
+          }
+        }
+      }
+    },
+    "Bienvenida a Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Brisa"
+          }
+        }
+      }
+    },
+    "Bloqueado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Locked"
+          }
+        }
+      }
+    },
+    "Bordes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edges"
+          }
+        }
+      }
+    },
+    "Bordes del trackpad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad edges"
+          }
+        }
+      }
+    },
+    "Borrar para siempre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete forever"
+          }
+        }
+      }
+    },
+    "Bosque": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forest"
+          }
+        }
+      }
+    },
+    "Brisa está siempre arriba, en la barra de menús.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa is always up top, in the menu bar."
+          }
+        }
+      }
+    },
+    "Brisa no cierra esta app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa doesn’t close this app"
+          }
+        }
+      }
+    },
+    "Brisa no puede desinstalarse a sí misma": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa can’t uninstall itself"
+          }
+        }
+      }
+    },
+    "Brisa no puede desinstalarse a sí misma.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa can’t uninstall itself."
+          }
+        }
+      }
+    },
+    "Brisa no puede ver la papelera ni algunos archivos. Es opcional.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa can’t see the Trash or some files. This is optional."
+          }
+        }
+      }
+    },
+    "Brisa no tiene permiso para moverla. Arrástrala a la papelera desde Finder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa doesn’t have permission to move it. Drag it to the Trash from Finder."
+          }
+        }
+      }
+    },
+    "Buscando apps…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for apps…"
+          }
+        }
+      }
+    },
+    "Buscando en %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching %@…"
+          }
+        }
+      }
+    },
+    "Buscando en toda tu carpeta…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Searching your whole home folder…"
+          }
+        }
+      }
+    },
+    "Buscando restos…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking for leftovers…"
+          }
+        }
+      }
+    },
+    "Buscar app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search apps"
+          }
+        }
+      }
+    },
+    "C y C++": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C and C++"
+          }
+        }
+      }
+    },
+    "Caché de npm": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "npm cache"
+          }
+        }
+      }
+    },
+    "Cancelar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cancel"
+          }
+        }
+      }
+    },
+    "Carpeta: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Folder: %@"
+          }
+        }
+      }
+    },
+    "Cerrar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit"
+          }
+        }
+      }
+    },
+    "Cerrar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit %@"
+          }
+        }
+      }
+    },
+    "Cerrar aviso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dismiss notice"
+          }
+        }
+      }
+    },
+    "Claro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light"
+          }
+        }
+      }
+    },
+    "Clic central": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Middle click"
+          }
+        }
+      }
+    },
+    "Comprimida": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compressed"
+          }
+        }
+      }
+    },
+    "Comprimidos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archives"
+          }
+        }
+      }
+    },
+    "Con los dos botones del ratón a la vez": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With both mouse buttons at once"
+          }
+        }
+      }
+    },
+    "Con tres dedos en el trackpad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With three fingers on the trackpad"
+          }
+        }
+      }
+    },
+    "Cuidado: puede haber datos tuyos, como partidas guardadas o bases de datos. Revisa cada uno.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Careful: there may be data of yours, such as saved games or databases. Review each one."
+          }
+        }
+      }
+    },
+    "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Careful: its simulators will stop working until you download the system again in Xcode."
+          }
+        }
+      }
+    },
+    "Código": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Code"
+          }
+        }
+      }
+    },
+    "Dar acceso…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give access…"
+          }
+        }
+      }
+    },
+    "Dart y Flutter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dart and Flutter"
+          }
+        }
+      }
+    },
+    "Datos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data"
+          }
+        }
+      }
+    },
+    "Datos de apps que ya no encuentro en tu Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Data from apps that are no longer on your Mac."
+          }
+        }
+      }
+    },
+    "Dejar que se apague la pantalla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Let the display turn off"
+          }
+        }
+      }
+    },
+    "Descargas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads"
+          }
+        }
+      }
+    },
+    "Descargas comunes a tus proyectos; se vuelven a bajar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Downloads shared by your projects; they’re downloaded again"
+          }
+        }
+      }
+    },
+    "Deshacer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        }
+      }
+    },
+    "Deshacer lo último": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo last"
+          }
+        }
+      }
+    },
+    "Desinstalar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uninstall %@"
+          }
+        }
+      }
+    },
+    "Desinstalar…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uninstall…"
+          }
+        }
+      }
+    },
+    "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide one finger up or down, right along the edge. The pointer stays still meanwhile."
+          }
+        }
+      }
+    },
+    "Despierto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Awake"
+          }
+        }
+      }
+    },
+    "Disco": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disk"
+          }
+        }
+      }
+    },
+    "Documentos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documents"
+          }
+        }
+      }
+    },
+    "Durante": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For"
+          }
+        }
+      }
+    },
+    "Ejecutables": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Executables"
+          }
+        }
+      }
+    },
+    "El simulador está encendido.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The simulator is running."
+          }
+        }
+      }
+    },
+    "Elegir otra…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose another…"
+          }
+        }
+      }
+    },
+    "Elegir qué limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what to clean"
+          }
+        }
+      }
+    },
+    "Elige qué limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what to clean"
+          }
+        }
+      }
+    },
+    "Elige una app para desinstalarla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose an app to uninstall"
+          }
+        }
+      }
+    },
+    "Elige una carpeta que esté dentro de la tuya.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose a folder inside your home folder."
+          }
+        }
+      }
+    },
+    "Empezar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get started"
+          }
+        }
+      }
+    },
+    "Encendido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On"
+          }
+        }
+      }
+    },
+    "Entiendo que %lld elementos no se podrán recuperar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I understand that %lld items can’t be recovered"
+          }
+        }
+      }
+    },
+    "Entiendo que dejo %@ sin historial en este Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I understand that I’m leaving %@ without history on this Mac"
+          }
+        }
+      }
+    },
+    "Entiendo que ese elemento no se podrá recuperar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I understand that this item can’t be recovered"
+          }
+        }
+      }
+    },
+    "Entiendo que perderé trabajo que no está subido a ningún sitio en: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I understand that I’ll lose work that isn’t pushed anywhere in: %@"
+          }
+        }
+      }
+    },
+    "Esa carpeta es un proyecto de Git: mover sus archivos lo rompería.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That folder is a Git project: moving its files would break it."
+          }
+        }
+      }
+    },
+    "Esa carpeta la usan macOS y tus apps: desordenarla podría estropearlas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS and your apps use that folder: rearranging it could break them."
+          }
+        }
+      }
+    },
+    "Escritorio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desktop"
+          }
+        }
+      }
+    },
+    "Estado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Status"
+          }
+        }
+      }
+    },
+    "Está al límite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "At its limit"
+          }
+        }
+      }
+    },
+    "Está fuera de las carpetas que Brisa puede limpiar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s outside the folders Brisa can clean."
+          }
+        }
+      }
+    },
+    "Falta permiso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Needs access"
+          }
+        }
+      }
+    },
+    "Falta permitirlo en Ajustes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow it in Settings"
+          }
+        }
+      }
+    },
+    "Falta un permiso de macOS": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A macOS permission is missing"
+          }
+        }
+      }
+    },
+    "Forzar cierre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force Quit"
+          }
+        }
+      }
+    },
+    "Forzar el cierre de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force %@ to quit"
+          }
+        }
+      }
+    },
+    "Forzar…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force…"
+          }
+        }
+      }
+    },
+    "Fuentes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fonts"
+          }
+        }
+      }
+    },
+    "Gestos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestures"
+          }
+        }
+      }
+    },
+    "Gestos con el ratón": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse gestures"
+          }
+        }
+      }
+    },
+    "Grafito": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Graphite"
+          }
+        }
+      }
+    },
+    "Guarda los commits; no se puede recrear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Holds the commits; it can’t be recreated"
+          }
+        }
+      }
+    },
+    "Ha cambiado desde la búsqueda.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It has changed since the search."
+          }
+        }
+      }
+    },
+    "Hasta %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until %@"
+          }
+        }
+      }
+    },
+    "Hasta las %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until %@"
+          }
+        }
+      }
+    },
+    "Hasta que lo apagues": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Until you turn it off"
+          }
+        }
+      }
+    },
+    "Hay copias de trabajo que dependen de él.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some worktrees depend on it."
+          }
+        }
+      }
+    },
+    "Hay otros %@ que conviene revisar antes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another %@ should be reviewed first"
+          }
+        }
+      }
+    },
+    "He comprobado que no necesito los datos de esas apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I’ve checked that I don’t need the data from those apps"
+          }
+        }
+      }
+    },
+    "Hecho": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done"
+          }
+        }
+      }
+    },
+    "Historial de Git": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git history"
+          }
+        }
+      }
+    },
+    "Identificador de simulador no válido.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid simulator identifier."
+          }
+        }
+      }
+    },
+    "Identificador no válido.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid identifier."
+          }
+        }
+      }
+    },
+    "Imágenes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Images"
+          }
+        }
+      }
+    },
+    "Informes de fallos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crash reports"
+          }
+        }
+      }
+    },
+    "Inicio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Home"
+          }
+        }
+      }
+    },
+    "Instala Brisa en Aplicaciones para activarlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install Brisa in Applications to turn this on."
+          }
+        }
+      }
+    },
+    "Instaladas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installed"
+          }
+        }
+      }
+    },
+    "Invertir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverse"
+          }
+        }
+      }
+    },
+    "Invertir el desplazamiento": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reverse scrolling"
+          }
+        }
+      }
+    },
+    "Ir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go"
+          }
+        }
+      }
+    },
+    "Java y Kotlin": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Java and Kotlin"
+          }
+        }
+      }
+    },
+    "JavaScript y TypeScript": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "JavaScript and TypeScript"
+          }
+        }
+      }
+    },
+    "La app está abierta. Ciérrala antes de limpiar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The app is open. Close it before cleaning."
+          }
+        }
+      }
+    },
+    "La cifra de cada app incluye sus procesos auxiliares. En Safari no incluye las pestañas, que macOS cuenta aparte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each app’s figure includes its helper processes. For Safari it doesn’t include tabs, which macOS counts separately."
+          }
+        }
+      }
+    },
+    "La memoria %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory is %@"
+          }
+        }
+      }
+    },
+    "La rueda o el trackpad, al revés.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The wheel or the trackpad, the other way around."
+          }
+        }
+      }
+    },
+    "Lavanda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lavender"
+          }
+        }
+      }
+    },
+    "Limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean"
+          }
+        }
+      }
+    },
+    "Limpiar y borrar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean and delete"
+          }
+        }
+      }
+    },
+    "Limpieza terminada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cleanup finished"
+          }
+        }
+      }
+    },
+    "Listo para limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready to clean"
+          }
+        }
+      }
+    },
+    "Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac"
+          }
+        }
+      }
+    },
+    "Mantener despierto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep awake"
+          }
+        }
+      }
+    },
+    "Manteniendo el Mac despierto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keeping the Mac awake"
+          }
+        }
+      }
+    },
+    "Marca lo que quieras limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select what you want to clean"
+          }
+        }
+      }
+    },
+    "Marca lo que quieras ordenar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select what you want to organize"
+          }
+        }
+      }
+    },
+    "Marca lo que quieras quitar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select what you want to remove"
+          }
+        }
+      }
+    },
+    "Marcar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select %@"
+          }
+        }
+      }
+    },
+    "Memoria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory"
+          }
+        }
+      }
+    },
+    "Midiendo carpetas…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Measuring folders…"
+          }
+        }
+      }
+    },
+    "Mirando tu Mac…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking your Mac…"
+          }
+        }
+      }
+    },
+    "Mirando tus apps…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking your apps…"
+          }
+        }
+      }
+    },
+    "Mostrar en Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        }
+      }
+    },
+    "Mover a la papelera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move to Trash"
+          }
+        }
+      }
+    },
+    "Mover un proyecto puede romper rutas guardadas, entornos virtuales de Python y proyectos recientes de tu editor.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving a project can break saved paths, Python virtual environments and your editor’s recent projects."
+          }
+        }
+      }
+    },
+    "Más de 3 días sin usarse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used for more than 3 days"
+          }
+        }
+      }
+    },
+    "Más opciones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More options"
+          }
+        }
+      }
+    },
+    "Nada que quitar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing to remove"
+          }
+        }
+      }
+    },
+    "No hay dependencias, compilaciones ni historial de Git.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are no dependencies, builds or Git history."
+          }
+        }
+      }
+    },
+    "No hay nada importante que limpiar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s nothing important to clean."
+          }
+        }
+      }
+    },
+    "No hay nada que limpiar ahora mismo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s nothing to clean right now."
+          }
+        }
+      }
+    },
+    "No hay nada suelto que ordenar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s nothing loose to organize."
+          }
+        }
+      }
+    },
+    "No reconozco su tecnología.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its technology wasn’t recognized."
+          }
+        }
+      }
+    },
+    "No se ha podido limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t clean"
+          }
+        }
+      }
+    },
+    "No se han encontrado restos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No leftovers found."
+          }
+        }
+      }
+    },
+    "No se podrá recuperar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can’t be recovered."
+          }
+        }
+      }
+    },
+    "No se pudo mover %@: %@ Puedes arrastrarla a la papelera desde Finder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t move %@: %@ You can drag it to the Trash from Finder."
+          }
+        }
+      }
+    },
+    "No se pudo mover: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t move: %@"
+          }
+        }
+      }
+    },
+    "No se puede buscar ahí": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t search there"
+          }
+        }
+      }
+    },
+    "No se puede ordenar esta carpeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This folder can’t be organized"
+          }
+        }
+      }
+    },
+    "No tienes permiso para moverlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You don’t have permission to move it."
+          }
+        }
+      }
+    },
+    "Notas que dejan las apps sobre su funcionamiento.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes that apps leave about how they’re running."
+          }
+        }
+      }
+    },
+    "Océano": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocean"
+          }
+        }
+      }
+    },
+    "Opciones para programar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Developer options"
+          }
+        }
+      }
+    },
+    "Operación no disponible.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Operation not available."
+          }
+        }
+      }
+    },
+    "Ordena tus carpetas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organize your folders"
+          }
+        }
+      }
+    },
+    "Organizar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organize"
+          }
+        }
+      }
+    },
+    "Oscuro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dark"
+          }
+        }
+      }
+    },
+    "Otros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other"
+          }
+        }
+      }
+    },
+    "Papelera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trash"
+          }
+        }
+      }
+    },
+    "Perderás lo que no hayas guardado en esa app.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ll lose anything you haven’t saved in that app."
+          }
+        }
+      }
+    },
+    "Pierden su historial de Git": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lose their Git history"
+          }
+        }
+      }
+    },
+    "Podrás recuperarlo hasta que vacíes la papelera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can get it back until you empty the Trash."
+          }
+        }
+      }
+    },
+    "Preparando la propuesta…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing the proposal…"
+          }
+        }
+      }
+    },
+    "Procesador": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processor"
+          }
+        }
+      }
+    },
+    "Proyectos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Projects"
+          }
+        }
+      }
+    },
+    "Proyectos %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Projects"
+          }
+        }
+      }
+    },
+    "Puede coincidir con «Consultar» y «Arrastrar con tres dedos».": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "May overlap with “Look up” and “Three-finger drag”."
+          }
+        }
+      }
+    },
+    "Puede tener datos tuyos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "May contain your data"
+          }
+        }
+      }
+    },
+    "Puedes recuperar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can recover %@"
+          }
+        }
+      }
+    },
+    "Pulsa los dos botones y mueve el ratón.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold both buttons and move the mouse."
+          }
+        }
+      }
+    },
+    "Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove Brisa from the Accessibility list, add it again and reopen it."
+          }
+        }
+      }
+    },
+    "Quita lo que sobra y cierra lo que no usas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove what you don’t need and close what you don’t use."
+          }
+        }
+      }
+    },
+    "Qué apps ver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Which apps to show"
+          }
+        }
+      }
+    },
+    "Qué limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What to clean"
+          }
+        }
+      }
+    },
+    "Qué ordenar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What to organize"
+          }
+        }
+      }
+    },
+    "Ratón": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse"
+          }
+        }
+      }
+    },
+    "Recupera espacio y memoria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recover space and memory"
+          }
+        }
+      }
+    },
+    "Registros": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Logs"
+          }
+        }
+      }
+    },
+    "Reparto de la memoria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory breakdown"
+          }
+        }
+      }
+    },
+    "Restos de Xcode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode leftovers"
+          }
+        }
+      }
+    },
+    "Restos de apps que ya no tienes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leftovers from apps you no longer have"
+          }
+        }
+      }
+    },
+    "Revisar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review %@"
+          }
+        }
+      }
+    },
+    "Revísalo antes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review first"
+          }
+        }
+      }
+    },
+    "Salir de Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quit Brisa"
+          }
+        }
+      }
+    },
+    "Se borran del todo, con las apps y datos que tengan dentro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They’re deleted completely, with the apps and data inside them."
+          }
+        }
+      }
+    },
+    "Se borran para siempre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted forever"
+          }
+        }
+      }
+    },
+    "Se ha vuelto a usar hace poco.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It has been used again recently."
+          }
+        }
+      }
+    },
+    "Se llamará %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Will be named %@"
+          }
+        }
+      }
+    },
+    "Se pueden volver a crear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can be recreated"
+          }
+        }
+      }
+    },
+    "Se queda en la barra de menús, sin abrir la ventana.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stays in the menu bar without opening the window."
+          }
+        }
+      }
+    },
+    "Se recrea al compilar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated when you build"
+          }
+        }
+      }
+    },
+    "Se recrea al pasar los tests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated when you run the tests"
+          }
+        }
+      }
+    },
+    "Se recrea con cargo build": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with cargo build"
+          }
+        }
+      }
+    },
+    "Se recrea con cmake": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with cmake"
+          }
+        }
+      }
+    },
+    "Se recrea con composer install": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with composer install"
+          }
+        }
+      }
+    },
+    "Se recrea con dotnet build": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with dotnet build"
+          }
+        }
+      }
+    },
+    "Se recrea con go mod vendor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with go mod vendor"
+          }
+        }
+      }
+    },
+    "Se recrea con gradle build": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with gradle build"
+          }
+        }
+      }
+    },
+    "Se recrea con mix deps.get": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with mix deps.get"
+          }
+        }
+      }
+    },
+    "Se recrea con mvn package": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with mvn package"
+          }
+        }
+      }
+    },
+    "Se recrea con npm install": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with npm install"
+          }
+        }
+      }
+    },
+    "Se recrea con pod install": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with pod install"
+          }
+        }
+      }
+    },
+    "Se recrea con pub get y al compilar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with pub get and when you build"
+          }
+        }
+      }
+    },
+    "Se recrea con swift build": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with swift build"
+          }
+        }
+      }
+    },
+    "Se recrea con terraform init": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with terraform init"
+          }
+        }
+      }
+    },
+    "Se recrea con uv sync o python -m venv": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with uv sync or python -m venv"
+          }
+        }
+      }
+    },
+    "Se recrea con zig build": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recreated with zig build"
+          }
+        }
+      }
+    },
+    "Se saltará. %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Will be skipped. %@"
+          }
+        }
+      }
+    },
+    "Se usaron un momento y nadie los ha tocado en 3 días.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They were used briefly and nothing has touched them in 3 days."
+          }
+        }
+      }
+    },
+    "Se vacía del todo y no se puede recuperar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s emptied completely and can’t be recovered."
+          }
+        }
+      }
+    },
+    "Secciones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sections"
+          }
+        }
+      }
+    },
+    "Seguirán ocupando disco hasta que la vacíes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They’ll keep taking up space until you empty it."
+          }
+        }
+      }
+    },
+    "Si no mueves el ratón, es un clic central.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you don’t move the mouse, it’s a middle click."
+          }
+        }
+      }
+    },
+    "Si no mueves el ratón, no pasa nada.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you don’t move the mouse, nothing happens."
+          }
+        }
+      }
+    },
+    "Si no te gusta, lo deshaces.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you don’t like it, undo it."
+          }
+        }
+      }
+    },
+    "Si quitas un .git, pierdes el historial de ese proyecto. Los archivos se quedan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you remove a .git, you lose that project’s history. The files stay."
+          }
+        }
+      }
+    },
+    "Sigue abierta: quizá te está pidiendo que guardes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still open: it may be asking you to save"
+          }
+        }
+      }
+    },
+    "Simuladores": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulators"
+          }
+        }
+      }
+    },
+    "Simuladores, restos de Xcode, dependencias y proyectos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulators, Xcode leftovers, dependencies and projects."
+          }
+        }
+      }
+    },
+    "Sin límite": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No limit"
+          }
+        }
+      }
+    },
+    "Sin quitar:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not removed:"
+          }
+        }
+      }
+    },
+    "Sin usar hace más de 30 min": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not used for over 30 min"
+          }
+        }
+      }
+    },
+    "Sistema": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System"
+          }
+        }
+      }
+    },
+    "Sistemas de simulador": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Simulator systems"
+          }
+        }
+      }
+    },
+    "Solo hay historial de Git": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s only Git history"
+          }
+        }
+      }
+    },
+    "Solo mira, no toca nada.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It only looks; it doesn’t touch anything."
+          }
+        }
+      }
+    },
+    "Solo podrás recuperar lo que va a la papelera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ll only be able to recover what goes to the Trash."
+          }
+        }
+      }
+    },
+    "Son archivos que tu Mac ya no necesita.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "These are files your Mac no longer needs."
+          }
+        }
+      }
+    },
+    "Su app vuelve a estar instalada.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Its app is installed again."
+          }
+        }
+      }
+    },
+    "También llamados cachés. Sirven para ir más rápido y vuelven a crearse solos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also called caches. They make things faster and are recreated automatically."
+          }
+        }
+      }
+    },
+    "Te damos la bienvenida a Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Welcome to Brisa"
+          }
+        }
+      }
+    },
+    "Tema": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theme"
+          }
+        }
+      }
+    },
+    "Tiene copias de trabajo de Git enlazadas y moverlo las rompería.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It has linked Git worktrees and moving it would break them."
+          }
+        }
+      }
+    },
+    "Tiene un simulador encendido.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One of its simulators is running."
+          }
+        }
+      }
+    },
+    "Toda mi carpeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My whole home folder"
+          }
+        }
+      }
+    },
+    "Todo en su sitio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything in its place"
+          }
+        }
+      }
+    },
+    "Todo limpio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All clean"
+          }
+        }
+      }
+    },
+    "Todo lo que se vuelve a crear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything that can be recreated"
+          }
+        }
+      }
+    },
+    "Todo subido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything pushed"
+          }
+        }
+      }
+    },
+    "Torrents": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Torrents"
+          }
+        }
+      }
+    },
+    "Trackpad y Magic Mouse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad and Magic Mouse"
+          }
+        }
+      }
+    },
+    "Tu Mac está al día": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac is in good shape"
+          }
+        }
+      }
+    },
+    "Tu Mac no se duerme solo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac doesn’t go to sleep on its own."
+          }
+        }
+      }
+    },
+    "Tú decides": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You decide"
+          }
+        }
+      }
+    },
+    "Utilidades": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Utilities"
+          }
+        }
+      }
+    },
+    "Va desahogada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running smoothly"
+          }
+        }
+      }
+    },
+    "Va justa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running low"
+          }
+        }
+      }
+    },
+    "Van a la papelera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to the Trash"
+          }
+        }
+      }
+    },
+    "Ver apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See apps"
+          }
+        }
+      }
+    },
+    "Ver detalles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See details"
+          }
+        }
+      }
+    },
+    "Versiones archivadas: sirven para leer los fallos de lo ya publicado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived versions: needed to read crashes of what you’ve already released"
+          }
+        }
+      }
+    },
+    "Versiones de iOS y watchOS que descargó Xcode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iOS and watchOS versions downloaded by Xcode."
+          }
+        }
+      }
+    },
+    "Videos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Videos"
+          }
+        }
+      }
+    },
+    "Vista previa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview"
+          }
+        }
+      }
+    },
+    "Vista previa: todavía no se ha tocado nada.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview: nothing has been touched yet."
+          }
+        }
+      }
+    },
+    "Vista previa: todavía no se ha tocado nada. La app y lo que marques irán a la papelera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview: nothing has been touched yet. The app and whatever you select will go to the Trash."
+          }
+        }
+      }
+    },
+    "Volumen a la derecha y brillo a la izquierda.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume on the right and brightness on the left."
+          }
+        }
+      }
+    },
+    "Xcode está abierto. Ciérralo antes de limpiar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode is open. Close it before cleaning."
+          }
+        }
+      }
+    },
+    "Xcode los regenera al compilar, salvo las versiones archivadas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode regenerates them when you build, except archived versions."
+          }
+        }
+      }
+    },
+    "Xcode no está instalado.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode isn’t installed."
+          }
+        }
+      }
+    },
+    "Xcode no pudo completar la operación con el simulador.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xcode couldn’t complete the simulator operation."
+          }
+        }
+      }
+    },
+    "Ya hay otro con ese nombre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There’s already one with that name."
+          }
+        }
+      }
+    },
+    "Ya no está en su sitio.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s no longer where it was."
+          }
+        }
+      }
+    },
+    "app instalada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "app installed"
+          }
+        }
+      }
+    },
+    "apps instaladas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "apps installed"
+          }
+        }
+      }
+    },
+    "archivo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file"
+          }
+        }
+      }
+    },
+    "archivo irá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "file will go"
+          }
+        }
+      }
+    },
+    "archivos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "files"
+          }
+        }
+      }
+    },
+    "archivos irán": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "files will go"
+          }
+        }
+      }
+    },
+    "carpeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "folder"
+          }
+        }
+      }
+    },
+    "carpetas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "folders"
+          }
+        }
+      }
+    },
+    "contraído": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "collapsed"
+          }
+        }
+      }
+    },
+    "desplegado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "expanded"
+          }
+        }
+      }
+    },
+    "elemento volverá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "item will go back"
+          }
+        }
+      }
+    },
+    "elementos volverán": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "items will go back"
+          }
+        }
+      }
+    },
+    "macOS no ha dejado activarlo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS didn’t allow it to be turned on"
+          }
+        }
+      }
+    },
+    "macOS no lo ha permitido: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS didn’t allow it: %@"
+          }
+        }
+      }
+    },
+    "marcado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected"
+          }
+        }
+      }
+    },
+    "marcados": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "selected"
+          }
+        }
+      }
+    },
+    "no consta ningún uso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no recorded use"
+          }
+        }
+      }
+    },
+    "no se puede quitar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "can’t be removed"
+          }
+        }
+      }
+    },
+    "no se pueden quitar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "can’t be removed"
+          }
+        }
+      }
+    },
+    "proyecto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "project"
+          }
+        }
+      }
+    },
+    "proyecto irá": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "project will go"
+          }
+        }
+      }
+    },
+    "proyectos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "projects"
+          }
+        }
+      }
+    },
+    "proyectos irán": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "projects will go"
+          }
+        }
+      }
+    },
+    "se queda donde está": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stays where it is"
+          }
+        }
+      }
+    },
+    "se quedan donde están": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "stay where they are"
+          }
+        }
+      }
+    },
+    "se saltará": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "will be skipped"
+          }
+        }
+      }
+    },
+    "se saltarán": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "will be skipped"
+          }
+        }
+      }
+    },
+    "sin copia en un servidor": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no copy on a server"
+          }
+        }
+      }
+    },
+    "~/%@: no encuentro la app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/%@: app not found"
+          }
+        }
+      }
+    },
+    "¿Deshacer lo último?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo the last one?"
+          }
+        }
+      }
+    },
+    "¿Forzar el cierre de %@?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Force %@ to quit?"
+          }
+        }
+      }
+    },
+    "último uso el %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "last used on %@"
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

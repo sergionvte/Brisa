@@ -22,7 +22,7 @@ struct DevFolder: Identifiable, Hashable, Sendable {
 /// Busca carpetas que las herramientas de cada lenguaje vuelven a crear, y los `.git`.
 /// Una carpeta solo cuenta si junto a ella (o dentro) está el archivo que lo demuestra.
 struct DevFolders: Sendable {
-    static let gitGroup = "Historial de Git"
+    static let gitGroup = String(localized: "Historial de Git")
 
     private struct Rule {
         let group: String
@@ -34,29 +34,29 @@ struct DevFolders: Sendable {
 
     private static let gradle = ["build.gradle", "build.gradle.kts", "settings.gradle", "settings.gradle.kts"]
     private static let rules = [
-        Rule(group: "Python", names: [".venv", "venv", "env"], inside: "pyvenv.cfg", note: "Se recrea con uv sync o python -m venv"),
-        Rule(group: "Python", names: [".tox", ".nox"], beside: ["tox.ini", "noxfile.py", "pyproject.toml"], note: "Se recrea al pasar los tests"),
-        Rule(group: "JavaScript y TypeScript", names: ["node_modules"], beside: ["package.json"], note: "Se recrea con npm install"),
-        Rule(group: "JavaScript y TypeScript", names: [".next", ".nuxt", ".svelte-kit", ".turbo", ".parcel-cache", ".angular"],
-             beside: ["package.json"], note: "Se recrea al compilar"),
-        Rule(group: "Go", names: ["vendor"], beside: ["go.mod"], inside: "modules.txt", note: "Se recrea con go mod vendor"),
-        Rule(group: "Rust", names: ["target"], beside: ["Cargo.toml"], note: "Se recrea con cargo build"),
-        Rule(group: "Java y Kotlin", names: ["target"], beside: ["pom.xml"], note: "Se recrea con mvn package"),
-        Rule(group: "Java y Kotlin", names: ["build", ".gradle"], beside: gradle, note: "Se recrea con gradle build"),
-        Rule(group: "Swift", names: [".build"], beside: ["Package.swift"], note: "Se recrea con swift build"),
-        Rule(group: "Swift", names: ["Pods"], beside: ["Podfile"], note: "Se recrea con pod install"),
-        Rule(group: "C y C++", names: ["build", "cmake-build-debug", "cmake-build-release"], inside: "CMakeCache.txt", note: "Se recrea con cmake"),
-        Rule(group: ".NET", names: ["bin", "obj"], beside: ["*.csproj", "*.fsproj", "*.vbproj"], note: "Se recrea con dotnet build"),
-        Rule(group: "PHP", names: ["vendor"], beside: ["composer.json"], inside: "autoload.php", note: "Se recrea con composer install"),
-        Rule(group: "Dart y Flutter", names: [".dart_tool", "build"], beside: ["pubspec.yaml"], note: "Se recrea con pub get y al compilar"),
-        Rule(group: "Elixir", names: ["_build", "deps"], beside: ["mix.exs"], note: "Se recrea con mix deps.get"),
-        Rule(group: "Zig", names: [".zig-cache", "zig-out"], beside: ["build.zig"], note: "Se recrea con zig build"),
-        Rule(group: "Terraform", names: [".terraform"], beside: ["*.tf"], note: "Se recrea con terraform init"),
+        Rule(group: "Python", names: [".venv", "venv", "env"], inside: "pyvenv.cfg", note: String(localized: "Se recrea con uv sync o python -m venv")),
+        Rule(group: "Python", names: [".tox", ".nox"], beside: ["tox.ini", "noxfile.py", "pyproject.toml"], note: String(localized: "Se recrea al pasar los tests")),
+        Rule(group: String(localized: "JavaScript y TypeScript"), names: ["node_modules"], beside: ["package.json"], note: String(localized: "Se recrea con npm install")),
+        Rule(group: String(localized: "JavaScript y TypeScript"), names: [".next", ".nuxt", ".svelte-kit", ".turbo", ".parcel-cache", ".angular"],
+             beside: ["package.json"], note: String(localized: "Se recrea al compilar")),
+        Rule(group: "Go", names: ["vendor"], beside: ["go.mod"], inside: "modules.txt", note: String(localized: "Se recrea con go mod vendor")),
+        Rule(group: "Rust", names: ["target"], beside: ["Cargo.toml"], note: String(localized: "Se recrea con cargo build")),
+        Rule(group: String(localized: "Java y Kotlin"), names: ["target"], beside: ["pom.xml"], note: String(localized: "Se recrea con mvn package")),
+        Rule(group: String(localized: "Java y Kotlin"), names: ["build", ".gradle"], beside: gradle, note: String(localized: "Se recrea con gradle build")),
+        Rule(group: "Swift", names: [".build"], beside: ["Package.swift"], note: String(localized: "Se recrea con swift build")),
+        Rule(group: "Swift", names: ["Pods"], beside: ["Podfile"], note: String(localized: "Se recrea con pod install")),
+        Rule(group: String(localized: "C y C++"), names: ["build", "cmake-build-debug", "cmake-build-release"], inside: "CMakeCache.txt", note: String(localized: "Se recrea con cmake")),
+        Rule(group: ".NET", names: ["bin", "obj"], beside: ["*.csproj", "*.fsproj", "*.vbproj"], note: String(localized: "Se recrea con dotnet build")),
+        Rule(group: "PHP", names: ["vendor"], beside: ["composer.json"], inside: "autoload.php", note: String(localized: "Se recrea con composer install")),
+        Rule(group: String(localized: "Dart y Flutter"), names: [".dart_tool", "build"], beside: ["pubspec.yaml"], note: String(localized: "Se recrea con pub get y al compilar")),
+        Rule(group: "Elixir", names: ["_build", "deps"], beside: ["mix.exs"], note: String(localized: "Se recrea con mix deps.get")),
+        Rule(group: "Zig", names: [".zig-cache", "zig-out"], beside: ["build.zig"], note: String(localized: "Se recrea con zig build")),
+        Rule(group: "Terraform", names: [".terraform"], beside: ["*.tf"], note: String(localized: "Se recrea con terraform init")),
     ]
     /// Descargas comunes a todos los proyectos de un lenguaje.
     private static let shared: [(path: String, group: String)] = [
-        ("go/pkg/mod", "Go"), (".cargo/registry", "Rust"), (".gradle/caches", "Java y Kotlin"), (".nuget/packages", ".NET"),
-        (".pub-cache", "Dart y Flutter"), (".bun/install/cache", "JavaScript y TypeScript"), ("Library/pnpm/store", "JavaScript y TypeScript"),
+        ("go/pkg/mod", "Go"), (".cargo/registry", "Rust"), (".gradle/caches", String(localized: "Java y Kotlin")), (".nuget/packages", ".NET"),
+        (".pub-cache", String(localized: "Dart y Flutter")), (".bun/install/cache", String(localized: "JavaScript y TypeScript")), ("Library/pnpm/store", String(localized: "JavaScript y TypeScript")),
     ]
 
     let home: URL
@@ -64,13 +64,13 @@ struct DevFolders: Sendable {
     // MARK: Buscar
 
     func scan(_ root: URL) throws -> [DevFolder] {
-        guard isInHome(root, allowsHome: true) else { throw BrisaError("Elige una carpeta que esté dentro de la tuya.") }
+        guard isInHome(root, allowsHome: true) else { throw BrisaError(String(localized: "Elige una carpeta que esté dentro de la tuya.")) }
         var found: [DevFolder] = []
         search(root, depth: 0, into: &found)
         for (path, group) in Self.shared {
             let url = home.appending(path: path)
             guard isRealDirectory(url) else { continue }
-            found.append(DevFolder(url: url, group: group, note: "Descargas comunes a tus proyectos; se vuelven a bajar", isShared: true))
+            found.append(DevFolder(url: url, group: group, note: String(localized: "Descargas comunes a tus proyectos; se vuelven a bajar"), isShared: true))
         }
         return found
     }
@@ -113,8 +113,8 @@ struct DevFolders: Sendable {
         let state = GitState(changes: lines("status", "--porcelain"),
                              unpushed: lines("log", "--branches", "--not", "--remotes", "--format=%h") + lines("stash", "list"),
                              hasRemote: lines("remote") > 0)
-        return DevFolder(url: url, group: Self.gitGroup, note: "Guarda los commits; no se puede recrear", git: state,
-                         blockedReason: hasWorktrees(url) ? "Hay copias de trabajo que dependen de él." : nil)
+        return DevFolder(url: url, group: Self.gitGroup, note: String(localized: "Guarda los commits; no se puede recrear"), git: state,
+                         blockedReason: hasWorktrees(url) ? String(localized: "Hay copias de trabajo que dependen de él.") : nil)
     }
 
     private func hasWorktrees(_ git: URL) -> Bool { !CleanupScanner.children(of: git.appending(path: "worktrees")).isEmpty }
@@ -146,7 +146,7 @@ struct DevFolders: Sendable {
         var report = CleanupReport()
         for folder in folders {
             do {
-                guard canRemove(folder.url) else { throw BrisaError("Ha cambiado desde la búsqueda.") }
+                guard canRemove(folder.url) else { throw BrisaError(String(localized: "Ha cambiado desde la búsqueda.")) }
                 try trash(folder.url)
                 report.trashedBytes += folder.bytes ?? 0
             } catch {

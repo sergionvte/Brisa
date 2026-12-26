@@ -1,95 +1,101 @@
-# Historial de cambios
+# Changelog
 
-El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
+
+## [1.5.0]
+
+### Added
+- Brisa is now available in English. It follows your Mac’s language, Spanish or English.
+- When organizing, the folders are named in the app’s language. Project folders already created in the other language are still recognized.
 
 ## [1.4.0]
 
-### Añadido
-- Utilidad «Bordes del trackpad»: desliza un dedo por el borde derecho para cambiar el volumen y por el izquierdo para el brillo.
+### Added
+- “Trackpad edges” utility: slide one finger along the right edge to change the volume and along the left edge for the brightness.
 
 ## [1.3.2]
 
-### Corregido
-- En Safari a pantalla completa, un clic vuelve a reanudar los vídeos en pausa aunque Texto en vivo esté activado. Funciona solo, sin nada que encender, si Brisa tiene el permiso de Accesibilidad.
+### Fixed
+- In full-screen Safari, a click resumes paused videos again even when Live Text is on. It works on its own, with nothing to turn on, if Brisa has the Accessibility permission.
 
 ## [1.3.1]
 
-### Corregido
-- Al apagar o cambiar una utilidad del ratón o del trackpad, a veces su hilo quedaba dormido sin cerrarse. Ahora termina siempre.
-- Al salir de Proyectos, Organizar o Apps → Instaladas, lo que se estaba midiendo se detiene en el momento en lugar de seguir hasta el final.
+### Fixed
+- When turning off or changing a mouse or trackpad utility, its thread was sometimes left asleep without closing. Now it always ends.
+- When leaving Projects, Organize or Apps → Installed, whatever was being measured stops immediately instead of running to the end.
 
-### Cambiado
-- Apps → Instaladas recuerda el tamaño de cada app y solo la vuelve a medir si se ha actualizado.
+### Changed
+- Apps → Installed remembers the size of each app and only measures it again if it has been updated.
 
 ## [1.3.0]
 
-### Cambiado
-- Interfaz mucho más simple: un titular y una acción por pantalla, sin datos repetidos. No se quita ninguna función.
-- Inicio enseña cuánto puedes recuperar, abre la vista previa sin cambiar de pantalla y resume el Mac en tres anillos.
-- Limpiar se reparte en «Listo para limpiar» y «Revísalo antes», con los avisos a la vista antes de marcar.
-- Para desinstalar, eliges una app y usas la barra de abajo. En Abiertas, la lista no se reordena mientras tienes el puntero encima.
-- Las opciones de cada utilidad aparecen al encenderla. «Deshacer» en Organizar pide confirmación.
-- Lo que la vista previa marca como «se saltará» ya no se intenta después.
-- Nuevo aspecto: tarjetas lisas, titulares grandes, botones en píldora y un color propio por tema también en oscuro.
-- Cada gesto con el ratón cambia un escritorio entero y no más de uno. Se puede seguir yendo y volviendo a medio camino.
+### Changed
+- Much simpler interface: one headline and one action per screen, with no repeated data. No feature is removed.
+- Home shows how much you can recover, opens the preview without changing screens and sums up the Mac in three rings.
+- Clean is split into “Ready to clean” and “Review first”, with the warnings visible before you select.
+- To uninstall, you choose an app and use the bar at the bottom. In Open, the list isn’t reordered while the pointer is over it.
+- Each utility’s options appear when you turn it on. “Undo” in Organize asks for confirmation.
+- What the preview marks as “will be skipped” is no longer attempted afterwards.
+- New look: flat cards, large headlines, pill buttons and a color for each theme in dark mode too.
+- Each mouse gesture switches one whole desktop and no more than one. You can still go back and forth halfway through.
 
 ## [1.2.1]
 
-### Cambiado
-- **Ajustes** es una sección más de la ventana, con el mismo aspecto, en lugar de una ventana aparte.
-- Los medidores solo trabajan en Inicio y en Apps → Abiertas; en las demás secciones Brisa no mide nada.
+### Changed
+- **Settings** is one more section of the window, with the same look, instead of a separate window.
+- The meters only work in Home and in Apps → Open; in the other sections Brisa measures nothing.
 
-### Corregido
-- Con los gestos del ratón encendidos, pulsar los dos botones sin moverlo hacía clic central aunque esa opción estuviera desmarcada.
-- Al iniciar sesión se abría la ventana. Ahora se queda en la barra de menús, sin aparecer en el Dock.
-- Una utilidad ya no puede quedar encendida sin ninguna opción marcada, y sus opciones se desactivan al apagarla.
+### Fixed
+- With mouse gestures on, pressing both buttons without moving did a middle click even if that option was unselected.
+- The window opened at login. Now Brisa stays in the menu bar, without appearing in the Dock.
+- A utility can no longer be left on with no option selected, and its options are disabled when you turn it off.
 
 ## [1.2.0]
 
-### Añadido
-- Sección **Utilidades**, con botones rápidos en la barra de menús:
-  - **Mantener despierto** durante 30 minutos, 1 o 2 horas, o sin límite, con opción de dejar apagar la pantalla.
-  - **Invertir el desplazamiento** del ratón y del trackpad por separado.
-  - **Clic central** con tres dedos en el trackpad o, como en Linux, con los botones izquierdo y derecho del ratón a la vez.
-  - **Gestos con el ratón**: con esos dos botones pulsados, moverlo cambia de escritorio, abre Mission Control o muestra las ventanas de la app. Sin moverlo es un clic central.
+### Added
+- **Utilities** section, with quick buttons in the menu bar:
+  - **Keep awake** for 30 minutes, 1 or 2 hours, or with no limit, with the option to let the display turn off.
+  - **Reverse scrolling** for the mouse and the trackpad separately.
+  - **Middle click** with three fingers on the trackpad or, as on Linux, with the left and right mouse buttons at once.
+  - **Mouse gestures**: with those two buttons held, moving the mouse switches desktops, opens Mission Control or shows the app’s windows. Without moving, it’s a middle click.
 
-### Cambiado
-- Gasta menos: el fondo ya no reserva memoria gráfica para toda la ventana, y al cerrarla la interfaz se suelta a los pocos segundos.
-- El análisis de limpieza es más ligero y no consulta Xcode si no programas.
-- El espacio libre coincide con el de Ajustes del Sistema: cuenta también lo que macOS puede borrar solo cuando haga falta.
+### Changed
+- It uses less: the background no longer reserves graphics memory for the whole window, and when you close it the interface is released within a few seconds.
+- The cleanup scan is lighter and doesn’t query Xcode if you don’t write code.
+- Free space matches System Settings: it also counts what macOS can delete by itself when needed.
 
 ## [1.1.0]
 
-Rediseño completo, pensado también para quien abre Brisa por primera vez.
+Complete redesign, also meant for people opening Brisa for the first time.
 
-### Añadido
-- Bienvenida al abrirla por primera vez; se puede volver a ver desde Ajustes.
-- Iconos propios para secciones y categorías.
-- Curvas de memoria y procesador en Inicio y en la barra de menús.
-- **Opciones para programar** en Ajustes: simuladores, dependencias y proyectos solo aparecen si el Mac se usa para eso.
+### Added
+- Welcome screen the first time you open it; you can see it again from Settings.
+- Custom icons for sections and categories.
+- Memory and processor curves in Home and in the menu bar.
+- **Developer options** in Settings: simulators, dependencies and projects only appear if the Mac is used for that.
 
-### Cambiado
-- Aspecto nuevo en toda la app, con un fondo de color distinto en cada sección.
-- Textos sin tecnicismos y nombres de apps en lugar de identificadores.
-- El panel de la barra de menús se actualiza cada segundo mientras está abierto.
-- Mucho menos consumo: los medidores los anima el sistema y todo se detiene cuando no hay nada a la vista.
-- «Abrir al iniciar sesión» está solo en Ajustes.
-- Al quitar un `.git`, el aviso nombra los proyectos que perderían trabajo sin subir.
+### Changed
+- New look throughout the app, with a different background color in each section.
+- Texts without jargon, and app names instead of identifiers.
+- The menu bar panel updates every second while it’s open.
+- Much lower resource usage: the system animates the meters and everything stops when nothing is in view.
+- “Open at login” is only in Settings.
+- When removing a `.git`, the warning names the projects that would lose unpushed work.
 
-### Corregido
-- Las releases ya no incluyen datos de quien las compila.
+### Fixed
+- Releases no longer include data about whoever builds them.
 
 ## [1.0.0]
 
-Primera versión.
+First version.
 
-### Añadido
-- **Inicio** con medidores de memoria, procesador y disco, y accesos directos a todo.
-- **Limpiar, Sistema:** cachés, temporales, registros, restos de Xcode, simuladores y papelera, con mapa de bloques por tamaño.
-- Sistemas de simulador descargados y restos de apps desinstaladas, sin marcar y con aviso.
-- **Limpiar, Desarrollo:** dependencias y compilaciones de 13 grupos de lenguajes y herramientas, y carpetas `.git` con aviso del trabajo sin subir.
-- **Organizar:** archivos por tipo y proyectos por tecnología, con deshacer.
-- **Apps:** cerrar las abiertas y desinstalar con sus restos.
-- **Vista previa** que simula la acción antes de limpiar, organizar o quitar carpetas.
-- Panel en la barra de menús. Al cerrar la ventana, Brisa sale del Dock y sigue en la barra.
-- Apertura al iniciar sesión, seis temas y aspecto claro, oscuro o automático.
+### Added
+- **Home** with memory, processor and disk meters, and shortcuts to everything.
+- **Clean, System:** caches, temporary files, logs, Xcode leftovers, simulators and Trash, with a block map by size.
+- Downloaded simulator systems and leftovers from uninstalled apps, unselected and with a warning.
+- **Clean, Development:** dependencies and builds from 13 groups of languages and tools, and `.git` folders with a warning about unpushed work.
+- **Organize:** files by type and projects by technology, with undo.
+- **Apps:** close the open ones and uninstall with their leftovers.
+- **Preview** that simulates the action before cleaning, organizing or removing folders.
+- Menu bar panel. When you close the window, Brisa leaves the Dock and stays in the menu bar.
+- Open at login, six themes and a light, dark or automatic appearance.

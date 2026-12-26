@@ -23,7 +23,7 @@ struct CleanupScanner: Sendable {
                 let name = url.lastPathComponent
                 let isArchive = root.hasSuffix("Archives")
                 items.append(CleanupItem(
-                    name: name, detail: isArchive ? "Versiones archivadas: sirven para leer los fallos de lo ya publicado" : "~/" + root, bytes: bytes, category: category, target: .file(url),
+                    name: name, detail: isArchive ? String(localized: "Versiones archivadas: sirven para leer los fallos de lo ya publicado") : "~/" + root, bytes: bytes, category: category, target: .file(url),
                     blockedReason: Self.blockedReason(folder: name, category: category, running: running),
                     needsThought: isArchive))
             }
@@ -33,17 +33,17 @@ struct CleanupScanner: Sendable {
             let bytes = Self.size(of: url)
             guard bytes >= Self.minimumBytes, policy.allowsTrash(url) else { continue }
             let isReport = name == "CrashReporter"
-            items.append(CleanupItem(name: name, detail: isReport ? "Informes de fallos" : "Caché de npm", bytes: bytes,
+            items.append(CleanupItem(name: name, detail: isReport ? String(localized: "Informes de fallos") : String(localized: "Caché de npm"), bytes: bytes,
                                      category: isReport ? .logs : .caches, target: .file(url)))
         }
         for root in policy.temporaryRoots {
             for url in Self.children(of: root) where policy.allowsTemporary(url) {
-                items.append(CleanupItem(name: url.lastPathComponent, detail: "Más de 3 días sin usarse", bytes: Self.size(of: url),
+                items.append(CleanupItem(name: url.lastPathComponent, detail: String(localized: "Más de 3 días sin usarse"), bytes: Self.size(of: url),
                                          category: .temporary, target: .file(url)))
             }
         }
         for url in Self.children(of: home.appending(path: SafetyPolicy.trashRoot)) where url.lastPathComponent != ".DS_Store" {
-            items.append(CleanupItem(name: url.lastPathComponent, detail: "Papelera", bytes: Self.size(of: url),
+            items.append(CleanupItem(name: url.lastPathComponent, detail: String(localized: "Papelera"), bytes: Self.size(of: url),
                                      category: .trash, target: .file(url)))
         }
         return (items + simulators() + (orphans?.scan(policy: policy) ?? [])).sorted { $0.bytes > $1.bytes }
@@ -52,9 +52,9 @@ struct CleanupScanner: Sendable {
     static func blockedReason(folder: String, category: CleanupCategory, running: [RunningApp]) -> String? {
         switch category {
         case .caches, .logs:
-            RunningApp.owns(folder: folder, in: running) ? "La app está abierta. Ciérrala antes de limpiar." : nil
+            RunningApp.owns(folder: folder, in: running) ? String(localized: "La app está abierta. Ciérrala antes de limpiar.") : nil
         case .xcode:
-            running.contains { $0.bundleID == "com.apple.dt.Xcode" } ? "Xcode está abierto. Ciérralo antes de limpiar." : nil
+            running.contains { $0.bundleID == "com.apple.dt.Xcode" } ? String(localized: "Xcode está abierto. Ciérralo antes de limpiar.") : nil
         case .temporary, .simulators, .runtimes, .orphans, .trash: nil
         }
     }

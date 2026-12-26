@@ -14,14 +14,14 @@ extension Color {
 extension CleanupCategory {
     var title: String {
         switch self {
-        case .caches: "Archivos que las apps recrean"
-        case .temporary: "Archivos de paso"
-        case .logs: "Registros"
-        case .xcode: "Restos de Xcode"
-        case .simulators: "Simuladores"
-        case .runtimes: "Sistemas de simulador"
-        case .orphans: "Restos de apps que ya no tienes"
-        case .trash: "Papelera"
+        case .caches: String(localized: "Archivos que las apps recrean")
+        case .temporary: String(localized: "Archivos de paso")
+        case .logs: String(localized: "Registros")
+        case .xcode: String(localized: "Restos de Xcode")
+        case .simulators: String(localized: "Simuladores")
+        case .runtimes: String(localized: "Sistemas de simulador")
+        case .orphans: String(localized: "Restos de apps que ya no tienes")
+        case .trash: String(localized: "Papelera")
         }
     }
     var icon: BrisaIcon {
@@ -38,14 +38,14 @@ extension CleanupCategory {
     }
     var note: String {
         switch self {
-        case .caches: "También llamados cachés. Sirven para ir más rápido y vuelven a crearse solos."
-        case .temporary: "Se usaron un momento y nadie los ha tocado en 3 días."
-        case .logs: "Notas que dejan las apps sobre su funcionamiento."
-        case .xcode: "Xcode los regenera al compilar, salvo las versiones archivadas."
-        case .simulators: "Se borran del todo, con las apps y datos que tengan dentro."
-        case .runtimes: "Versiones de iOS y watchOS que descargó Xcode."
-        case .orphans: "Datos de apps que ya no encuentro en tu Mac."
-        case .trash: "Se vacía del todo y no se puede recuperar."
+        case .caches: String(localized: "También llamados cachés. Sirven para ir más rápido y vuelven a crearse solos.")
+        case .temporary: String(localized: "Se usaron un momento y nadie los ha tocado en 3 días.")
+        case .logs: String(localized: "Notas que dejan las apps sobre su funcionamiento.")
+        case .xcode: String(localized: "Xcode los regenera al compilar, salvo las versiones archivadas.")
+        case .simulators: String(localized: "Se borran del todo, con las apps y datos que tengan dentro.")
+        case .runtimes: String(localized: "Versiones de iOS y watchOS que descargó Xcode.")
+        case .orphans: String(localized: "Datos de apps que ya no encuentro en tu Mac.")
+        case .trash: String(localized: "Se vacía del todo y no se puede recuperar.")
         }
     }
     /// Solo le interesan a quien programa.
@@ -55,8 +55,8 @@ extension CleanupCategory {
     /// Aviso visible antes de marcar nada.
     var caution: String? {
         switch self {
-        case .runtimes: "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode."
-        case .orphans: "Cuidado: puede haber datos tuyos, como partidas guardadas o bases de datos. Revisa cada uno."
+        case .runtimes: String(localized: "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode.")
+        case .orphans: String(localized: "Cuidado: puede haber datos tuyos, como partidas guardadas o bases de datos. Revisa cada uno.")
         default: nil
         }
     }
@@ -78,12 +78,12 @@ extension CleanupCategory {
 extension MemorySnapshot.Pressure {
     var title: String {
         switch self {
-        case .normal: "Va desahogada"
-        case .warning: "Va justa"
-        case .critical: "Está al límite"
+        case .normal: String(localized: "Va desahogada")
+        case .warning: String(localized: "Va justa")
+        case .critical: String(localized: "Está al límite")
         }
     }
-    var headline: String { "La memoria \(title.uncapitalized)" }
+    var headline: String { String(localized: "La memoria \(title.uncapitalized)") }
     var symbol: String {
         switch self {
         case .normal: "checkmark.circle.fill"
@@ -506,7 +506,7 @@ struct DisclosureRow<Checkbox: View>: View {
                 .frame(minHeight: 44)
             }
             .buttonStyle(BareStyle())
-            .accessibilityValue(isExpanded ? "desplegado" : "contraído")
+            .accessibilityValue(isExpanded ? String(localized: "desplegado") : String(localized: "contraído"))
         }
         .row()
     }

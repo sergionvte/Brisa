@@ -17,7 +17,7 @@ struct DevelopView: View {
     private let finder = DevFolders(home: home)
 
     private var root: URL { folderPath.isEmpty ? Self.home.appending(path: "Developer") : URL(filePath: folderPath) }
-    private var rootName: String { root.path == Self.home.path ? "Toda mi carpeta" : FileManager.default.displayName(atPath: root.path) }
+    private var rootName: String { root.path == Self.home.path ? String(localized: "Toda mi carpeta") : FileManager.default.displayName(atPath: root.path) }
     private var available: [DevFolder] { folders?.filter { $0.blockedReason == nil } ?? [] }
     private var blocked: [DevFolder] { folders?.filter { $0.blockedReason != nil } ?? [] }
     private var renewable: [DevFolder] { available.filter { !$0.isGit } }
@@ -33,7 +33,7 @@ struct DevelopView: View {
                     if !renewable.isEmpty { allRenewable }
                     ForEach(groups(available), id: \.0) { group, items in groupRows(group, items) }
                     if !blocked.isEmpty {
-                        DisclosureRow(title: counted(blocked.count, "no se puede quitar", "no se pueden quitar"), isMuted: true, isExpanded: $showsBlocked)
+                        DisclosureRow(title: counted(blocked.count, String(localized: "no se puede quitar"), String(localized: "no se pueden quitar")), isMuted: true, isExpanded: $showsBlocked)
                         if showsBlocked {
                             ForEach(blocked) { ItemRow(name: describe($0), detail: $0.blockedReason, bytes: $0.bytes, isMeasuring: $0.bytes == nil, url: $0.url) }
                         }
@@ -45,7 +45,7 @@ struct DevelopView: View {
         .safeAreaInset(edge: .bottom) {
             if !available.isEmpty {
                 // Con algo marcado sin medir, la vista previa anunciaría un tamaño que no es.
-                ActionBar(summary: chosen.isEmpty ? "Marca lo que quieras quitar" : "\(total(chosen).asSize) marcados",
+                ActionBar(summary: chosen.isEmpty ? String(localized: "Marca lo que quieras quitar") : String(localized: "\(total(chosen).asSize) marcados"),
                           isWorking: isRemoving || chosen.contains { $0.bytes == nil }, isEnabled: !chosen.isEmpty) { Task { await simulate() } }
             }
         }
@@ -58,13 +58,13 @@ struct DevelopView: View {
 
     private var header: some View {
         let (title, line, isBusy): (String, String?, Bool) = if let problem {
-            ("No se puede buscar ahí", problem, false)
+            (String(localized: "No se puede buscar ahí"), problem, false)
         } else if let folders {
-            if folders.isEmpty { ("Nada que quitar", "No hay dependencias, compilaciones ni historial de Git.", false) }
-            else if renewable.isEmpty { ("Solo hay historial de Git", nil, false) }
-            else if folders.contains(where: { $0.bytes == nil }) { ("Midiendo carpetas…", nil, true) }
-            else { ("\(total(renewable).asSize) que se vuelven a crear", nil, false) }
-        } else { ("Buscando en \(root.path == Self.home.path ? "toda tu carpeta" : rootName)…", nil, true) }
+            if folders.isEmpty { (String(localized: "Nada que quitar"), String(localized: "No hay dependencias, compilaciones ni historial de Git."), false) }
+            else if renewable.isEmpty { (String(localized: "Solo hay historial de Git"), nil, false) }
+            else if folders.contains(where: { $0.bytes == nil }) { (String(localized: "Midiendo carpetas…"), nil, true) }
+            else { (String(localized: "\(total(renewable).asSize) que se vuelven a crear"), nil, false) }
+        } else { (root.path == Self.home.path ? String(localized: "Buscando en toda tu carpeta…") : String(localized: "Buscando en \(rootName)…"), nil, true) }
         return PageHeader(title: title, line: line, isBusy: isBusy) {
             FolderMenu(name: rootName) {
                 Button("Developer") { folderPath = "" }
@@ -78,7 +78,7 @@ struct DevelopView: View {
 
     /// Todo menos Git, que nunca se marca en bloque con lo demás.
     private var allRenewable: some View {
-        let ids = Set(renewable.map(\.id)), title = "Todo lo que se vuelve a crear"
+        let ids = Set(renewable.map(\.id)), title = String(localized: "Todo lo que se vuelve a crear")
         return HStack(spacing: 12) {
             GroupCheckbox(title: title, ids: ids, selection: $selection)
             Text(title).lettering(.strong).accessibilityHidden(true)
@@ -90,11 +90,11 @@ struct DevelopView: View {
     @ViewBuilder private func groupRows(_ group: String, _ items: [DevFolder]) -> some View {
         let isGit = group == DevFolders.gitGroup
         DisclosureRow(title: group, value: total(items).asSize, isMeasuring: items.contains { $0.bytes == nil }, isCaution: isGit, isExpanded: $expanded.has(group)) {
-            GroupCheckbox(title: "Marcar \(group)", ids: Set(items.map(\.id)), selection: $selection)
+            GroupCheckbox(title: String(localized: "Marcar \(group)"), ids: Set(items.map(\.id)), selection: $selection)
         }
         if expanded.contains(group) {
             if isGit {
-                Notice("Si quitas un .git, pierdes el historial de ese proyecto. Los archivos se quedan.", isDanger: true)
+                Notice(String(localized: "Si quitas un .git, pierdes el historial de ese proyecto. Los archivos se quedan."), isDanger: true)
                     .padding(.leading, 28).padding(.horizontal, 8).padding(.bottom, 8)
             }
             ForEach(items) { folder in
@@ -150,8 +150,8 @@ struct DevelopView: View {
             }
         }
         preview = Preview(text: .cleanup(planned.map { .init(bytes: $0.0.bytes ?? 0, isSkipped: $0.1 != nil) }), groups: [
-            .init(title: "Pierden su historial de Git", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: rows(git: true)),
-            .init(title: "Se pueden volver a crear", symbol: "arrow.clockwise", rows: rows(git: false)),
+            .init(title: String(localized: "Pierden su historial de Git"), symbol: "exclamationmark.triangle.fill", isRisky: true, rows: rows(git: true)),
+            .init(title: String(localized: "Se pueden volver a crear"), symbol: "arrow.clockwise", rows: rows(git: false)),
         ], warning: gitWarning(approved).map { .init(text: $0, isDanger: true) }) { remove(approved) }
     }
 
@@ -160,8 +160,8 @@ struct DevelopView: View {
         let git = chosen.filter(\.isGit)
         guard !git.isEmpty else { return nil }
         let unsaved = git.filter { $0.git?.hasUnsavedWork == true }.map { $0.url.deletingLastPathComponent().lastPathComponent }
-        return unsaved.isEmpty ? "Entiendo que dejo \(counted(git.count, "proyecto", "proyectos")) sin historial en este Mac"
-            : "Entiendo que perderé trabajo que no está subido a ningún sitio en: \(unsaved.formatted(.list(type: .and)))"
+        return unsaved.isEmpty ? String(localized: "Entiendo que dejo \(counted(git.count, String(localized: "proyecto"), String(localized: "proyectos"))) sin historial en este Mac")
+            : String(localized: "Entiendo que perderé trabajo que no está subido a ningún sitio en: \(unsaved.formatted(.list(type: .and)))")
     }
 
     private func remove(_ chosen: [DevFolder]) {
@@ -170,8 +170,8 @@ struct DevelopView: View {
         Task {
             let report = await Task.detached(priority: .userInitiated) { finder.remove(chosen) }.value
             isRemoving = false
-            var lines = ["\(counted(chosen.count - report.failures.count, "carpeta", "carpetas")) en la papelera (\(report.trashedBytes.asSize)). Vacíala para recuperar el espacio."]
-            if !report.failures.isEmpty { lines.append("Sin quitar: " + report.failures.map { "\($0.name): \($0.message)" }.joined(separator: "; ")) }
+            var lines = [String(localized: "\(counted(chosen.count - report.failures.count, String(localized: "carpeta"), String(localized: "carpetas"))) en la papelera (\(report.trashedBytes.asSize)). Vacíala para recuperar el espacio.")]
+            if !report.failures.isEmpty { lines.append(String(localized: "Sin quitar:") + " " + report.failures.map { "\($0.name): \($0.message)" }.joined(separator: "; ")) }
             notice = lines.joined(separator: "\n")
             round += 1
         }
@@ -181,9 +181,9 @@ struct DevelopView: View {
 extension GitState {
     var summary: String {
         var parts: [String] = []
-        if changes > 0 { parts.append(changes == 1 ? "1 archivo con cambios" : "\(changes) archivos con cambios") }
-        if !hasRemote { parts.append("sin copia en un servidor") } else if unpushed > 0 { parts.append(unpushed == 1 ? "1 commit sin subir" : "\(unpushed) commits sin subir") }
-        return parts.isEmpty ? "Todo subido" : parts.joined(separator: ", ").capitalizedFirst
+        if changes > 0 { parts.append(changes == 1 ? String(localized: "1 archivo con cambios") : String(localized: "\(changes) archivos con cambios")) }
+        if !hasRemote { parts.append(String(localized: "sin copia en un servidor")) } else if unpushed > 0 { parts.append(unpushed == 1 ? String(localized: "1 commit sin subir") : String(localized: "\(unpushed) commits sin subir")) }
+        return parts.isEmpty ? String(localized: "Todo subido") : parts.joined(separator: ", ").capitalizedFirst
     }
 }
 private extension String { var capitalizedFirst: String { prefix(1).uppercased() + dropFirst() } }

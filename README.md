@@ -1,314 +1,304 @@
 <p align="center">
-  <img src="docs/imagenes/icono.png" width="128" alt="Icono de Brisa: tres corrientes de aire sobre un fondo turquesa">
+  <img src="docs/imagenes/icono.png" width="128" alt="Brisa icon: three streams of air on a turquoise background">
 </p>
 
 <h1 align="center">Brisa</h1>
 
-<p align="center">Limpia, ordena y aligera tu Mac, viendo siempre antes qué va a pasar.</p>
+<p align="center">Clean, organize and lighten your Mac, always seeing first what’s going to happen.</p>
+
+<p align="center">English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
-  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede recuperar y los anillos de disco, memoria y procesador">
+  <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can recover and the disk, memory and processor rings">
 </p>
 
-Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet, no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
+Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It doesn’t connect to the internet, doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
 
-## Contenido
+## Contents
 
-- [Qué hace](#qué-hace)
-- [Instalación](#instalación)
-- [Permisos](#permisos)
-- [Uso](#uso)
-- [Qué limpia exactamente](#qué-limpia-exactamente)
-- [Carpetas de desarrollo](#carpetas-de-desarrollo)
-- [Organizar](#organizar)
-- [Utilidades](#utilidades)
-- [Seguridad](#seguridad)
+- [What it does](#what-it-does)
+- [Installation](#installation)
+- [Permissions](#permissions)
+- [Usage](#usage)
+- [What exactly it cleans](#what-exactly-it-cleans)
+- [Development folders](#development-folders)
+- [Organize](#organize)
+- [Utilities](#utilities)
+- [Safety](#safety)
 - [Releases](#releases)
-- [Consumo](#consumo)
-- [Desarrollo](#desarrollo)
-- [Preguntas frecuentes](#preguntas-frecuentes)
-- [Licencia](#licencia)
+- [Resource usage](#resource-usage)
+- [Development](#development)
+- [FAQ](#faq)
+- [License](#license)
 
-## Qué hace
+## What it does
 
-| Sección | Para qué sirve |
+| Section | What it’s for |
 |---|---|
-| **Inicio** | Cuánto puedes recuperar, con su vista previa a un clic, y el disco, la memoria y el procesador en vivo. |
-| **Limpiar → Mac** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en dos grupos: «Listo para limpiar» y «Revísalo antes». |
-| **Limpiar → Proyectos** (opcional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
-| **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
-| **Apps → Abiertas** | Apps por consumo de memoria; destaca las que llevas 30 minutos sin usar. |
-| **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
-| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón y cambiar volumen y brillo desde los bordes del trackpad. |
+| **Home** | How much you can recover, with its preview one click away, and live disk, memory and processor. |
+| **Clean → Mac** | Caches, temporary files, logs, Xcode leftovers, simulators and Trash, in two groups: “Ready to clean” and “Review first”. |
+| **Clean → Projects** (optional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` and their equivalents in other languages. |
+| **Organize** | Sorts files by type or projects by technology, and can be undone. |
+| **Apps → Open** | Apps by memory use; highlights the ones you haven’t used for 30 minutes. |
+| **Apps → Installed** | Uninstalls an app together with the leftovers it leaves behind. |
+| **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, and change volume and brightness from the trackpad edges. |
 
-También tiene un panel en la **barra de menús**, seis temas de color y aspecto claro, oscuro o automático.
+It also has a **menu bar** panel, six color themes and a light, dark or automatic appearance. It’s available in English and Spanish and follows your Mac’s language; to change it for Brisa only, go to **System Settings → General → Language & Region → Applications**.
 
-Lo de programar (Proyectos, simuladores, restos de Xcode y proyectos) aparece solo si Brisa ve que usas el Mac para eso. Se activa o se quita en **Ajustes → Opciones para programar**.
+The developer features (Projects, simulators, Xcode leftovers and project sorting) appear only if Brisa sees that you use the Mac for that. Turn them on or off in **Settings → Developer options**.
 
-## Instalación
+## Installation
 
-Necesitas **macOS 26 o posterior**.
+You need **macOS 26 or later**.
 
-### Desde el código
+### From source
 
-Hacen falta Xcode (probado con la versión 27.3) y [XcodeGen](https://github.com/yonaskolb/XcodeGen):
+You need Xcode (tested with version 27.3) and [XcodeGen](https://github.com/yonaskolb/XcodeGen):
 
 ```bash
 brew install xcodegen
 ```
 
-Dentro de la carpeta del proyecto:
+Inside the project folder:
 
 ```bash
 Tools/install.sh
 ```
 
-El script compila la versión final, cierra Brisa si está abierta, la copia en `~/Applications` y la abre. Para firmarla con otra cuenta, cambia `DEVELOPMENT_TEAM` en `project.yml`.
+The script builds the final version, closes Brisa if it’s open, copies it to `~/Applications` and opens it. To sign it with another account, change `DEVELOPMENT_TEAM` in `project.yml`.
 
-### Desde una release
+### From a release
 
-Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la firma.
+See [Releases](#releases): it includes the steps and a warning about signing.
 
-### Desinstalar
+### Uninstall
 
-1. Apaga «Abrir al iniciar sesión».
-2. Sal desde el menú ⋯ del panel de la barra de menús.
-3. Lleva a la papelera `~/Applications/Brisa.app`, `~/Library/Application Support/Brisa` y `~/Library/Preferences/com.sergionvte.brisa.plist`.
+1. Turn off “Open at login”.
+2. Quit from the ⋯ menu in the menu bar panel.
+3. Move `~/Applications/Brisa.app`, `~/Library/Application Support/Brisa` and `~/Library/Preferences/com.sergionvte.brisa.plist` to the Trash.
 
-## Permisos
+## Permissions
 
-| Permiso | Para qué | ¿Obligatorio? |
+| Permission | What for | Required? |
 |---|---|---|
-| Acceso total al disco | Ver la papelera y algunas cachés protegidas, como la de Safari | No; sin él, Brisa muestra lo que puede leer |
-| Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
-| Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón, los bordes del trackpad y los clics en vídeos en pausa. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca lo que escribes | Solo para eso |
-| Abrir al iniciar sesión | Arrancar con el Mac | No |
+| Full Disk Access | Seeing the Trash and some protected caches, such as Safari’s | No; without it, Brisa shows what it can read |
+| Downloads, Desktop and Documents | Organizing those folders; macOS asks the first time | Only if you organize them |
+| Accessibility | Reverse scrolling, middle click, mouse gestures, trackpad edges and clicks on paused videos. Brisa only receives scrolling, clicks and trackpad touches; never what you type | Only for that |
+| Open at login | Starting with the Mac | No |
 
-El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
+Full Disk Access is granted in **System Settings → Privacy & Security → Full Disk Access**. You then need to reopen Brisa.
 
-## Uso
+## Usage
 
-1. Pulsa **Vista previa** en Inicio para limpiar lo seguro, o elige una tarea en la barra lateral.
-2. Marca lo que quieras. Lo seguro ya viene marcado en Limpiar → Mac; en Proyectos no hay nada marcado.
-3. Pulsa **Vista previa**. Es un simulacro: hace las mismas comprobaciones que la acción real, sin mover nada, y dice qué se saltaría y por qué.
-4. Confirma. Si algo es irreversible o borra un historial de Git, antes hay que aceptar un aviso.
+1. Click **Preview** in Home to clean what’s safe, or choose a task in the sidebar.
+2. Select what you want. What’s safe is already selected in Clean → Mac; in Projects nothing is selected.
+3. Click **Preview**. It’s a dry run: it does the same checks as the real action, without moving anything, and says what would be skipped and why.
+4. Confirm. If something is irreversible or deletes a Git history, you have to accept a warning first.
 
-**Mover a la papelera no libera espacio** hasta que la vacías, desde Finder o desde Limpiar → Mac → Revísalo antes → Papelera.
+**Moving to the Trash doesn’t free up space** until you empty it, from Finder or from Clean → Mac → Review first → Trash.
 
-### Ventana, Dock y barra de menús
+### Window, Dock and menu bar
 
-<img src="docs/imagenes/barra.png" width="300" alt="Panel de la barra de menús con memoria, procesador, disco y las apps que más gastan">
+<img src="docs/imagenes/barra.png" width="300" alt="Menu bar panel, in Spanish, with memory, processor, disk and the apps that use the most">
 
-- Con la ventana abierta, Brisa aparece en el Dock.
-- Al cerrarla sale del Dock y se queda en la barra de menús.
-- Para volver a abrirla, usa el panel de la barra, Spotlight o Finder.
-- Si arranca al iniciar sesión, aparece solo en la barra, sin ventana ni Dock.
-- «Abrir al iniciar sesión» está en Ajustes y solo funciona con la app en `/Applications` o `~/Applications`.
+- While the window is open, Brisa appears in the Dock.
+- When you close it, Brisa leaves the Dock and stays in the menu bar.
+- To open it again, use the menu bar panel, Spotlight or Finder.
+- If it starts at login, it appears only in the menu bar, with no window or Dock icon.
+- “Open at login” is in Settings and only works with the app in `/Applications` or `~/Applications`.
 
-### Atajos
+### Shortcuts
 
-| Atajo | Acción |
+| Shortcut | Action |
 |---|---|
-| <kbd>⌘1</kbd> a <kbd>⌘5</kbd> | Inicio, Limpiar, Organizar, Apps y Utilidades |
-| <kbd>⌘,</kbd> | Ajustes |
-| <kbd>⌘R</kbd> | Volver a buscar en Inicio, Limpiar u Organizar |
-| <kbd>⌘W</kbd> | Cerrar la ventana y dejar Brisa en la barra |
-| <kbd>⌘Q</kbd> | Salir del todo |
+| <kbd>⌘1</kbd> to <kbd>⌘5</kbd> | Home, Clean, Organize, Apps and Utilities |
+| <kbd>⌘,</kbd> | Settings |
+| <kbd>⌘R</kbd> | Search again in Home, Clean or Organize |
+| <kbd>⌘W</kbd> | Close the window and leave Brisa in the menu bar |
+| <kbd>⌘Q</kbd> | Quit completely |
 
-## Qué limpia exactamente
+## What exactly it cleans
 
-| Categoría | Dónde | ¿Marcado? | Destino |
+| Category | Where | Selected? | Destination |
 |---|---|---|---|
-| Cachés | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Sí | Papelera |
-| Temporales | `/private/tmp`, `/private/var/tmp` y la carpeta temporal del usuario; solo lo tuyo que nadie ha tocado en 3 días | Sí | Papelera |
-| Registros | `~/Library/Logs`, informes de fallos | Sí | Papelera |
-| Restos de Xcode | `DerivedData`, `iOS DeviceSupport` | Sí | Papelera |
-| Versiones archivadas de Xcode | `Archives` | **No**: sirven para leer los fallos de lo ya publicado | Papelera |
-| Simuladores | Los apagados, con sus apps y datos | **No** | **Definitivo** |
-| Sistemas de simulador | Versiones de iOS, watchOS y demás que descargó Xcode; suelen contar como «Datos del sistema» | **No**, con aviso | **Definitivo**; se vuelven a descargar en Xcode |
-| Restos de apps desinstaladas | Carpetas de `~/Library` con el identificador de una app que ya no está | **No**, con aviso | Papelera |
-| Papelera | `~/.Trash` | **No** | **Definitivo** |
+| Caches | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Yes | Trash |
+| Temporary files | `/private/tmp`, `/private/var/tmp` and the user’s temporary folder; only yours and untouched for 3 days | Yes | Trash |
+| Logs | `~/Library/Logs`, crash reports | Yes | Trash |
+| Xcode leftovers | `DerivedData`, `iOS DeviceSupport` | Yes | Trash |
+| Xcode archived versions | `Archives` | **No**: they’re needed to read crashes of what you’ve already released | Trash |
+| Simulators | The ones that are shut down, with their apps and data | **No** | **Permanent** |
+| Simulator systems | Versions of iOS, watchOS and others downloaded by Xcode; they usually count as “System Data” | **No**, with a warning | **Permanent**; download them again in Xcode |
+| Leftovers from uninstalled apps | `~/Library` folders with the identifier of an app that’s no longer there | **No**, with a warning | Trash |
+| Trash | `~/.Trash` | **No** | **Permanent** |
 
 > [!WARNING]
-> **Sistemas de simulador:** al quitar uno, sus simuladores dejan de funcionar hasta que lo descargues otra vez.
-> **Restos de apps:** puede haber datos tuyos, como bases de datos de Docker o partidas guardadas. Solo se ofrecen si no queda ninguna app del mismo fabricante, pero revisa cada carpeta.
+> **Simulator systems:** when you remove one, its simulators stop working until you download it again.
+> **App leftovers:** there may be data of yours, such as Docker databases or saved games. They’re only offered if no app from the same developer remains, but review each folder.
 
-Queda fuera a propósito:
+Left out on purpose:
 
-- **Cachés de Apple**, salvo la de Safari.
-- **Cachés de apps abiertas.** Se comprueba otra vez justo antes de limpiar.
-- **«Purgar» la memoria.** macOS la vuelve a llenar enseguida; lo que ayuda es cerrar apps.
-- **La caché de DNS y `sleepimage`.** Piden permisos de administrador y no dan espacio útil.
-- **Los `.DS_Store`.** Casi no ocupan y guardan cómo ves cada carpeta.
+- **Apple caches**, except Safari’s.
+- **Caches of open apps.** This is checked again right before cleaning.
+- **“Purging” memory.** macOS fills it again right away; what helps is closing apps.
+- **The DNS cache and `sleepimage`.** They need administrator permission and don’t free useful space.
+- **`.DS_Store` files.** They take almost no space and store how you view each folder.
 
-## Carpetas de desarrollo
+## Development folders
 
-Una carpeta solo cuenta si la acompaña el archivo que demuestra que se puede recrear. Un `build` o un `vendor` cualquiera no se toca.
+A folder only counts if it sits next to the file that proves it can be recreated. A random `build` or `vendor` isn’t touched.
 
-| Lenguaje | Carpetas | Se reconoce por |
+| Language | Folders | Recognized by |
 |---|---|---|
-| Python | `.venv`, `venv`, `env` | `pyvenv.cfg` dentro |
-| Python | `.tox`, `.nox` | `tox.ini`, `noxfile.py` o `pyproject.toml` |
-| JavaScript y TypeScript | `node_modules`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.parcel-cache`, `.angular` | `package.json` |
-| Go | `vendor` | `go.mod` y `modules.txt` dentro |
+| Python | `.venv`, `venv`, `env` | `pyvenv.cfg` inside |
+| Python | `.tox`, `.nox` | `tox.ini`, `noxfile.py` or `pyproject.toml` |
+| JavaScript and TypeScript | `node_modules`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.parcel-cache`, `.angular` | `package.json` |
+| Go | `vendor` | `go.mod`, and `modules.txt` inside |
 | Rust | `target` | `Cargo.toml` |
-| Java y Kotlin | `target`, `build`, `.gradle` | `pom.xml` o archivos de Gradle |
-| Swift | `.build`, `Pods` | `Package.swift` o `Podfile` |
-| C y C++ | `build`, `cmake-build-*` | `CMakeCache.txt` dentro |
-| .NET | `bin`, `obj` | `*.csproj`, `*.fsproj` o `*.vbproj` |
-| PHP | `vendor` | `composer.json` y `autoload.php` dentro |
-| Dart y Flutter | `.dart_tool`, `build` | `pubspec.yaml` |
+| Java and Kotlin | `target`, `build`, `.gradle` | `pom.xml` or Gradle files |
+| Swift | `.build`, `Pods` | `Package.swift` or `Podfile` |
+| C and C++ | `build`, `cmake-build-*` | `CMakeCache.txt` inside |
+| .NET | `bin`, `obj` | `*.csproj`, `*.fsproj` or `*.vbproj` |
+| PHP | `vendor` | `composer.json`, and `autoload.php` inside |
+| Dart and Flutter | `.dart_tool`, `build` | `pubspec.yaml` |
 | Elixir | `_build`, `deps` | `mix.exs` |
 | Zig | `.zig-cache`, `zig-out` | `build.zig` |
 | Terraform | `.terraform` | `*.tf` |
 
-Incluye además las descargas comunes de cada herramienta, como `~/go/pkg/mod`, `~/.cargo/registry` o `~/.gradle/caches`.
+It also includes each tool’s shared downloads, such as `~/go/pkg/mod`, `~/.cargo/registry` or `~/.gradle/caches`.
 
-- Si la carpeta está guardada en Git, no se ofrece.
-- La búsqueda baja hasta ocho niveles y no entra en carpetas ocultas ni en `~/Library`.
+- If the folder is tracked by Git, it isn’t offered.
+- The search goes up to eight levels deep and doesn’t enter hidden folders or `~/Library`.
 
-### Historial de Git
+### Git history
 
-Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los archivos se quedan. Por eso:
+Removing a `.git` deletes **all the local commits** of that project; the files stay. That’s why:
 
-- nunca viene marcado;
-- muestra los archivos con cambios, los commits sin subir y si no tiene servidor remoto;
-- queda bloqueado si hay *worktrees* que dependen de él;
-- pide aceptar un aviso antes de continuar.
+- it’s never selected by default;
+- it shows changed files, unpushed commits and whether there’s no remote;
+- it’s locked if any worktrees depend on it;
+- it asks you to accept a warning before continuing.
 
-## Organizar
+## Organize
 
-**Archivos por tipo** reparte los archivos sueltos en Imágenes, Videos, Audio, Documentos, Código, Datos, Comprimidos, Ejecutables, Fuentes, Torrents y Otros. No entra en subcarpetas ni toca archivos ocultos, enlaces o descargas a medias.
+**Files by type** sorts loose files into Images, Videos, Audio, Documents, Code, Data, Archives, Executables, Fonts, Torrents and Other. The folders are named in the app’s language. It doesn’t enter subfolders or touch hidden files, links or unfinished downloads.
 
-**Proyectos por tecnología** detecta Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift y Fullstack. No hay ninguno marcado, porque mover un proyecto puede romper rutas guardadas y entornos virtuales. Los que tienen *worktrees* de Git no se mueven.
+**Projects by technology** detects Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift and Fullstack. None is selected, because moving a project can break saved paths and virtual environments. Projects with Git worktrees aren’t moved.
 
-- Nunca sobrescribe: si el nombre existe, añade un número.
-- **Deshacer** revierte la última organización. Se guardan las 20 más recientes.
-- No acepta tu carpeta personal entera, `~/Library`, carpetas ocultas ni repositorios de Git. iCloud Drive sí.
+- It never overwrites: if the name exists, it adds a number.
+- **Undo** reverts the last organization. The 20 most recent are kept.
+- It doesn’t accept your whole home folder, `~/Library`, hidden folders or Git repositories. iCloud Drive is fine.
 
-## Utilidades
+## Utilities
 
-Se activan en la sección Utilidades o desde la barra de menús.
+Turn them on in the Utilities section or from the menu bar.
 
-| Utilidad | Qué hace | Cómo ahorra |
+| Utility | What it does | How it saves resources |
 |---|---|---|
-| **Mantener despierto** | Evita que el Mac se duerma solo durante 30 minutos, 1 hora, 2 horas o sin límite. Al cerrar la tapa se duerme igual | Lo gestiona macOS; Brisa no comprueba nada mientras tanto |
-| **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
-| **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
-| **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, uno por gesto, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
-| **Bordes del trackpad** | Un dedo que sube o baja por el borde derecho cambia el volumen; por el izquierdo, el brillo. Con el indicador de macOS | Descarta en el primer contacto los dedos que no empiezan en el borde |
+| **Keep awake** | Stops the Mac from going to sleep on its own for 30 minutes, 1 hour, 2 hours or with no limit. It still sleeps when you close the lid | macOS handles it; Brisa checks nothing meanwhile |
+| **Reverse scrolling** | Changes the direction of the mouse, the trackpad or both, separately. The Magic Mouse goes with the trackpad | Only runs while you scroll |
+| **Middle click** | With three fingers on the trackpad, with the left and right mouse buttons at once, or both ways | Only runs when you click or touch the trackpad |
+| **Mouse gestures** | With the left and right buttons held together, moving the mouse is like swiping with three fingers: sideways switches desktops, one per gesture, up opens Mission Control and down shows the app’s windows. Without moving, it’s a middle click only if that option is selected in “Middle click” | Only runs while the buttons are held |
+| **Trackpad edges** | One finger sliding up or down the right edge changes the volume; the left edge, the brightness. With the macOS indicator | Discards at first contact any finger that doesn’t start on the edge |
 
-- El desplazamiento, el clic central y los gestos necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
-- El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
-- Los vídeos en pausa de Safari a pantalla completa responden al clic sin encender nada. La capa de Texto en vivo los tapa y se queda con los clics; Brisa separa unos puntos el momento de soltar para que lleguen a la página. Solo ocurre con esa capa puesta, y la consulta se hace mientras pulsas, sin retrasar el clic.
-- Los bordes del trackpad solo cuentan con un dedo que se apoya en los últimos 4 mm y se mueve unos 6 mm en vertical. No responden si acabas de escribir (Brisa mira cuánto hace de la última tecla, no cuál fue), si pulsas o si hay otro dedo. El puntero se queda quieto durante el gesto. No funciona en el borde del Magic Mouse.
-- Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
-- El gesto de tres dedos lee el trackpad con `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
-- «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
-- Al apagar una utilidad deja de ejecutarse en ese momento. Al salir de Brisa se apagan todas; cerrar solo la ventana no las apaga, porque Brisa sigue en la barra de menús.
-- «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.
-- Si tienes abierta otra app que haga lo mismo, como Scroll Reverser o MiddleClick, Brisa te avisa: usa solo una, porque invertir dos veces lo deja como estaba.
-- Las releases llevan firma local, así que al actualizar puede que macOS vuelva a pedir el permiso.
+- Scrolling, middle click and gestures need the **Accessibility** permission. macOS asks for it when you turn them on.
+- The two-button click works like `Emulate3Buttons` on Linux: when the first button goes down it waits up to 50 ms for the other. If you release it or start dragging, it stops waiting. A normal click reaches the app as is, without being copied. It only affects the mouse: trackpad clicks pass through untouched. It’s off by default. Mouse gestures wait the same time.
+- Paused videos in full-screen Safari respond to clicks without turning anything on. The Live Text layer covers them and keeps the clicks; Brisa shifts the release by a few points so they reach the page. This only happens while that layer is there, and the check is done while you press, without delaying the click.
+- Trackpad edges only count a finger that rests on the last 4 mm and moves about 6 mm vertically. They don’t respond if you’ve just been typing (Brisa looks at how long ago the last key was, not which one), if you press or if there’s another finger. The pointer stays still during the gesture. It doesn’t work on the edge of the Magic Mouse.
+- Mouse gestures imitate trackpad events, which Apple doesn’t document: a future version of macOS could change them. They respect the gestures you have enabled in System Settings. While they’re on, the two buttons can’t be used to drag with the middle button.
+- The three-finger gesture reads the trackpad with `MultitouchSupport`, a private Apple framework, because macOS offers no other way. A future version of macOS could change it.
+- “Look up” and “Three-finger drag”, in the trackpad settings, use the same gesture.
+- When you turn off a utility, it stops running at that moment. Quitting Brisa turns them all off; just closing the window doesn’t, because Brisa stays in the menu bar.
+- “Keep awake” turns off when you quit Brisa and isn’t remembered when you open it again.
+- If another app that does the same is open, such as Scroll Reverser or MiddleClick, Brisa tells you: use only one, because reversing twice leaves it as it was.
+- Releases have a local signature, so macOS may ask for the permission again when you update.
 
-## Seguridad
+## Safety
 
-- **Lista blanca.** Solo se retiran elementos que están directamente en carpetas conocidas; todo lo demás se rechaza.
-- **Sin atajos.** Las rutas se resuelven antes de actuar, así que un enlace simbólico no puede desviar un borrado.
-- **Doble comprobación.** Lo que se vio en la búsqueda se verifica otra vez al actuar.
-- **Papelera primero.** Solo son definitivos los simuladores, sus sistemas y vaciar la papelera.
-- **Procesos del sistema bloqueados.** Cerrar una app es un cierre normal, que te deja guardar. Forzarlo es aparte y pide confirmación.
-- **Restos con posibles datos tuyos** aparecen sin marcar al desinstalar.
-- **Sin red ni telemetría.** Brisa no hace ninguna conexión.
+- **Allowlist.** Only items directly inside known folders are removed; everything else is rejected.
+- **No shortcuts.** Paths are resolved before acting, so a symbolic link can’t redirect a deletion.
+- **Double check.** What was seen in the search is verified again when acting.
+- **Trash first.** Only simulators, their systems and emptying the Trash are permanent.
+- **System processes locked.** Closing an app is a normal quit, which lets you save. Forcing it is separate and asks for confirmation.
+- **Leftovers that may contain your data** appear unselected when uninstalling.
+- **No network or telemetry.** Brisa makes no connections.
 
 ## Releases
 
-Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y los cambios de cada una en [CHANGELOG.md](CHANGELOG.md).
+Published versions are in the repository’s **Releases** tab, and the changes in each one in [CHANGELOG.md](CHANGELOG.md).
 
-| Versión | Requisitos | Contenido |
-|---|---|---|
-| **1.4.0** | macOS 26 o posterior | Volumen y brillo desde los bordes del trackpad: [ver cambios](CHANGELOG.md#140) |
-| **1.3.2** | macOS 26 o posterior | Los vídeos en pausa de Safari vuelven a responder al clic: [ver cambios](CHANGELOG.md#132) |
-| **1.3.1** | macOS 26 o posterior | Cierra siempre los hilos de las utilidades y deja de medir al salir de cada pantalla: [ver cambios](CHANGELOG.md#131) |
-| **1.3.0** | macOS 26 o posterior | Interfaz más simple, nuevo aspecto y un escritorio por gesto del ratón: [ver cambios](CHANGELOG.md#130) |
-| **1.2.1** | macOS 26 o posterior | Ajustes en la ventana, arranque silencioso y utilidades más coherentes: [ver cambios](CHANGELOG.md#121) |
-| **1.2.0** | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |
-| **1.1.0** | macOS 26 o posterior | Rediseño, bienvenida, iconos propios y menos consumo: [ver cambios](CHANGELOG.md#110) |
-| **1.0.0** | macOS 26 o posterior | Primera versión: [ver cambios](CHANGELOG.md#100) |
+### Download and install
 
-### Descargar e instalar
-
-1. Descarga `Brisa-X.Y.Z.zip` y `Brisa-X.Y.Z.zip.sha256`.
-2. Comprueba que el archivo llegó bien:
+1. Download `Brisa-X.Y.Z.zip` and `Brisa-X.Y.Z.zip.sha256`.
+2. Check that the file arrived intact:
 
    ```bash
    shasum -a 256 -c Brisa-X.Y.Z.zip.sha256
    ```
 
-3. Descomprímelo y mueve `Brisa.app` a tu carpeta Aplicaciones.
+3. Unzip it and move `Brisa.app` to your Applications folder.
 
 > [!IMPORTANT]
-> Las releases llevan una firma local, sin identidad (*ad hoc*), y **no están notarizadas por Apple**, así que macOS puede bloquearlas en otros Mac. Distribuirlas sin avisos requiere un certificado *Developer ID* y notarización. Mientras tanto, en otro equipo lo recomendable es [compilar desde el código](#desde-el-código).
+> Releases have a local signature, with no identity (*ad hoc*), and **aren’t notarized by Apple**, so macOS may block them on other Macs. Distributing them without warnings requires a *Developer ID* certificate and notarization. Until then, on another computer it’s best to [build from source](#from-source).
 
-### Numeración
+### Version numbers
 
-Se usa [SemVer](https://semver.org/lang/es/), `MAYOR.MENOR.PARCHE`:
+They follow [SemVer](https://semver.org), `MAJOR.MINOR.PATCH`:
 
-- **MAYOR:** cambia algo que ya usabas o sube la versión mínima de macOS.
-- **MENOR:** funciones nuevas.
-- **PARCHE:** correcciones.
+- **MAJOR:** something you already used changes, or the minimum macOS version goes up.
+- **MINOR:** new features.
+- **PATCH:** fixes.
 
-### Publicar una versión
+### Publishing a version
 
-1. Cambia `MARKETING_VERSION` en `project.yml` y suma 1 a `CURRENT_PROJECT_VERSION`.
-2. Añade la sección `## [X.Y.Z]` a `CHANGELOG.md`; será el texto de la release.
-3. Actualiza la tabla de arriba.
-4. Prepara los archivos en `dist/`, sin publicar nada:
+1. Change `MARKETING_VERSION` in `project.yml` and add 1 to `CURRENT_PROJECT_VERSION`.
+2. Add the `## [X.Y.Z]` section to `CHANGELOG.md`; it becomes the release text.
+3. Prepare the files in `dist/`, without publishing anything:
 
    ```bash
    Tools/release.sh
    ```
 
-5. Guarda los cambios, súbelos a `main` y publica. Necesita [GitHub CLI](https://cli.github.com) con la sesión iniciada:
+4. Commit, push to `main` and publish. This needs the [GitHub CLI](https://cli.github.com), signed in:
 
    ```bash
    Tools/release.sh --publicar
    ```
 
-El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma SHA-256. Con `--publicar` crea también la etiqueta `vX.Y.Z` y la release. Se detiene si hay cambios sin guardar, commits sin subir o una versión repetida.
+The script runs the tests, builds, verifies the signature and creates the `.zip` and its SHA-256 checksum. With `--publicar` it also creates the `vX.Y.Z` tag and the release. It stops if there are uncommitted changes, unpushed commits or a repeated version.
 
-## Consumo
+## Resource usage
 
-| Situación | Procesador | Memoria |
+| Situation | Processor | Memory |
 |---|---|---|
-| Arrancada con el Mac, sin haber abierto nada | Sin actividad apreciable | unos 19 MB |
-| Ventana cerrada después de usarla | Sin actividad apreciable | entre 45 y 48 MB |
-| Ventana abierta en Inicio | menos del 1 % de un núcleo | entre 45 y 56 MB |
-| Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
-| Panel de la barra abierto, al segundo | 0,7 % de un núcleo | unos 28 MB |
+| Started with the Mac, nothing opened yet | No noticeable activity | about 19 MB |
+| Window closed after using it | No noticeable activity | between 45 and 48 MB |
+| Window open in Home | less than 1% of one core | between 45 and 56 MB |
+| Window open in Utilities or Settings | up to 0.1% of one core | between 45 and 56 MB |
+| Menu bar panel open, updating every second | 0.7% of one core | about 28 MB |
 
-Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace posible:
+Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it possible:
 
-- **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ven Inicio, Apps → Abiertas o el panel. Si falta memoria, avisa macOS.
-- **Sin imágenes grandes.** El fondo es una imagen diminuta estirada y las tarjetas no usan bordes degradados, que ocupaban hasta 20 MB cada uno.
-- **Al cerrar la ventana se suelta la interfaz** a los pocos segundos.
-- **Los medidores son capas de Core Animation**, que anima el servidor gráfico y no la app.
-- **Solo se redibuja lo que cambia.** Cada medidor es una vista independiente y las lecturas se redondean a lo que se muestra.
-- **Se recuerda a qué app pertenece cada proceso** en vez de preguntarlo en cada lectura.
+- **Nothing in view, nothing running.** `Monitor` only has a timer while Home, Apps → Open or the panel are visible. If memory runs low, macOS sends a notification.
+- **No large images.** The background is a tiny stretched image, and the cards don’t use gradient borders, which took up to 20 MB each.
+- **Closing the window releases the interface** within a few seconds.
+- **The meters are Core Animation layers**, animated by the window server and not by the app.
+- **Only what changes is redrawn.** Each meter is a separate view, and readings are rounded to what’s shown.
+- **It remembers which app each process belongs to** instead of asking on every reading.
 
-## Desarrollo
+## Development
 
-### Estructura
+### Structure
 
-| Ruta | Contenido |
+| Path | Contents |
 |---|---|
-| `Core/` | Lógica sin interfaz: seguridad, búsqueda, limpieza, organizador, procesos y medidores |
-| `App/` | Interfaz SwiftUI, barra de menús, temas e icono |
-| `Tests/` | Tests de `Core`, con carpetas temporales |
-| `Tools/` | `test.sh`, `install.sh` y `release.sh` |
-| `docs/` | Diseño, plan e imágenes |
-| `project.yml` | Definición del proyecto para XcodeGen |
+| `Core/` | Logic without interface: safety, search, cleaning, organizer, processes and meters |
+| `App/` | SwiftUI interface, menu bar, themes, icon and translations |
+| `Tests/` | Tests for `Core`, using temporary folders |
+| `Tools/` | `test.sh`, `install.sh` and `release.sh` |
+| `docs/` | Design, plan (in Spanish) and images |
+| `project.yml` | Project definition for XcodeGen |
 
-`Brisa.xcodeproj` no está en el repositorio porque se genera. Para trabajar en Xcode:
+`Brisa.xcodeproj` isn’t in the repository because it’s generated. To work in Xcode:
 
 ```bash
 xcodegen generate && open Brisa.xcodeproj
@@ -320,38 +310,39 @@ xcodegen generate && open Brisa.xcodeproj
 Tools/test.sh
 ```
 
-Compila una vez y ejecuta los grupos en paralelo. Trabajan en carpetas temporales y no tocan tus archivos.
+It builds once and runs the groups in parallel. They work in temporary folders and don’t touch your files.
 
-### Cómo añadir cosas
+### Adding things
 
-- **Un lenguaje:** una `Rule` nueva en `Core/DevFolders.swift` y su caso en `Tests/DevFoldersTests.swift`.
-- **Una carpeta que limpiar:** `cleanupRoots` o `singleFolders` en `Core/SafetyPolicy.swift`, con su test.
-- **Un tema:** un caso en `App/Theme.swift`.
-- **Un icono de la interfaz:** un caso en `App/BrisaIcon.swift`, sobre una cuadrícula de 24 puntos.
-- **El icono de la app:** `App/AppIcon.icon` se abre con Icon Composer, incluido en Xcode.
+- **A text:** write it in Spanish with `String(localized:)` and add its English version to `App/Localizable.xcstrings`.
+- **A language:** a new `Rule` in `Core/DevFolders.swift` and its case in `Tests/DevFoldersTests.swift`.
+- **A folder to clean:** `cleanupRoots` or `singleFolders` in `Core/SafetyPolicy.swift`, with its test.
+- **A theme:** a case in `App/Theme.swift`.
+- **An interface icon:** a case in `App/BrisaIcon.swift`, on a 24-point grid.
+- **The app icon:** `App/AppIcon.icon` opens with Icon Composer, included in Xcode.
 
-Toda acción que mueva o borre debe pasar por `FileOperations`, para que la vista previa pueda simularla.
+Any action that moves or deletes must go through `FileOperations`, so the preview can simulate it.
 
-## Preguntas frecuentes
+## FAQ
 
-**«Datos del sistema» ocupa muchísimo. ¿Se puede limpiar?**
-En parte. Ahí macOS mezcla cachés, sistemas de simulador, contenedores y datos de apps; Brisa cubre los que se pueden identificar con seguridad. Lo que aparece como «macOS» es el propio sistema y no se toca.
+**“System Data” takes up a huge amount. Can it be cleaned?**
+Partly. macOS mixes caches, simulator systems, containers and app data there; Brisa covers the ones that can be identified safely. What appears as “macOS” is the system itself and isn’t touched.
 
-**He limpiado y sigo con el mismo espacio.**
-Falta vaciar la papelera.
+**I’ve cleaned and I still have the same space.**
+You still need to empty the Trash.
 
-**¿Por qué una caché sale bloqueada?**
-Su app está abierta. Ciérrala y analiza de nuevo.
+**Why is a cache locked?**
+Its app is open. Close it and scan again.
 
-**¿Por qué Safari parece usar tan poca memoria?**
-macOS ejecuta las pestañas como procesos aparte y Brisa no los suma.
+**Why does Safari seem to use so little memory?**
+macOS runs tabs as separate processes and Brisa doesn’t add them up.
 
-**He quitado un `.venv` o un `node_modules`. ¿Cómo lo recupero?**
-Devuélvelo desde la papelera o usa el comando que Brisa muestra junto a cada carpeta.
+**I removed a `.venv` or a `node_modules`. How do I get it back?**
+Put it back from the Trash or use the command Brisa shows next to each folder.
 
-**No puedo desinstalar una app.**
-Si pertenece al administrador, Brisa no tiene permiso. Arrástrala a la papelera desde Finder.
+**I can’t uninstall an app.**
+If it belongs to the administrator, Brisa doesn’t have permission. Drag it to the Trash from Finder.
 
-## Licencia
+## License
 
-Todavía no se ha elegido una licencia. Mientras no haya un archivo `LICENSE`, se reservan todos los derechos.
+No license has been chosen yet. As long as there’s no `LICENSE` file, all rights are reserved.

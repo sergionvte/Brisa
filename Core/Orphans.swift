@@ -32,7 +32,7 @@ struct Orphans: Sendable {
                 guard allows(url, policy: policy) else { return nil }
                 let bytes = CleanupScanner.size(of: url)
                 guard bytes >= Self.minimumBytes else { return nil }
-                return CleanupItem(name: url.lastPathComponent, detail: "~/\(root): no encuentro la app", bytes: bytes,
+                return CleanupItem(name: url.lastPathComponent, detail: String(localized: "~/\(root): no encuentro la app"), bytes: bytes,
                                    category: .orphans, target: .file(url), needsThought: true)
             }
         }

@@ -9,40 +9,40 @@ struct UtilitiesView: View {
     var body: some View {
         @Bindable var utilities = utilities
         Page {
-            PageHeader(title: "Utilidades")
+            PageHeader(title: String(localized: "Utilidades"))
         } content: {
             PermissionNotice()
             VStack(alignment: .leading, spacing: 24) {
-                row(.coffee, "Mantener despierto", "Tu Mac no se duerme solo.",
+                row(.coffee, String(localized: "Mantener despierto"), String(localized: "Tu Mac no se duerme solo."),
                     isOn: Binding { utilities.isAwake } set: { if $0 != utilities.isAwake { utilities.toggleAwake() } }) {
                     HStack(spacing: 12) {
                         Text("Durante").accessibilityHidden(true)
-                        Segments(title: "Durante", options: Utilities.Duration.allCases, selection: $utilities.duration) { $0.title }
+                        Segments(title: String(localized: "Durante"), options: Utilities.Duration.allCases, selection: $utilities.duration) { $0.title }
                         Spacer(minLength: 0)
                         Text(utilities.awakeStatus).monospacedDigit().foregroundStyle(Palette.muted)
                     }
                     Toggle("Dejar que se apague la pantalla", isOn: $utilities.allowsDisplaySleep)
-                    note("Al cerrar la tapa se duerme igual.")
+                    note(String(localized: "Al cerrar la tapa se duerme igual."))
                 }
-                row(.scroll, "Invertir el desplazamiento", "La rueda o el trackpad, al revés.",
+                row(.scroll, String(localized: "Invertir el desplazamiento"), String(localized: "La rueda o el trackpad, al revés."),
                     isOn: utilities.master(\.reversesWheel, lingers: $scrollLingers), lingers: scrollLingers) {
                     ScrollOptions(lingers: $scrollLingers)
                     if utilities.reversesWheel { rivalNotice(.wheel) }
                 }
-                row(.middleClick, "Clic central", "Abre enlaces en otra pestaña o cierra pestañas.",
+                row(.middleClick, String(localized: "Clic central"), String(localized: "Abre enlaces en otra pestaña o cierra pestañas."),
                     isOn: utilities.master(\.middleClick, lingers: $clickLingers), lingers: clickLingers) {
                     Toggle("Con tres dedos en el trackpad", isOn: utilities.option(\.middleWithFingers, of: \.middleClick, lingers: $clickLingers))
-                    if utilities.middleWithFingers { note("Puede coincidir con «Consultar» y «Arrastrar con tres dedos».") }
+                    if utilities.middleWithFingers { note(String(localized: "Puede coincidir con «Consultar» y «Arrastrar con tres dedos».")) }
                     Toggle("Con los dos botones del ratón a la vez", isOn: utilities.option(\.middleWithButtons, of: \.middleClick, lingers: $clickLingers))
-                    if utilities.middleWithButtons { note("Al mantener pulsado un botón, el clic tarda 0,05 segundos más.") }
+                    if utilities.middleWithButtons { note(String(localized: "Al mantener pulsado un botón, el clic tarda 0,05 segundos más.")) }
                     if utilities.middleClick && utilities.middleWithFingers { rivalNotice(.middleClick) }
                 }
-                row(.gestures, "Gestos con el ratón", "Pulsa los dos botones y mueve el ratón.", isOn: $utilities.mouseGestures) {
-                    note("A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app.")
-                    note(utilities.buttonsMakeMiddleClick ? "Si no mueves el ratón, es un clic central." : "Si no mueves el ratón, no pasa nada.")
+                row(.gestures, String(localized: "Gestos con el ratón"), String(localized: "Pulsa los dos botones y mueve el ratón."), isOn: $utilities.mouseGestures) {
+                    note(String(localized: "A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app."))
+                    note(utilities.buttonsMakeMiddleClick ? String(localized: "Si no mueves el ratón, es un clic central.") : String(localized: "Si no mueves el ratón, no pasa nada."))
                 }
-                row(.edges, "Bordes del trackpad", "Volumen a la derecha y brillo a la izquierda.", isOn: $utilities.trackpadEdges) {
-                    note("Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto.")
+                row(.edges, String(localized: "Bordes del trackpad"), String(localized: "Volumen a la derecha y brillo a la izquierda."), isOn: $utilities.trackpadEdges) {
+                    note(String(localized: "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto."))
                 }
             }
             .card()
@@ -69,7 +69,7 @@ struct UtilitiesView: View {
 
     @ViewBuilder private func rivalNotice(_ kind: Utilities.Kind) -> some View {
         if let name = utilities.rivals[kind]?.localizedName {
-            Notice("\(name) está abierta y hace lo mismo. Usa solo una de las dos.", action: "Cerrar \(name)") { utilities.quitRival(kind) }
+            Notice(String(localized: "\(name) está abierta y hace lo mismo. Usa solo una de las dos."), action: String(localized: "Cerrar \(name)")) { utilities.quitRival(kind) }
         }
     }
 }
@@ -110,9 +110,9 @@ struct PermissionNotice: View {
     @Environment(Utilities.self) private var utilities
     var body: some View {
         if utilities.hasFailed || utilities.needsPermission {
-            Notice(title: utilities.hasFailed ? "macOS no ha dejado activarlo" : "Falta un permiso de macOS",
-                   utilities.hasFailed ? "Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo."
-                       : "Activa Brisa en Accesibilidad para usar estas opciones. No lee lo que escribes.", action: "Abrir Ajustes") {
+            Notice(title: utilities.hasFailed ? String(localized: "macOS no ha dejado activarlo") : String(localized: "Falta un permiso de macOS"),
+                   utilities.hasFailed ? String(localized: "Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo.")
+                       : String(localized: "Activa Brisa en Accesibilidad para usar estas opciones. No lee lo que escribes."), action: String(localized: "Abrir Ajustes")) {
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             }
         }
@@ -125,19 +125,19 @@ struct QuickUtilities: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 4) {
-            tile(.coffee, "Despierto", utilities.isAwake, status: utilities.awakeUntil.map { "Hasta \($0.formatted(date: .omitted, time: .shortened))" },
-                 name: "Mantener despierto") { utilities.toggleAwake() }
-            tile(.scroll, "Invertir", utilities.reversesWheel, needsPermission: true, name: "Invertir el desplazamiento") { utilities.reversesWheel.toggle() }
-            tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, name: "Clic central") { utilities.middleClick.toggle() }
-            tile(.gestures, "Gestos", utilities.mouseGestures, needsPermission: true, name: "Gestos con el ratón") { utilities.mouseGestures.toggle() }
-            tile(.edges, "Bordes", utilities.trackpadEdges, needsPermission: true, name: "Bordes del trackpad") { utilities.trackpadEdges.toggle() }
+            tile(.coffee, String(localized: "Despierto"), utilities.isAwake, status: utilities.awakeUntil.map { String(localized: "Hasta \($0.formatted(date: .omitted, time: .shortened))") },
+                 name: String(localized: "Mantener despierto")) { utilities.toggleAwake() }
+            tile(.scroll, String(localized: "Invertir"), utilities.reversesWheel, needsPermission: true, name: String(localized: "Invertir el desplazamiento")) { utilities.reversesWheel.toggle() }
+            tile(.middleClick, String(localized: "Clic central"), utilities.middleClick, needsPermission: true, name: String(localized: "Clic central")) { utilities.middleClick.toggle() }
+            tile(.gestures, String(localized: "Gestos"), utilities.mouseGestures, needsPermission: true, name: String(localized: "Gestos con el ratón")) { utilities.mouseGestures.toggle() }
+            tile(.edges, String(localized: "Bordes"), utilities.trackpadEdges, needsPermission: true, name: String(localized: "Bordes del trackpad")) { utilities.trackpadEdges.toggle() }
         }
     }
 
     private func tile(_ icon: BrisaIcon, _ title: String, _ isOn: Bool, status: String? = nil, needsPermission: Bool = false, name: String,
                       action: @escaping () -> Void) -> some View {
         let isBlocked = isOn && needsPermission && (!utilities.isTrusted || utilities.hasFailed)
-        let state = isBlocked ? "Falta permiso" : isOn ? status ?? "Encendido" : nil
+        let state = isBlocked ? String(localized: "Falta permiso") : isOn ? status ?? String(localized: "Encendido") : nil
         return Button(action: action) {
             VStack(spacing: 4) {
                 Glyph(icon: icon, fill: isBlocked ? .caution : isOn ? .on : .neutral)
@@ -151,7 +151,7 @@ struct QuickUtilities: View {
             .frame(maxWidth: .infinity)
         }
         .buttonStyle(BareStyle())
-        .help(isBlocked ? "Activa Brisa en Ajustes del Sistema, Accesibilidad" : name)
-        .accessibilityLabel(name).accessibilityValue(state ?? "Apagado")
+        .help(isBlocked ? String(localized: "Activa Brisa en Ajustes del Sistema, Accesibilidad") : name)
+        .accessibilityLabel(name).accessibilityValue(state ?? String(localized: "Apagado"))
     }
 }

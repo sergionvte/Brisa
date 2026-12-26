@@ -95,13 +95,13 @@ final class AppModel {
         }
         let permanent = approved.count { $0.category.isPermanent }
         let warning: Preview.Warning? = if permanent > 0 {
-            .init(text: permanent == 1 ? "Entiendo que ese elemento no se podrá recuperar" : "Entiendo que \(permanent) elementos no se podrán recuperar", isDanger: true)
+            .init(text: permanent == 1 ? String(localized: "Entiendo que ese elemento no se podrá recuperar") : String(localized: "Entiendo que \(permanent) elementos no se podrán recuperar"), isDanger: true)
         } else if approved.contains(where: { $0.category == .orphans }) {
-            .init(text: "He comprobado que no necesito los datos de esas apps", isDanger: false)
+            .init(text: String(localized: "He comprobado que no necesito los datos de esas apps"), isDanger: false)
         } else { nil }
         return Preview(text: .cleanup(planned.map { .init(bytes: $0.0.bytes, isPermanent: $0.0.category.isPermanent, isSkipped: $0.1 != nil) }), groups: [
-            .init(title: "Se borran para siempre", symbol: "exclamationmark.triangle.fill", isRisky: true, rows: rows(permanent: true)),
-            .init(title: "Van a la papelera", symbol: "trash", rows: rows(permanent: false)),
+            .init(title: String(localized: "Se borran para siempre"), symbol: "exclamationmark.triangle.fill", isRisky: true, rows: rows(permanent: true)),
+            .init(title: String(localized: "Van a la papelera"), symbol: "trash", rows: rows(permanent: false)),
         ], warning: warning) { Task { await self.clean(approved) } }
     }
 
@@ -130,19 +130,19 @@ final class AppModel {
 
     /// Devuelve el mensaje para el usuario.
     func uninstall(_ app: InstalledApp, leftovers: [Leftover]) async -> String {
-        guard app.bundleID != Bundle.main.bundleIdentifier else { return "Brisa no puede desinstalarse a sí misma." }
+        guard app.bundleID != Bundle.main.bundleIdentifier else { return String(localized: "Brisa no puede desinstalarse a sí misma.") }
         guard !isOpen(app) else {
-            return "\(app.name) está abierta. Ciérrala y vuelve a intentarlo."
+            return String(localized: "\(app.name) está abierta. Ciérrala y vuelve a intentarlo.")
         }
         let uninstaller = Uninstaller(home: home)
         let result = await Task.detached { Result { try uninstaller.uninstall(app, leftovers: leftovers) } }.value
         switch result {
         case .success(let failures):
             installed.removeAll { $0.id == app.id }
-            return failures.isEmpty ? "\(app.name) está en la papelera."
-                : "\(app.name) está en la papelera, pero no se pudo mover: \(failures.joined(separator: ", "))."
+            return failures.isEmpty ? String(localized: "\(app.name) está en la papelera.")
+                : String(localized: "\(app.name) está en la papelera, pero no se pudo mover: \(failures.joined(separator: ", ")).")
         case .failure(let error):
-            return "No se pudo mover \(app.name): \(error.localizedDescription) Puedes arrastrarla a la papelera desde Finder."
+            return String(localized: "No se pudo mover \(app.name): \(error.localizedDescription) Puedes arrastrarla a la papelera desde Finder.")
         }
     }
 }

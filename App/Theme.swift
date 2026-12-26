@@ -8,11 +8,11 @@ enum Theme: String, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .brisa: "Brisa"
-        case .oceano: "Océano"
-        case .lavanda: "Lavanda"
-        case .atardecer: "Atardecer"
-        case .bosque: "Bosque"
-        case .grafito: "Grafito"
+        case .oceano: String(localized: "Océano")
+        case .lavanda: String(localized: "Lavanda")
+        case .atardecer: String(localized: "Atardecer")
+        case .bosque: String(localized: "Bosque")
+        case .grafito: String(localized: "Grafito")
         }
     }
 
@@ -89,9 +89,9 @@ enum Appearance: String, CaseIterable {
     case system, light, dark
     var title: String {
         switch self {
-        case .system: "Automático"
-        case .light: "Claro"
-        case .dark: "Oscuro"
+        case .system: String(localized: "Automático")
+        case .light: String(localized: "Claro")
+        case .dark: String(localized: "Oscuro")
         }
     }
     static var current: Appearance { UserDefaults.standard.string(forKey: "appearance").flatMap(Self.init) ?? .system }

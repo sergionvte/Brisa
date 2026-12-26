@@ -54,16 +54,16 @@ struct Organizer: Sendable {
             case .projects:
                 guard values.isDirectory == true, values.isPackage != true, !ProjectKind.groups.contains(name) else { continue }
                 if ProjectKind.isLinkedByGit(child) {
-                    plan.skipped.append(.init(name: name, reason: "Tiene copias de trabajo de Git enlazadas y moverlo las rompería."))
+                    plan.skipped.append(.init(name: name, reason: String(localized: "Tiene copias de trabajo de Git enlazadas y moverlo las rompería.")))
                     continue
                 }
                 guard let kind = ProjectKind.detect(child) else {
-                    plan.skipped.append(.init(name: name, reason: "No reconozco su tecnología."))
+                    plan.skipped.append(.init(name: name, reason: String(localized: "No reconozco su tecnología.")))
                     continue
                 }
                 // En macOS "go" y "Go" son la misma carpeta: no se meten proyectos dentro de otro.
                 let clashes = names.contains { $0 != kind && $0.caseInsensitiveCompare(kind) == .orderedSame }
-                group = clashes ? "Proyectos \(kind)" : kind
+                group = clashes ? String(localized: "Proyectos \(kind)") : kind
             }
             let target = freeURL(in: folder.appending(path: group), name: name, taken: taken)
             taken.insert(target.path.lowercased())
@@ -76,23 +76,23 @@ struct Organizer: Sendable {
         let path = folder.resolvingSymlinksInPath().standardizedFileURL.pathComponents
         let base = home.resolvingSymlinksInPath().standardizedFileURL.pathComponents
         guard path.count > base.count, path.starts(with: base) else {
-            throw BrisaError("Elige una carpeta que esté dentro de la tuya.")
+            throw BrisaError(String(localized: "Elige una carpeta que esté dentro de la tuya."))
         }
         let inside = Array(path.dropFirst(base.count))
         let isICloud = inside.starts(with: ["Library", "Mobile Documents", "com~apple~CloudDocs"])
         guard !inside[0].hasPrefix("."), inside[0] != "Library" || isICloud else {
-            throw BrisaError("Esa carpeta la usan macOS y tus apps: desordenarla podría estropearlas.")
+            throw BrisaError(String(localized: "Esa carpeta la usan macOS y tus apps: desordenarla podría estropearlas."))
         }
         guard !folder.appending(path: ".git").existsWithoutFollowingLinks else {
-            throw BrisaError("Esa carpeta es un proyecto de Git: mover sus archivos lo rompería.")
+            throw BrisaError(String(localized: "Esa carpeta es un proyecto de Git: mover sus archivos lo rompería."))
         }
     }
 
     /// Simulacro de un movimiento: `nil` si saldría bien.
     func problem(with move: OrganizerMove) -> String? {
-        if !move.from.existsWithoutFollowingLinks { return "Ya no está en su sitio." }
-        if move.to.existsWithoutFollowingLinks { return "Ya hay otro con ese nombre." }
-        return FileManager.default.isDeletableFile(atPath: move.from.path(percentEncoded: false)) ? nil : "No tienes permiso para moverlo."
+        if !move.from.existsWithoutFollowingLinks { return String(localized: "Ya no está en su sitio.") }
+        if move.to.existsWithoutFollowingLinks { return String(localized: "Ya hay otro con ese nombre.") }
+        return FileManager.default.isDeletableFile(atPath: move.from.path(percentEncoded: false)) ? nil : String(localized: "No tienes permiso para moverlo.")
     }
 
     // MARK: Aplicar y deshacer
@@ -160,22 +160,22 @@ enum FileKind {
     static let unfinished: Set<String> = ["crdownload", "download", "part", "partial", "icloud"]
 
     private static let extensions: [String: String] = [
-        "Imágenes": "jpg jpeg png gif bmp svg webp tiff tif heic heif raw cr2 nef ico avif",
-        "Videos": "mp4 mov avi mkv wmv flv webm m4v 3gp mpeg mpg",
-        "Audio": "mp3 wav flac aac ogg wma m4a opus aiff mid midi",
-        "Documentos": "pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf md csv epub pages numbers key tex",
-        "Código": "py js jsx ts tsx html css scss json xml yaml yml sh bash zsh sql rb go rs c cpp h java kt swift php lua r ipynb toml ini cfg",
-        "Datos": "parquet db sqlite sqlite3",
-        "Comprimidos": "zip tar gz bz2 xz 7z rar tgz",
-        "Ejecutables": "exe msi dmg pkg deb rpm apk iso bin",
-        "Fuentes": "ttf otf woff woff2 eot",
-        "Torrents": "torrent",
+        String(localized: "Imágenes"): "jpg jpeg png gif bmp svg webp tiff tif heic heif raw cr2 nef ico avif",
+        String(localized: "Videos"): "mp4 mov avi mkv wmv flv webm m4v 3gp mpeg mpg",
+        String(localized: "Audio"): "mp3 wav flac aac ogg wma m4a opus aiff mid midi",
+        String(localized: "Documentos"): "pdf doc docx xls xlsx ppt pptx odt ods odp txt rtf md csv epub pages numbers key tex",
+        String(localized: "Código"): "py js jsx ts tsx html css scss json xml yaml yml sh bash zsh sql rb go rs c cpp h java kt swift php lua r ipynb toml ini cfg",
+        String(localized: "Datos"): "parquet db sqlite sqlite3",
+        String(localized: "Comprimidos"): "zip tar gz bz2 xz 7z rar tgz",
+        String(localized: "Ejecutables"): "exe msi dmg pkg deb rpm apk iso bin",
+        String(localized: "Fuentes"): "ttf otf woff woff2 eot",
+        String(localized: "Torrents"): "torrent",
     ]
     private static let groups = Dictionary(uniqueKeysWithValues: extensions.flatMap { group, list in
         list.split(separator: " ").map { (String($0), group) }
     })
 
-    static func group(for pathExtension: String) -> String { groups[pathExtension.lowercased()] ?? "Otros" }
+    static func group(for pathExtension: String) -> String { groups[pathExtension.lowercased()] ?? String(localized: "Otros") }
 }
 
 /// Las reglas de `organize.py --dev`, más Swift.
@@ -206,7 +206,8 @@ enum ProjectKind {
         Rule(group: "C-Cpp", hints: ["CMakeLists.txt", "main.c", "main.cpp"]),
     ]
     private static let fullstack = "Fullstack", swift = "Swift"
-    static let groups = Set(rules.map(\.group) + [fullstack, swift] + rules.map { "Proyectos \($0.group)" } + ["Proyectos \(swift)"])
+    /// También los nombres del otro idioma: el Mac pudo cambiar de idioma después de organizar.
+    static let groups = Set((rules.map(\.group) + [fullstack, swift]).flatMap { [$0, "Proyectos \($0)", "\($0) Projects"] })
 
     static func detect(_ project: URL) -> String? {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: project.path(percentEncoded: false))) ?? []

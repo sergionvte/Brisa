@@ -16,8 +16,8 @@ struct AppsView: View {
         let apps = apps, chosen = apps.first { $0.id == chosenID }
         ScrollViewReader { scroller in
             Page {
-                if model.installed.isEmpty { PageHeader(title: "Buscando apps…", isBusy: true) } else {
-                    PageHeader(title: counted(model.installed.count, "app instalada", "apps instaladas"))
+                if model.installed.isEmpty { PageHeader(title: String(localized: "Buscando apps…"), isBusy: true) } else {
+                    PageHeader(title: counted(model.installed.count, String(localized: "app instalada"), String(localized: "apps instaladas")))
                 }
             } content: {
                 if apps.isEmpty && !search.isEmpty {
@@ -40,7 +40,7 @@ struct AppsView: View {
         .safeAreaInset(edge: .bottom) {
             // No depende de la búsqueda: así no salta mientras se escribe.
             if model.installed.contains(where: canChoose) {
-                ActionBar(summary: chosen.map { $0.bytes > 0 ? "\($0.name), \($0.bytes.asSize)" : $0.name } ?? "Elige una app para desinstalarla",
+                ActionBar(summary: chosen.map { $0.bytes > 0 ? "\($0.name), \($0.bytes.asSize)" : $0.name } ?? String(localized: "Elige una app para desinstalarla"),
                           isEnabled: chosen != nil) { uninstalling = chosen }
             }
         }
@@ -106,8 +106,8 @@ private struct UninstallSheet: View {
     @State private var isWorking = false
 
     private var problem: String? {
-        if model.isOpen(app) { return "\(app.name) está abierta. Ciérrala antes de desinstalarla." }
-        return (try? FileOperations.dryRun.trash(app.url)) == nil ? "Brisa no tiene permiso para moverla. Arrástrala a la papelera desde Finder." : nil
+        if model.isOpen(app) { return String(localized: "\(app.name) está abierta. Ciérrala antes de desinstalarla.") }
+        return (try? FileOperations.dryRun.trash(app.url)) == nil ? String(localized: "Brisa no tiene permiso para moverla. Arrástrala a la papelera desde Finder.") : nil
     }
 
     var body: some View {
@@ -133,7 +133,7 @@ private struct UninstallSheet: View {
                         if leftovers.isEmpty { Text("No se han encontrado restos.").foregroundStyle(Palette.muted).row() }
                         ForEach(leftovers) { item in
                             ItemRow(name: item.url.deletingLastPathComponent().lastPathComponent + "/" + item.url.lastPathComponent,
-                                    detail: item.mayHoldData ? "Puede tener datos tuyos" : nil, isCaution: item.mayHoldData,
+                                    detail: item.mayHoldData ? String(localized: "Puede tener datos tuyos") : nil, isCaution: item.mayHoldData,
                                     bytes: item.bytes, url: item.url, isOn: $selection.has(item.id))
                         }
                     } else {
@@ -147,7 +147,7 @@ private struct UninstallSheet: View {
             }
             .scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity).disabled(isWorking)
             if let problem { Notice(problem) }
-            SheetButtons(action: "Mover a la papelera", isDisabled: leftovers == nil || isWorking || problem != nil) {
+            SheetButtons(action: String(localized: "Mover a la papelera"), isDisabled: leftovers == nil || isWorking || problem != nil) {
                 isWorking = true
                 Task {
                     let result = await model.uninstall(app, leftovers: (leftovers ?? []).filter { selection.contains($0.id) })

@@ -31,7 +31,7 @@ struct OrganizeView: View {
             header
         } content: {
             if mode == .projects && hasMoves {
-                Notice("Mover un proyecto puede romper rutas guardadas, entornos virtuales de Python y proyectos recientes de tu editor.")
+                Notice(String(localized: "Mover un proyecto puede romper rutas guardadas, entornos virtuales de Python y proyectos recientes de tu editor."))
             }
             if let plan, !plan.moves.isEmpty || !plan.skipped.isEmpty {
                 LazyVStack(spacing: 0) {
@@ -43,7 +43,7 @@ struct OrganizeView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if hasMoves {
-                ActionBar(summary: count == 0 ? "Marca lo que quieras ordenar" : counted(count, "marcado", "marcados"), isWorking: isWorking, isEnabled: count > 0) {
+                ActionBar(summary: count == 0 ? String(localized: "Marca lo que quieras ordenar") : counted(count, String(localized: "marcado"), String(localized: "marcados")), isWorking: isWorking, isEnabled: count > 0) {
                     Task { await simulate() }
                 }
             }
@@ -69,17 +69,17 @@ struct OrganizeView: View {
             Button("Cancelar", role: .cancel) {}
             Button("Deshacer") { undo(session) }
         } message: { session in
-            Text("\(counted(session.moves.count, "elemento volverá", "elementos volverán")) a \(Self.name(of: session.folder)).")
+            Text("\(counted(session.moves.count, String(localized: "elemento volverá"), String(localized: "elementos volverán"))) a \(Self.name(of: session.folder)).")
         }
         .alert(notice ?? "", isPresented: Binding { notice != nil } set: { if !$0 { notice = nil } }) {}
     }
 
     private var header: some View {
-        let (title, line): (String, String?) = if let problem { ("No se puede ordenar esta carpeta", problem) } else if let plan {
-            if plan.moves.isEmpty { ("Todo en su sitio", "No hay nada suelto que ordenar.") }
-            else if mode == .files { ("\(counted(plan.moves.count, "archivo", "archivos")) por ordenar", nil) }
-            else { ("\(counted(plan.moves.count, "proyecto", "proyectos")) por ordenar", nil) }
-        } else { ("Preparando la propuesta…", nil) }
+        let (title, line): (String, String?) = if let problem { (String(localized: "No se puede ordenar esta carpeta"), problem) } else if let plan {
+            if plan.moves.isEmpty { (String(localized: "Todo en su sitio"), String(localized: "No hay nada suelto que ordenar.")) }
+            else if mode == .files { (String(localized: "\(counted(plan.moves.count, String(localized: "archivo"), String(localized: "archivos"))) por ordenar"), nil) }
+            else { (String(localized: "\(counted(plan.moves.count, String(localized: "proyecto"), String(localized: "proyectos"))) por ordenar"), nil) }
+        } else { (String(localized: "Preparando la propuesta…"), nil) }
         return PageHeader(title: title, line: line, isBusy: plan == nil && problem == nil) {
             HStack(spacing: 8) {
                 if let last = history.last { Button("Deshacer lo último") { undoing = last }.buttonStyle(.pill) }
@@ -96,16 +96,16 @@ struct OrganizeView: View {
     }
 
     private static let known: [(name: String, url: URL)] = [
-        ("Descargas", .downloadsDirectory), ("Escritorio", .desktopDirectory), ("Documentos", .documentsDirectory), ("Developer", home.appending(path: "Developer")),
+        (String(localized: "Descargas"), .downloadsDirectory), (String(localized: "Escritorio"), .desktopDirectory), (String(localized: "Documentos"), .documentsDirectory), ("Developer", home.appending(path: "Developer")),
     ]
-    /// Las conocidas, siempre en español: el nombre en disco es «Downloads».
+    /// Las conocidas, con el nombre traducido: el nombre en disco es «Downloads».
     private static func name(of folder: URL) -> String {
         known.first { $0.url.standardizedFileURL.path == folder.standardizedFileURL.path }?.name ?? FileManager.default.displayName(atPath: folder.path)
     }
 
     @ViewBuilder private func groupRows(_ group: String, _ moves: [OrganizerMove]) -> some View {
         DisclosureRow(title: group, value: "\(moves.count)", isExpanded: $expanded.has(group)) {
-            GroupCheckbox(title: "Marcar \(group)", ids: Set(moves.map(\.id)), selection: $selection)
+            GroupCheckbox(title: String(localized: "Marcar \(group)"), ids: Set(moves.map(\.id)), selection: $selection)
         }
         if expanded.contains(group) {
             ForEach(moves) { ItemRow(name: $0.from.lastPathComponent, detail: rename($0), url: $0.from, isOn: $selection.has($0.id)) }
@@ -113,12 +113,12 @@ struct OrganizeView: View {
     }
 
     @ViewBuilder private func skippedRows(_ skipped: [Organizer.Skipped]) -> some View {
-        DisclosureRow(title: counted(skipped.count, "se queda donde está", "se quedan donde están"), isMuted: true, isExpanded: $showsSkipped)
+        DisclosureRow(title: counted(skipped.count, String(localized: "se queda donde está"), String(localized: "se quedan donde están")), isMuted: true, isExpanded: $showsSkipped)
         if showsSkipped { ForEach(skipped, id: \.self) { ItemRow(name: $0.name, detail: $0.reason) } }
     }
 
     private func rename(_ move: OrganizerMove) -> String? {
-        move.to.lastPathComponent == move.from.lastPathComponent ? nil : "Se llamará \(move.to.lastPathComponent)"
+        move.to.lastPathComponent == move.from.lastPathComponent ? nil : String(localized: "Se llamará \(move.to.lastPathComponent)")
     }
 
     private func reload() async {
@@ -158,7 +158,7 @@ struct OrganizeView: View {
         isWorking = true
         Task {
             switch await Task.detached(operation: { Result { try work() } }).value {
-            case .success(let failures) where !failures.isEmpty: notice = "No se pudo mover: \(failures.joined(separator: ", "))"
+            case .success(let failures) where !failures.isEmpty: notice = String(localized: "No se pudo mover: \(failures.joined(separator: ", "))")
             case .success: break
             case .failure(let error): notice = error.localizedDescription
             }

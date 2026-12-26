@@ -11,8 +11,8 @@ struct CleanupView: View {
         @Bindable var model = model
         let split = model.split, hasChoices = !split.ready.isEmpty || !split.review.isEmpty
         Page {
-            if !model.hasScanned { PageHeader(title: "Mirando tu Mac…", isBusy: true) } else if hasChoices { PageHeader(title: "Elige qué limpiar") } else {
-                PageHeader(title: "Todo limpio", line: "No hay nada que limpiar ahora mismo.")
+            if !model.hasScanned { PageHeader(title: String(localized: "Mirando tu Mac…"), isBusy: true) } else if hasChoices { PageHeader(title: String(localized: "Elige qué limpiar")) } else {
+                PageHeader(title: String(localized: "Todo limpio"), line: String(localized: "No hay nada que limpiar ahora mismo."))
             }
         } content: {
             if let report = model.report { ReportCard(report: report) }
@@ -30,7 +30,7 @@ struct CleanupView: View {
             }
             if !split.review.isEmpty {
                 LazyVStack(spacing: 0) {
-                    DisclosureRow(title: "Revísalo antes", value: split.review.bytes.asSize, isCaution: true, isSection: true, isExpanded: $model.isReviewExpanded)
+                    DisclosureRow(title: String(localized: "Revísalo antes"), value: split.review.bytes.asSize, isCaution: true, isSection: true, isExpanded: $model.isReviewExpanded)
                     if model.isReviewExpanded {
                         CategoryRows(items: split.review, selection: $model.selection, expanded: $expandedReview, showsWarnings: true)
                         if !split.blocked.isEmpty { blockedRows(split.blocked) }
@@ -44,7 +44,7 @@ struct CleanupView: View {
         }
         .safeAreaInset(edge: .bottom) {
             if model.hasScanned && hasChoices {
-                ActionBar(summary: model.selection.isEmpty ? "Marca lo que quieras limpiar" : "\(model.selectedItems.bytes.asSize) marcados",
+                ActionBar(summary: model.selection.isEmpty ? String(localized: "Marca lo que quieras limpiar") : String(localized: "\(model.selectedItems.bytes.asSize) marcados"),
                           isWorking: model.isWorking, isEnabled: !model.selection.isEmpty) {
                     Task { preview = await model.preview(model.selectedItems) }
                 }
@@ -57,7 +57,7 @@ struct CleanupView: View {
     }
 
     @ViewBuilder private func blockedRows(_ items: [CleanupItem]) -> some View {
-        DisclosureRow(title: "\(items.bytes.asSize) no se pueden limpiar ahora", isMuted: true, isExpanded: $showsBlocked)
+        DisclosureRow(title: String(localized: "\(items.bytes.asSize) no se pueden limpiar ahora"), isMuted: true, isExpanded: $showsBlocked)
         if showsBlocked {
             ForEach(items) { ItemRow(name: $0.name, detail: $0.blockedReason, bytes: $0.bytes, url: $0.url) }
         }
@@ -92,7 +92,7 @@ private struct CategoryRows: View {
         ForEach(CleanupCategory.allCases.filter { groups[$0] != nil }) { category in
             let items = groups[category] ?? []
             DisclosureRow(title: category.title, value: items.bytes.asSize, glyph: (category.icon, category.color), isExpanded: $expanded.has(category)) {
-                GroupCheckbox(title: "Marcar \(category.title)", ids: Set(items.map(\.id)), selection: $selection)
+                GroupCheckbox(title: String(localized: "Marcar \(category.title)"), ids: Set(items.map(\.id)), selection: $selection)
             }
             // A la vista sin desplegar: se lee antes de marcar.
             if showsWarnings, let warning = category.loss ?? category.caution {
@@ -127,7 +127,7 @@ private struct ReportCard: View {
             }
             .padding(8)
             if !report.failures.isEmpty {
-                DisclosureRow(title: "\(report.failures.count) sin limpiar", isExpanded: $showsFailures)
+                DisclosureRow(title: String(localized: "\(report.failures.count) sin limpiar"), isExpanded: $showsFailures)
                 if showsFailures {
                     ForEach(report.failures, id: \.self) { failure in
                         VStack(alignment: .leading, spacing: 2) {

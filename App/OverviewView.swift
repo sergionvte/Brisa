@@ -39,7 +39,7 @@ private struct Hero: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
             if let report = model.report { result(report) } else if !model.hasScanned {
-                titles("Mirando tu Mac…", "Solo mira, no toca nada.")
+                titles(String(localized: "Mirando tu Mac…"), String(localized: "Solo mira, no toca nada."))
                 ProgressView().controlSize(.small).frame(height: 36)
             } else { found }
         }
@@ -57,22 +57,22 @@ private struct Hero: View {
         titles(report.title, report.line)
         VStack(alignment: .leading, spacing: 16) {
             Button("Hecho") { model.dismissReport() }.buttonStyle(.primaryPill)
-            if !report.failures.isEmpty { link("\(report.failures.count) sin limpiar") { choose(false) } }
+            if !report.failures.isEmpty { link(String(localized: "\(report.failures.count) sin limpiar")) { choose(false) } }
         }
     }
 
     @ViewBuilder private var found: some View {
         let isWorthIt = model.isWorthCleaning, others = model.split.review.bytes
-        titles(isWorthIt ? "Puedes recuperar \(model.suggestedBytes.asSize)" : "Tu Mac está al día",
-               isWorthIt ? "Son archivos que tu Mac ya no necesita." : "No hay nada importante que limpiar.")
+        titles(isWorthIt ? String(localized: "Puedes recuperar \(model.suggestedBytes.asSize)") : String(localized: "Tu Mac está al día"),
+               isWorthIt ? String(localized: "Son archivos que tu Mac ya no necesita.") : String(localized: "No hay nada importante que limpiar."))
         VStack(alignment: .leading, spacing: 16) {
             HStack(spacing: 8) {
                 if isWorthIt { Button("Vista previa", action: preview).buttonStyle(.primaryPill).disabled(model.isWorking) }
-                Button(isWorthIt ? "Elegir qué limpiar" : "Ver detalles") { choose(false) }.buttonStyle(.pill)
+                Button(isWorthIt ? String(localized: "Elegir qué limpiar") : String(localized: "Ver detalles")) { choose(false) }.buttonStyle(.pill)
                 if model.isWorking { ProgressView().controlSize(.small).padding(.leading, 8) }
             }
             .controlSize(.large)
-            if others > 0 { link("Hay otros \(others.asSize) que conviene revisar antes") { choose(true) } }
+            if others > 0 { link(String(localized: "Hay otros \(others.asSize) que conviene revisar antes")) { choose(true) } }
         }
     }
 
@@ -112,20 +112,20 @@ private struct StatusCard: View {
 
 private struct DiskRing: View {
     @Environment(Monitor.self) private var monitor
-    var body: some View { Dial(title: "Disco", value: monitor.disk.fraction, detail: "\(monitor.disk.free.asSize) libres") }
+    var body: some View { Dial(title: String(localized: "Disco"), value: monitor.disk.fraction, detail: String(localized: "\(monitor.disk.free.asSize) libres")) }
 }
 
 private struct MemoryRing: View {
     @Environment(Monitor.self) private var monitor
     var body: some View {
         let isTight = monitor.pressure != .normal
-        Dial(title: "Memoria", value: monitor.memory.fraction, detail: isTight ? monitor.pressure.title : nil, isCaution: isTight)
+        Dial(title: String(localized: "Memoria"), value: monitor.memory.fraction, detail: isTight ? monitor.pressure.title : nil, isCaution: isTight)
     }
 }
 
 private struct CPURing: View {
     @Environment(Monitor.self) private var monitor
-    var body: some View { Dial(title: "Procesador", value: monitor.cpu) }
+    var body: some View { Dial(title: String(localized: "Procesador"), value: monitor.cpu) }
 }
 
 private struct Dial: View {

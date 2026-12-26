@@ -65,7 +65,7 @@ struct PreviewSheet: View {
                 if preview.skipped > 0 {
                     HStack(spacing: 4) {
                         CautionIcon()
-                        Text(counted(preview.skipped, "se saltará", "se saltarán"))
+                        Text(counted(preview.skipped, String(localized: "se saltará"), String(localized: "se saltarán")))
                     }
                     .padding(.top, 4)
                 }

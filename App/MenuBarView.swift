@@ -14,7 +14,7 @@ struct MenuBarIcon: View {
 
     var body: some View {
         Image(systemName: symbol)
-            .accessibilityLabel("Brisa. Memoria: \(monitor.pressure.title.lowercased())\(utilities.isAwake ? ". Manteniendo el Mac despierto" : "")")
+            .accessibilityLabel("Brisa. " + monitor.pressure.headline + (utilities.isAwake ? ". " + String(localized: "Manteniendo el Mac despierto") : ""))
             .task {
                 AppDelegate.openMainWindow = {
                     AppDelegate.showInDock()
@@ -43,8 +43,8 @@ struct MenuBarView: View {
                 .menuStyle(.button).buttonStyle(IconStyle()).menuIndicator(.hidden).fixedSize().help("Más opciones")
             }
             HStack(spacing: 12) {
-                LiveMeter(title: "Memoria", value: \.memory.fraction, history: \.memoryHistory)
-                LiveMeter(title: "Procesador", value: \.cpu, history: \.cpuHistory)
+                LiveMeter(title: String(localized: "Memoria"), value: \.memory.fraction, history: \.memoryHistory)
+                LiveMeter(title: String(localized: "Procesador"), value: \.cpu, history: \.cpuHistory)
             }
             DiskRow()
             QuickUtilities()

@@ -26,9 +26,9 @@ struct WelcomeView: View {
                 Text("Te damos la bienvenida a Brisa").headline(.display).multilineTextAlignment(.center)
             }
             VStack(alignment: .leading, spacing: 16) {
-                point(.clean, "Recupera espacio y memoria", "Quita lo que sobra y cierra lo que no usas.")
-                point(.organize, "Ordena tus carpetas", "Si no te gusta, lo deshaces.")
-                point(.shield, "Tú decides", "Antes de limpiar u ordenar, ves la lista de lo que va a pasar.")
+                point(.clean, String(localized: "Recupera espacio y memoria"), String(localized: "Quita lo que sobra y cierra lo que no usas."))
+                point(.organize, String(localized: "Ordena tus carpetas"), String(localized: "Si no te gusta, lo deshaces."))
+                point(.shield, String(localized: "Tú decides"), String(localized: "Antes de limpiar u ordenar, ves la lista de lo que va a pasar."))
             }
             VStack(spacing: 16) {
                 Button("Empezar") { dismiss() }.buttonStyle(.primaryPill).keyboardShortcut(.defaultAction)

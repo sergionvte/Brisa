@@ -1,0 +1,54 @@
+{
+  "sourceLanguage": "es",
+  "strings": {
+    "NSDownloadsFolderUsageDescription": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa ordena los archivos de Descargas cuando se lo pides."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa organizes the files in Downloads when you ask it to."
+          }
+        }
+      }
+    },
+    "NSDesktopFolderUsageDescription": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa ordena los archivos del Escritorio cuando se lo pides."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa organizes the files on your Desktop when you ask it to."
+          }
+        }
+      }
+    },
+    "NSDocumentsFolderUsageDescription": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa ordena los archivos de Documentos cuando se lo pides."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa organizes the files in Documents when you ask it to."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

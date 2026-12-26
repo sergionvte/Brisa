@@ -49,12 +49,12 @@ enum AppSection: String, CaseIterable, Identifiable {
     static let main = allCases.filter { $0 != .settings }
     var title: String {
         switch self {
-        case .home: "Inicio"
-        case .clean: "Limpiar"
-        case .organize: "Organizar"
-        case .apps: "Apps"
-        case .tools: "Utilidades"
-        case .settings: "Ajustes"
+        case .home: String(localized: "Inicio")
+        case .clean: String(localized: "Limpiar")
+        case .organize: String(localized: "Organizar")
+        case .apps: String(localized: "Apps")
+        case .tools: String(localized: "Utilidades")
+        case .settings: String(localized: "Ajustes")
         }
     }
     var icon: BrisaIcon {

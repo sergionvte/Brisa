@@ -12,10 +12,10 @@ final class Utilities {
         var id: Self { self }
         var title: String {
             switch self {
-            case .halfHour: "30 min"
-            case .hour: "1 hora"
-            case .twoHours: "2 horas"
-            case .forever: "Sin límite"
+            case .halfHour: String(localized: "30 min")
+            case .hour: String(localized: "1 hora")
+            case .twoHours: String(localized: "2 horas")
+            case .forever: String(localized: "Sin límite")
             }
         }
     }
@@ -208,7 +208,7 @@ final class Utilities {
     }
 
     var awakeStatus: String {
-        guard isAwake else { return "Apagado" }
-        return awakeUntil.map { "Hasta las \($0.formatted(date: .omitted, time: .shortened))" } ?? "Hasta que lo apagues"
+        guard isAwake else { return String(localized: "Apagado") }
+        return awakeUntil.map { String(localized: "Hasta las \($0.formatted(date: .omitted, time: .shortened))") } ?? String(localized: "Hasta que lo apagues")
     }
 }
