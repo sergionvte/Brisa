@@ -39,7 +39,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Apps por consumo de memoria; destaca las que llevas 30 minutos sin usar. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
-| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central y usar gestos con el ratón. |
+| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón y cambiar volumen y brillo desde los bordes del trackpad. |
 
 También tiene un panel en la **barra de menús**, seis temas de color y aspecto claro, oscuro o automático.
 
@@ -81,7 +81,7 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 |---|---|---|
 | Acceso total al disco | Ver la papelera y algunas cachés protegidas, como la de Safari | No; sin él, Brisa muestra lo que puede leer |
 | Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
-| Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón y los clics en vídeos en pausa. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca el teclado | Solo para eso |
+| Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón, los bordes del trackpad y los clics en vídeos en pausa. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca lo que escribes | Solo para eso |
 | Abrir al iniciar sesión | Arrancar con el Mac | No |
 
 El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
@@ -196,10 +196,12 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
 | **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
 | **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, uno por gesto, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
+| **Bordes del trackpad** | Un dedo que sube o baja por el borde derecho cambia el volumen; por el izquierdo, el brillo. Con el indicador de macOS | Descarta en el primer contacto los dedos que no empiezan en el borde |
 
 - El desplazamiento, el clic central y los gestos necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
 - El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
 - Los vídeos en pausa de Safari a pantalla completa responden al clic sin encender nada. La capa de Texto en vivo los tapa y se queda con los clics; Brisa separa unos puntos el momento de soltar para que lleguen a la página. Solo ocurre con esa capa puesta, y la consulta se hace mientras pulsas, sin retrasar el clic.
+- Los bordes del trackpad solo cuentan con un dedo que se apoya en los últimos 4 mm y se mueve unos 6 mm en vertical. No responden si acabas de escribir (Brisa mira cuánto hace de la última tecla, no cuál fue), si pulsas o si hay otro dedo. El puntero se queda quieto durante el gesto. No funciona en el borde del Magic Mouse.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos lee el trackpad con `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
@@ -224,6 +226,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.4.0** | macOS 26 o posterior | Volumen y brillo desde los bordes del trackpad: [ver cambios](CHANGELOG.md#140) |
 | **1.3.2** | macOS 26 o posterior | Los vídeos en pausa de Safari vuelven a responder al clic: [ver cambios](CHANGELOG.md#132) |
 | **1.3.1** | macOS 26 o posterior | Cierra siempre los hilos de las utilidades y deja de medir al salir de cada pantalla: [ver cambios](CHANGELOG.md#131) |
 | **1.3.0** | macOS 26 o posterior | Interfaz más simple, nuevo aspecto y un escritorio por gesto del ratón: [ver cambios](CHANGELOG.md#130) |

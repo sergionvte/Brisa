@@ -2,6 +2,11 @@
 
 El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [SemVer](https://semver.org/lang/es/).
 
+## [1.4.0]
+
+### Añadido
+- Utilidad «Bordes del trackpad»: desliza un dedo por el borde derecho para cambiar el volumen y por el izquierdo para el brillo.
+
 ## [1.3.2]
 
 ### Corregido

@@ -333,4 +333,77 @@ final class UtilitiesTests: XCTestCase {
         for _ in 0..<500 where started.contains(where: { $0.tap != nil }) { usleep(1000) }
         XCTAssertEqual(started.count { $0.tap != nil }, 0)
     }
+
+    // MARK: Bordes del trackpad
+
+    /// Recorre los puntos con un dedo, lo levanta y suma los pasos de cada borde.
+    private func slide(_ points: [(Double, Double)], free: Bool = true) -> (left: Int, right: Int, ends: Int) {
+        var slide = EdgeSlide(), result = (left: 0, right: 0, ends: 0)
+        for touches in points.map({ [EdgeSlide.Touch(id: 1, x: $0.0, y: $0.1)] }) + [[]] {
+            switch slide.update(touches, canStart: { free }) {
+            case .slide(.left, let steps): result.left += steps
+            case .slide(.right, let steps): result.right += steps
+            case .end: result.ends += 1
+            case .none: break
+            }
+        }
+        return result
+    }
+    private func vertical(x: Double, from: Double, to: Double) -> [(Double, Double)] { (0...60).map { (x, from + (to - from) * Double($0) / 60) } }
+
+    func testSlidingAlongAnEdgeCoversTheWholeRange() {
+        let up = slide(vertical(x: 0.99, from: 0.04, to: 0.96)), down = slide(vertical(x: 0.01, from: 0.96, to: 0.04))
+        XCTAssertTrue(16...19 ~= up.right, "\(up)")
+        XCTAssertEqual(down.left, -up.right)
+        XCTAssertEqual([up.left, down.right, up.ends, down.ends], [0, 0, 1, 1])
+    }
+
+    func testEverydayUseNeverCounts() {
+        let cases: [(String, [(Double, Double)])] = [
+            ("dentro", vertical(x: 0.95, from: 0.1, to: 0.9)), ("roce", vertical(x: 0.99, from: 0.5, to: 0.55)), ("quieto", vertical(x: 0.01, from: 0.5, to: 0.5)),
+            ("de lado", (0...40).map { (0.99 - Double($0) / 80, 0.5) }), ("en diagonal", (0...40).map { (0.01 + Double($0) / 80, 0.3 + Double($0) / 80) }),
+            ("llega al borde", [(0.9, 0.2), (0.95, 0.25)] + vertical(x: 0.99, from: 0.3, to: 0.9)),
+        ]
+        for (name, points) in cases { XCTAssertTrue(slide(points) == (0, 0, 0), name) }
+        XCTAssertTrue(slide(vertical(x: 0.99, from: 0.1, to: 0.9), free: false) == (0, 0, 0), "escribiendo")
+    }
+
+    func testASecondFingerStopsTheSlideUntilAllLift() {
+        var slide = EdgeSlide()
+        func update(_ touches: (Int32, Double)...) -> EdgeSlide.Output { slide.update(touches.map { .init(id: $0.0, x: 0.99, y: $0.1) }) { true } }
+        XCTAssertEqual(update((1, 0.2)), .none)
+        XCTAssertEqual(update((1, 0.3)), .slide(.right, steps: 1))
+        XCTAssertEqual(update((1, 0.3), (2, 0.5)), .end)
+        XCTAssertEqual(update((1, 0.6)), .none)
+        XCTAssertEqual(slide.update([]) { true }, .none)
+        XCTAssertEqual(update((3, 0.6)), .none)
+        XCTAssertEqual(update((3, 0.5)), .slide(.right, steps: -1))
+    }
+
+    /// Con la memoria tal como llega de macOS: un dedo que solo flota no cuenta, y el puntero se sujeta y se suelta.
+    func testEdgesPressTheRightKeys() {
+        let keys = Mutex<[EdgeControl.Key]>([]), holds = Mutex<[Bool]>([])
+        let control = EdgeControl(canStart: { true }, press: { key in keys.withLock { $0.append(key) } }, hold: { point in holds.withLock { $0.append(point != nil) } })
+        func send(x: Float, _ ys: [Float], state: Int32 = 4) {
+            for y in ys {
+                var frame = [UInt8](repeating: 0, count: 96)
+                frame.withUnsafeMutableBytes {
+                    $0.storeBytes(of: 7, toByteOffset: 16, as: Int32.self)
+                    $0.storeBytes(of: state, toByteOffset: 20, as: Int32.self)
+                    $0.storeBytes(of: x, toByteOffset: 32, as: Float.self)
+                    $0.storeBytes(of: y, toByteOffset: 36, as: Float.self)
+                }
+                control.touchesChanged(frame.withUnsafeBytes { Trackpad.touches(in: $0.baseAddress!, count: 1) })
+            }
+            control.touchesChanged([])
+        }
+        send(x: 0.99, [0.2, 0.9], state: 2)
+        XCTAssertTrue(keys.withLock { $0 }.isEmpty)
+        send(x: 0.99, [0.2, 0.3])
+        send(x: 0.99, [0.3, 0.2])
+        send(x: 0.01, [0.2, 0.3])
+        send(x: 0.01, [0.3, 0.2])
+        XCTAssertEqual(keys.withLock { $0 }, [.soundUp, .soundDown, .brightnessUp, .brightnessDown])
+        XCTAssertEqual(holds.withLock { $0 }, [true, false, true, false, true, false, true, false])
+    }
 }

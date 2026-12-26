@@ -47,8 +47,10 @@ final class InputTap: @unchecked Sendable {
         var buttonGestures = false
         /// Que un clic reanude un vídeo en pausa a pantalla completa en Safari. No es una opción: va siempre que hay permiso.
         var pausedVideos = false
+        /// Volumen y brillo en los bordes del trackpad. Lo hace `EdgeControl`; aquí no cambia ningún evento.
+        var edges = false
         var usesButtons: Bool { buttonChord || buttonGestures }
-        var isEmpty: Bool { !reversesAny && !threeFingers && !usesButtons && !pausedVideos }
+        var isEmpty: Bool { !reversesAny && !threeFingers && !usesButtons && !pausedVideos && !edges }
     }
 
     private let options: Options

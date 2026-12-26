@@ -41,6 +41,9 @@ struct UtilitiesView: View {
                     note("A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app.")
                     note(utilities.buttonsMakeMiddleClick ? "Si no mueves el ratón, es un clic central." : "Si no mueves el ratón, no pasa nada.")
                 }
+                row(.edges, "Bordes del trackpad", "Volumen a la derecha y brillo a la izquierda.", isOn: $utilities.trackpadEdges) {
+                    note("Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto.")
+                }
             }
             .card()
         }
@@ -127,6 +130,7 @@ struct QuickUtilities: View {
             tile(.scroll, "Invertir", utilities.reversesWheel, needsPermission: true, name: "Invertir el desplazamiento") { utilities.reversesWheel.toggle() }
             tile(.middleClick, "Clic central", utilities.middleClick, needsPermission: true, name: "Clic central") { utilities.middleClick.toggle() }
             tile(.gestures, "Gestos", utilities.mouseGestures, needsPermission: true, name: "Gestos con el ratón") { utilities.mouseGestures.toggle() }
+            tile(.edges, "Bordes", utilities.trackpadEdges, needsPermission: true, name: "Bordes del trackpad") { utilities.trackpadEdges.toggle() }
         }
     }
 

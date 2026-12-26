@@ -7,6 +7,7 @@ import Synchronization
 @MainActor
 final class Trackpad {
     typealias Handler = @Sendable (_ fingers: Int, _ center: CGPoint) -> Void
+    typealias TouchHandler = @Sendable ([EdgeSlide.Touch]) -> Void
 
     private typealias Callback = @convention(c) (UnsafeMutableRawPointer?, UnsafeRawPointer?, Int32, Double, Int32) -> Void
     private struct API {
@@ -14,15 +15,17 @@ final class Trackpad {
         let register, unregister: @convention(c) (UnsafeMutableRawPointer, Callback) -> Void
         let start: @convention(c) (UnsafeMutableRawPointer, Int32) -> Int32
         let stop: @convention(c) (UnsafeMutableRawPointer) -> Int32
+        let family: @convention(c) (UnsafeMutableRawPointer, UnsafeMutablePointer<Int32>) -> Int32
 
         init?() {
             guard let library = dlopen("/System/Library/PrivateFrameworks/MultitouchSupport.framework/MultitouchSupport", RTLD_LAZY),
                   let list = dlsym(library, "MTDeviceCreateList"), let start = dlsym(library, "MTDeviceStart"), let stop = dlsym(library, "MTDeviceStop"),
-                  let register = dlsym(library, "MTRegisterContactFrameCallback"),
+                  let family = dlsym(library, "MTDeviceGetFamilyID"), let register = dlsym(library, "MTRegisterContactFrameCallback"),
                   let unregister = dlsym(library, "MTUnregisterContactFrameCallback") else { return nil }
             self.list = unsafeBitCast(list, to: (@convention(c) () -> Unmanaged<CFArray>?).self)
             self.start = unsafeBitCast(start, to: (@convention(c) (UnsafeMutableRawPointer, Int32) -> Int32).self)
             self.stop = unsafeBitCast(stop, to: (@convention(c) (UnsafeMutableRawPointer) -> Int32).self)
+            self.family = unsafeBitCast(family, to: (@convention(c) (UnsafeMutableRawPointer, UnsafeMutablePointer<Int32>) -> Int32).self)
             self.register = unsafeBitCast(register, to: (@convention(c) (UnsafeMutableRawPointer, Callback) -> Void).self)
             self.unregister = unsafeBitCast(unregister, to: (@convention(c) (UnsafeMutableRawPointer, Callback) -> Void).self)
         }
@@ -46,6 +49,27 @@ final class Trackpad {
         Trackpad.deliver(fingers: fingers, center: center)
     }
 
+    nonisolated private static let touchListener = Mutex<TouchListener?>(nil)
+    private final class TouchListener: Sendable {
+        let handler: TouchHandler
+        init(_ handler: @escaping TouchHandler) { self.handler = handler }
+    }
+    /// Aparte del otro: solo se pide a macOS si alguien necesita cada movimiento.
+    nonisolated private static let touchCallback: Callback = { _, touches, count, _, _ in
+        guard let listener = Trackpad.touchListener.withLock({ $0 }) else { return }
+        listener.handler(touches.map { Trackpad.touches(in: $0, count: Int(count)) } ?? [])
+    }
+
+    /// Los dedos apoyados. El identificador está en el byte 16 y el estado en el 20: 3 al apoyarse y 4 mientras toca.
+    nonisolated static func touches(in frame: UnsafeRawPointer, count: Int) -> [EdgeSlide.Touch] {
+        (0..<count).compactMap { index in
+            let touch = frame + index * 96
+            guard 3...4 ~= touch.loadUnaligned(fromByteOffset: 20, as: Int32.self) else { return nil }
+            return .init(id: touch.loadUnaligned(fromByteOffset: 16, as: Int32.self), x: Double(touch.loadUnaligned(fromByteOffset: 32, as: Float.self)),
+                         y: Double(touch.loadUnaligned(fromByteOffset: 36, as: Float.self)))
+        }
+    }
+
     nonisolated static func deliver(fingers: Int, center: CGPoint) {
         listener.withLock { $0 }?.handler(fingers, center)
     }
@@ -66,11 +90,12 @@ final class Trackpad {
     private var port: IONotificationPortRef?
     private var iterator: io_iterator_t = 0
 
-    func start(_ handler: @escaping Handler) -> Bool {
+    func start(_ handler: Handler? = nil, touches: TouchHandler? = nil) -> Bool {
         stop()
         guard let api = API() else { return false }
         self.api = api
-        Self.listener.withLock { $0 = Listener(handler) }
+        Self.listener.withLock { $0 = handler.map(Listener.init) }
+        Self.touchListener.withLock { $0 = touches.map(TouchListener.init) }
         connect()
         // Al despertar, el trackpad deja de avisar hasta que se vuelve a pedir.
         wake = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didWakeNotification, object: nil, queue: .main) { [weak self] _ in
@@ -83,6 +108,7 @@ final class Trackpad {
     func stop() {
         disconnect()
         Self.listener.withLock { $0 = nil }
+        Self.touchListener.withLock { $0 = nil }
         if let wake { NSWorkspace.shared.notificationCenter.removeObserver(wake) }
         wake = nil
         if iterator != 0 { IOObjectRelease(iterator) }
@@ -97,7 +123,11 @@ final class Trackpad {
         guard let api, let list = api.list()?.takeRetainedValue() else { return }
         devices = list
         for device in Self.pointers(list) {
-            api.register(device, Self.callback)
+            if Self.listener.withLock({ $0 != nil }) { api.register(device, Self.callback) }
+            var family: Int32 = 0
+            _ = api.family(device, &family)
+            // El Magic Mouse (112 y 113) también es táctil, pero en su borde se apoya la mano.
+            if !(112...113 ~= family) && Self.touchListener.withLock({ $0 != nil }) { api.register(device, Self.touchCallback) }
             _ = api.start(device, 0)
         }
     }
@@ -106,6 +136,7 @@ final class Trackpad {
         guard let api, let devices else { return }
         for device in Self.pointers(devices) {
             api.unregister(device, Self.callback)
+            api.unregister(device, Self.touchCallback)
             _ = api.stop(device)
         }
         self.devices = nil

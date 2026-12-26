@@ -38,6 +38,7 @@ final class Utilities {
     var middleWithFingers: Bool { didSet { saveOption(middleWithFingers, "middleWithFingers", of: \.middleClick, other: middleWithButtons) } }
     var middleWithButtons: Bool { didSet { saveOption(middleWithButtons, "middleWithButtons", of: \.middleClick, other: middleWithFingers) } }
     var mouseGestures: Bool { didSet { save(mouseGestures, "mouseGestures") } }
+    var trackpadEdges: Bool { didSet { save(trackpadEdges, "trackpadEdges") } }
     var duration: Duration {
         didSet {
             defaults.set(duration.rawValue, forKey: "awakeDuration")
@@ -65,7 +66,7 @@ final class Utilities {
     private var options: InputTap.Options {
         .init(reversesMouse: reversesWheel && reversesMouse, reversesTrackpad: reversesWheel && reversesTrackpad,
               threeFingers: middleClick && middleWithFingers, buttonChord: buttonsMakeMiddleClick,
-              buttonGestures: mouseGestures)
+              buttonGestures: mouseGestures, edges: trackpadEdges)
     }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -83,6 +84,7 @@ final class Utilities {
         (middleWithFingers, middleWithButtons) = (fingers, buttons)
         middleClick = defaults.bool(forKey: "middleClick") && (fingers || buttons)
         mouseGestures = defaults.bool(forKey: "mouseGestures")
+        trackpadEdges = defaults.bool(forKey: "trackpadEdges")
         duration = Duration(rawValue: defaults.object(forKey: "awakeDuration") as? Int ?? Duration.hour.rawValue) ?? .hour
         allowsDisplaySleep = defaults.bool(forKey: "awakeAllowsDisplaySleep")
         // macOS avisa cuando cambia el permiso: no hace falta ir preguntando.
@@ -135,7 +137,12 @@ final class Utilities {
             if new.start() {
                 tap = new
                 tapOptions = wanted
-                if wanted.threeFingers { failed = !trackpad.start { new.trackpadChanged(fingers: $0, center: $1) } }
+                if wanted.threeFingers || wanted.edges {
+                    var touches: Trackpad.TouchHandler?, fingers: Trackpad.Handler?
+                    if wanted.edges { touches = EdgeControl().touchesChanged }
+                    if wanted.threeFingers { fingers = { new.trackpadChanged(fingers: $0, center: $1) } }
+                    failed = !trackpad.start(fingers, touches: touches)
+                }
             } else { failed = true }
         }
         if failed != hasFailed { hasFailed = failed }
