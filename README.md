@@ -280,6 +280,7 @@ The script runs the tests, builds, verifies the signature and creates the `.zip`
 | Window open in Home | less than 1% of one core | between 45 and 56 MB |
 | Window open in Utilities or Settings | up to 0.1% of one core | between 45 and 56 MB |
 | Menu bar panel open, updating every second | 0.7% of one core | about 28 MB |
+| “Switch windows” panel open, with 4 windows | about 0.15 s of one core each time it opens | about 9 MB more, released when it closes |
 
 Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it possible:
 
@@ -289,6 +290,7 @@ Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it p
 - **The meters are Core Animation layers**, animated by the window server and not by the app.
 - **Only what changes is redrawn.** Each meter is a separate view, and readings are rounded to what’s shown.
 - **It remembers which app each process belongs to** instead of asking on every reading.
+- **The window panel is created when it opens and released when it closes.** Previews are kept at the size they’re shown and, between uses, nothing keeps watching.
 
 ## Development
 
