@@ -61,8 +61,8 @@ enum WindowServer {
 
     /// La ventana de delante de una app, sin preguntarle a ella.
     static func front(of pid: pid_t) -> CGWindowID? {
-        let described = describe([pid: ""])
-        return onScreen().first { described[$0] != nil }
+        // Solo las que se ven, y ya van de delante atrás: se llama cada vez que se cambia de app.
+        list(.optionOnScreenOnly).lazy.compactMap { item($0, apps: [pid: ""])?.id }.first
     }
 
     /// Sigue abierta, a la vista o no.
@@ -71,13 +71,16 @@ enum WindowServer {
     }
 
     /// Imagen de la ventana aunque esté tapada, minimizada o en otro escritorio. Pide el permiso de grabar la pantalla.
-    static func picture(of id: CGWindowID, height: Double) -> CGImage? {
+    /// `height` va en píxeles.
+    static func picture(of id: CGWindowID, height: Double) -> CGImage? { autoreleasepool { shrunk(id, height) } }
+
+    private static func shrunk(_ id: CGWindowID, _ height: Double) -> CGImage? {
         guard let capture, let connection = Spaces.connection else { return nil }
         var id = id
         // 1 << 11: sin sombra; 1 << 9: a tamaño normal, sin el doble de puntos.
         guard let image = (capture(connection(), &id, 1, 1 << 11 | 1 << 9)?.takeRetainedValue() as? [CGImage])?.first else { return nil }
         // La original ocupa varios megas; se guarda una del tamaño en que se ve.
-        let scale = min(1, height * 2 / Double(image.height)), width = max(1, Int(Double(image.width) * scale)), tall = max(1, Int(Double(image.height) * scale))
+        let scale = min(1, height / Double(image.height)), width = max(1, Int(Double(image.width) * scale)), tall = max(1, Int(Double(image.height) * scale))
         guard let context = CGContext(data: nil, width: width, height: tall, bitsPerComponent: 8, bytesPerRow: 0, space: CGColorSpace(name: CGColorSpace.sRGB)!,
                                       bitmapInfo: CGImageAlphaInfo.premultipliedFirst.rawValue) else { return nil }
         context.interpolationQuality = .high
@@ -107,20 +110,25 @@ enum WindowServer {
     // MARK: Servidor de ventanas
 
     private static func describe(_ apps: [pid_t: String]) -> [CGWindowID: WindowItem] {
-        let list = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] ?? []
-        return list.reduce(into: [:]) { result, window in
-            guard window[kCGWindowLayer] as? Int == 0, (window[kCGWindowAlpha] as? Double ?? 0) > 0,
-                  let pid = window[kCGWindowOwnerPID] as? pid_t, apps[pid] != nil, let id = window[kCGWindowNumber] as? CGWindowID,
-                  let bounds = window[kCGWindowBounds] as? NSDictionary, let frame = CGRect(dictionaryRepresentation: bounds),
-                  frame.width >= 60, frame.height >= 60 else { return }
-            result[id] = WindowItem(id: id, pid: pid, title: window[kCGWindowName] as? String ?? "", size: frame.size)
-        }
+        list(.optionAll).reduce(into: [:]) { result, window in if let item = item(window, apps: apps) { result[item.id] = item } }
+    }
+
+    private static func list(_ option: CGWindowListOption) -> [[CFString: Any]] {
+        CGWindowListCopyWindowInfo([option, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] ?? []
+    }
+
+    /// Nulo si no es una ventana normal de una de esas apps.
+    private static func item(_ window: [CFString: Any], apps: [pid_t: String]) -> WindowItem? {
+        guard window[kCGWindowLayer] as? Int == 0, (window[kCGWindowAlpha] as? Double ?? 0) > 0,
+              let pid = window[kCGWindowOwnerPID] as? pid_t, apps[pid] != nil, let id = window[kCGWindowNumber] as? CGWindowID,
+              let bounds = window[kCGWindowBounds] as? NSDictionary, let frame = CGRect(dictionaryRepresentation: bounds),
+              frame.width >= 60, frame.height >= 60 else { return nil }
+        return WindowItem(id: id, pid: pid, title: window[kCGWindowName] as? String ?? "", size: frame.size)
     }
 
     /// De delante atrás.
     private static func onScreen() -> [CGWindowID] {
-        (CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[CFString: Any]] ?? [])
-            .compactMap { $0[kCGWindowNumber] as? CGWindowID }
+        list(.optionOnScreenOnly).compactMap { $0[kCGWindowNumber] as? CGWindowID }
     }
 
     /// El escritorio que se ve en cada pantalla, y los demás.

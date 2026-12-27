@@ -295,6 +295,7 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 | Ventana abierta en Inicio | menos del 1 % de un núcleo | entre 45 y 56 MB |
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
 | Panel de la barra abierto, al segundo | 0,7 % de un núcleo | unos 28 MB |
+| Panel «Cambiar de ventana» abierto, con 4 ventanas | unas 0,15 s de un núcleo por apertura | unos 9 MB más, que se sueltan al cerrarlo |
 
 Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace posible:
 
@@ -304,6 +305,7 @@ Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace po
 - **Los medidores son capas de Core Animation**, que anima el servidor gráfico y no la app.
 - **Solo se redibuja lo que cambia.** Cada medidor es una vista independiente y las lecturas se redondean a lo que se muestra.
 - **Se recuerda a qué app pertenece cada proceso** en vez de preguntarlo en cada lectura.
+- **El panel de ventanas se crea al abrirlo y se suelta al cerrarlo.** Las miniaturas se guardan al tamaño en que se ven y, entre un uso y otro, no queda nada vigilando.
 
 ## Desarrollo
 

@@ -40,6 +40,7 @@ import SwiftUI
     private var repeating: Timer?
     private var keyMonitor: Any?
     private var observers: [NSObjectProtocol] = []
+    private var noting: Task<Void, Never>?
 
     // MARK: Encender y apagar
 
@@ -69,9 +70,9 @@ import SwiftUI
         hotKeys = []
         observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         observers = []
+        noting?.cancel()
         if shortcut?.replacesSystem == true { SystemSwitcher.setEnabled(true) }
         shortcut = nil
-        panel = nil
     }
 
     private func register(_ shortcut: SwitchShortcut, _ key: HotKey) -> Bool {
@@ -103,8 +104,10 @@ import SwiftUI
     /// Apunta la ventana que se acaba de usar. Espera a que macOS termine de ponerla delante.
     private func noteFront() {
         guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
-        Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(250))
+        // Al cambiar de escritorio llegan dos avisos seguidos: basta con el último.
+        noting?.cancel()
+        noting = Task { [weak self] in
+            guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
             let id = await Task.detached { WindowServer.front(of: pid) }.value
             if let id, let self, session == nil, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { recent.used(id) }
         }
@@ -135,14 +138,13 @@ import SwiftUI
         Task {
             let list = await Task.detached(priority: .userInitiated) { WindowServer.windows(of: apps, ownMinimized: own) }.value
             guard session?.id == new.id else { return }
-            loaded(list, front: front, icons: Dictionary(running.map { ($0.processIdentifier, $0.icon ?? NSImage()) }) { first, _ in first })
+            loaded(list, front: front)
         }
     }
 
-    private func loaded(_ list: WindowServer.Listing, front: pid_t?, icons: [pid_t: NSImage]) {
+    private func loaded(_ list: WindowServer.Listing, front: pid_t?) {
         let byID = Dictionary((list.visible + list.others).map { ($0.id, $0) }) { first, _ in first }
         model.items = recent.order(visible: list.visible.map(\.id), others: list.others.map(\.id)).compactMap { byID[$0] }
-        model.icons = icons
         guard let first = model.items.first, let session else { return end() }
         self.session?.isLoaded = true
         // Si la app de delante no tiene ventanas, la primera de la lista ya es otra: se empieza en ella.
@@ -208,7 +210,7 @@ import SwiftUI
         Task.detached(priority: .userInitiated) { WindowServer.focus(item) }
     }
 
-    /// Cierra el panel sin cambiar de ventana y suelta las imágenes.
+    /// Cierra el panel sin cambiar de ventana y lo suelta con sus imágenes: guardado ocuparía varios megas.
     private func end() {
         session = nil
         watch?.invalidate()
@@ -218,6 +220,7 @@ import SwiftUI
         keyMonitor = nil
         panel?.orderOut(nil)
         panel?.contentView = nil
+        panel = nil
         (model.items, model.pictures, model.icons) = ([], [:], [:])
     }
 
@@ -225,8 +228,9 @@ import SwiftUI
 
     private func show() {
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return }
-        let panel = panel ?? makePanel()
+        let panel = makePanel()
         self.panel = panel
+        for pid in Set(model.items.map(\.pid)) { model.icons[pid] = NSRunningApplication(processIdentifier: pid)?.icon }
         arrange(on: screen)
         panel.contentView = NSHostingView(rootView: SwitcherView(model: model, hover: { [weak self] in self?.hovered($0) },
                                                                  choose: { [weak self] in self?.chosen($0) }, close: { [weak self] in self?.close($0) }).themed())
@@ -239,7 +243,7 @@ import SwiftUI
             return nil
         }
         announce()
-        loadPictures()
+        loadPictures(scale: screen.backingScaleFactor)
     }
 
     private func makePanel() -> NSPanel {
@@ -263,9 +267,9 @@ import SwiftUI
     }
 
     /// Primero sale el panel con los iconos; las imágenes llegan enseguida, empezando por las elegidas.
-    private func loadPictures() {
+    private func loadPictures(scale: Double) {
         guard CGPreflightScreenCaptureAccess(), let id = session?.id else { return }
-        let height = model.grid.height, windows = model.items.map(\.id)
+        let height = model.grid.height * scale, windows = model.items.map(\.id)
         Task {
             for window in windows {
                 let image = await Task.detached(priority: .userInitiated) { WindowServer.picture(of: window, height: height) }.value
