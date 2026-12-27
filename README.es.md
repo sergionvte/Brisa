@@ -359,3 +359,7 @@ Si pertenece al administrador, Brisa no tiene permiso. Arrástrala a la papelera
 ## Licencia
 
 Todavía no se ha elegido una licencia. Mientras no haya un archivo `LICENSE`, se reservan todos los derechos.
+
+---
+
+Una de [mis herramientas](https://github.com/sergionvte/tools/blob/main/README.es.md).

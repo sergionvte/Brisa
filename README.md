@@ -346,3 +346,7 @@ If it belongs to the administrator, Brisa doesn’t have permission. Drag it to 
 ## License
 
 No license has been chosen yet. As long as there’s no `LICENSE` file, all rights are reserved.
+
+---
+
+One of [my tools](https://github.com/sergionvte/tools).
