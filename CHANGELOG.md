@@ -2,6 +2,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.6.0]
+
+### Added
+- “Trackpad edges” can now use the top and bottom edges instead of the sides: slide right to turn up and left to turn down, with the volume at the top and the brightness at the bottom.
+
 ## [1.5.0]
 
 ### Added

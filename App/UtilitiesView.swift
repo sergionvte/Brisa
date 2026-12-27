@@ -41,8 +41,11 @@ struct UtilitiesView: View {
                     note(String(localized: "A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app."))
                     note(utilities.buttonsMakeMiddleClick ? String(localized: "Si no mueves el ratón, es un clic central.") : String(localized: "Si no mueves el ratón, no pasa nada."))
                 }
-                row(.edges, String(localized: "Bordes del trackpad"), String(localized: "Volumen a la derecha y brillo a la izquierda."), isOn: $utilities.trackpadEdges) {
-                    note(String(localized: "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto."))
+                row(.edges, String(localized: "Bordes del trackpad"), utilities.edgesAreHorizontal ? String(localized: "Volumen arriba y brillo abajo.") : String(localized: "Volumen a la derecha y brillo a la izquierda."),
+                    isOn: $utilities.trackpadEdges) {
+                    Toggle("Usar los bordes de arriba y abajo", isOn: $utilities.edgesAreHorizontal).toggleStyle(.switch).controlSize(.small)
+                    note(utilities.edgesAreHorizontal ? String(localized: "Desliza un dedo a la derecha o a la izquierda, justo por el borde. El puntero no se mueve mientras tanto.")
+                        : String(localized: "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto."))
                 }
             }
             .card()

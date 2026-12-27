@@ -1031,6 +1031,16 @@
         }
       }
     },
+    "Desliza un dedo a la derecha o a la izquierda, justo por el borde. El puntero no se mueve mientras tanto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide one finger left or right, just along the edge. The pointer stays still meanwhile."
+          }
+        }
+      }
+    },
     "Despierto": {
       "localizations": {
         "en": {
@@ -2911,6 +2921,16 @@
         }
       }
     },
+    "Usar los bordes de arriba y abajo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use the top and bottom edges"
+          }
+        }
+      }
+    },
     "Utilidades": {
       "localizations": {
         "en": {
@@ -3037,6 +3057,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volume on the right and brightness on the left."
+          }
+        }
+      }
+    },
+    "Volumen arriba y brillo abajo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume at the top and brightness at the bottom."
           }
         }
       }

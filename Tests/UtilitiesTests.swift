@@ -344,7 +344,7 @@ final class UtilitiesTests: XCTestCase {
             case .slide(.left, let steps): result.left += steps
             case .slide(.right, let steps): result.right += steps
             case .end: result.ends += 1
-            case .none: break
+            case .none, .slide: break
             }
         }
         return result
@@ -366,6 +366,35 @@ final class UtilitiesTests: XCTestCase {
         ]
         for (name, points) in cases { XCTAssertTrue(slide(points) == (0, 0, 0), name) }
         XCTAssertTrue(slide(vertical(x: 0.99, from: 0.1, to: 0.9), free: false) == (0, 0, 0), "escribiendo")
+    }
+
+    func testTopAndBottomEdgesSlideSideways() {
+        func slide(_ points: [(Double, Double)]) -> [EdgeSlide.Edge: Int] {
+            var slide = EdgeSlide(axis: .horizontal), result: [EdgeSlide.Edge: Int] = [:]
+            for point in points {
+                if case .slide(let edge, let steps) = slide.update([.init(id: 1, x: point.0, y: point.1)], canStart: { true }) { result[edge, default: 0] += steps }
+            }
+            return result
+        }
+        func sideways(y: Double, from: Double, to: Double) -> [(Double, Double)] { vertical(x: y, from: from, to: to).map { ($0.1, $0.0) } }
+        let up = slide(sideways(y: 0.98, from: 0.04, to: 0.96)), down = slide(sideways(y: 0.02, from: 0.96, to: 0.04))
+        XCTAssertTrue(16...19 ~= up[.top] ?? 0, "\(up)")
+        XCTAssertEqual(down, [.bottom: -(up[.top] ?? 0)])
+        let cases: [(String, [(Double, Double)])] = [
+            ("dentro", sideways(y: 0.9, from: 0.1, to: 0.9)), ("roce", sideways(y: 0.98, from: 0.5, to: 0.53)), ("lateral", vertical(x: 0.99, from: 0.2, to: 0.8)),
+            ("hacia dentro", vertical(x: 0.5, from: 0.98, to: 0.3)), ("en diagonal", (0...40).map { (0.3 + Double($0) / 80, 0.02 + Double($0) / 60) }),
+        ]
+        for (name, points) in cases { XCTAssertEqual(slide(points), [:], name) }
+    }
+
+    func testTopEdgeIsVolumeAndBottomIsBrightness() {
+        let keys = Mutex<[EdgeControl.Key]>([])
+        let control = EdgeControl(axis: .horizontal, canStart: { true }, press: { key in keys.withLock { $0.append(key) } }, hold: { _ in })
+        for (y, xs) in [(0.99, [0.2, 0.3]), (0.99, [0.3, 0.2]), (0.01, [0.2, 0.3]), (0.01, [0.3, 0.2])] {
+            for x in xs { control.touchesChanged([.init(id: 1, x: x, y: y)]) }
+            control.touchesChanged([])
+        }
+        XCTAssertEqual(keys.withLock { $0 }, [.soundUp, .soundDown, .brightnessUp, .brightnessDown])
     }
 
     func testASecondFingerStopsTheSlideUntilAllLift() {
