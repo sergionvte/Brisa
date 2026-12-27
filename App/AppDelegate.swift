@@ -7,11 +7,20 @@ import SwiftUI
 @MainActor final class AppDelegate: NSObject, NSApplicationDelegate {
     /// Nulo hasta que macOS termina de arrancar la app y se sabe quién la abrió.
     private static var isSilentLaunch: Bool?
+    private var signals: [DispatchSourceSignal] = []
     /// La pone `MenuBarIcon`, que es quien puede abrir ventanas de SwiftUI.
     static var openMainWindow: (() -> Void)?
 
     func applicationWillFinishLaunching(_ notification: Notification) {
         Appearance.current.apply()
+        // Que cerrarla desde fuera también pase por `applicationWillTerminate`, que devuelve a macOS su ⌘ Tab.
+        signals = [SIGTERM, SIGINT].map { number in
+            signal(number, SIG_IGN)
+            let source = DispatchSource.makeSignalSource(signal: number, queue: .main)
+            source.setEventHandler { MainActor.assumeIsolated { NSApp.terminate(nil) } }
+            source.resume()
+            return source
+        }
         DeveloperTools.registerDefault()
         // Cuanto antes, para no asomar en el Dock. La marca de Apple todavía no ha llegado.
         if Self.startsWithSession(isMarked: false) { NSApp.setActivationPolicy(.accessory) }

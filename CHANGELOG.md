@@ -2,6 +2,13 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.7.0]
+
+### Added
+- “Switch windows” utility, like Alt + Tab on Windows: hold ⌘ and press Tab to see a preview of every window, including those on other desktops, in full screen and minimized, and release to go to the chosen one. A quick tap goes back to the previous window.
+- You can choose the shortcut. With ⌘ Tab, Brisa replaces the macOS app switcher while the utility is on.
+- The previews need the Screen Recording permission; without it, the panel shows icons.
+
 ## [1.6.0]
 
 ### Added

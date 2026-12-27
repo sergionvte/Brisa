@@ -1,0 +1,66 @@
+import AppKit
+import XCTest
+
+final class WindowSwitchTests: XCTestCase {
+    func testShortcutsNeedAKeyToHold() {
+        XCTAssertEqual(SwitchShortcut.problem(modifiers: []), .needsModifier)
+        XCTAssertEqual(SwitchShortcut.problem(modifiers: .shift), .needsModifier)
+        XCTAssertEqual(SwitchShortcut.problem(modifiers: [.command, .shift]), .usesShift)
+        XCTAssertEqual(SwitchShortcut.problem(modifiers: .option, isTaken: true), .taken)
+        XCTAssertNil(SwitchShortcut.problem(modifiers: [.control, .option]))
+    }
+
+    func testShortcutNames() {
+        XCTAssertEqual(SwitchShortcut.commandTab.title, "⌘ Tab")
+        XCTAssertEqual(SwitchShortcut(keyCode: 0, modifiers: [.command, .control, .capsLock], character: "a").title, "⌃⌘ A")
+        XCTAssertEqual(SwitchShortcut(keyCode: 122, modifiers: .option).title, "⌥ F1")
+        XCTAssertEqual(SwitchShortcut(keyCode: 48, modifiers: .command, character: "\t"), .commandTab)
+        XCTAssertTrue(SwitchShortcut.commandTab.replacesSystem)
+        XCTAssertFalse(SwitchShortcut(keyCode: 48, modifiers: .option).replacesSystem)
+        XCTAssertFalse(SwitchShortcut.commandTab.isTakenBySystem)
+    }
+
+    func testRecentWindowsGoFirst() {
+        var recent = RecentWindows()
+        XCTAssertEqual(recent.order(visible: [1, 2], others: [8, 9]), [1, 2, 8, 9])
+        // Se salta a otro escritorio y se vuelve: la de allí queda la segunda.
+        recent.used(9)
+        recent.used(1)
+        XCTAssertEqual(recent.order(visible: [1, 2], others: [8, 9]), [1, 9, 2, 8])
+        // Un clic cambia el orden de las que se ven sin que nadie avise.
+        XCTAssertEqual(recent.order(visible: [2, 1], others: [8, 9]), [2, 9, 1, 8])
+        // Se cierran dos y aparece otra.
+        XCTAssertEqual(recent.order(visible: [3, 1], others: [8]), [3, 8, 1])
+        XCTAssertEqual(recent.history, [3, 8, 1])
+    }
+
+    func testGridFitsAndKeepsEveryWindow() {
+        for count in [1, 2, 7, 30, 80] {
+            let shapes = (0..<count).map { [1.6, 0.5, 3, 1][$0 % 4] }, grid = SwitcherGrid(shapes: shapes, width: 1400, height: 800)
+            XCTAssertEqual(grid.rows.flatMap { Array($0) }, Array(0..<count))
+            XCTAssertLessThanOrEqual(Double(grid.rows.count) * (grid.height + 24 + 16 + 8) - 8, 800, "\(count)")
+            for row in grid.rows { XCTAssertLessThanOrEqual(row.reduce(-8.0) { $0 + grid.widths[$1] + 24 }, 1400, "\(count)") }
+        }
+        XCTAssertEqual(SwitcherGrid(shapes: [1.6, 1.6], width: 1400, height: 800).height, 170)
+        XCTAssertTrue(SwitcherGrid(shapes: [], width: 1400, height: 800).rows.isEmpty)
+    }
+
+    func testUpAndDownGoToTheNearest() {
+        // Tres arriba y dos abajo, centradas.
+        let grid = SwitcherGrid(shapes: [1, 1, 1, 1, 1], width: 3 * 186 + 2 * 8, height: 800)
+        XCTAssertEqual(grid.rows, [0..<3, 3..<5])
+        XCTAssertEqual(grid.vertical(from: 0, down: true), 3)
+        XCTAssertEqual(grid.vertical(from: 2, down: true), 4)
+        XCTAssertTrue(1...2 ~= grid.vertical(from: 4, down: false))
+        XCTAssertEqual(grid.vertical(from: 3, down: true), grid.vertical(from: 3, down: false))
+        XCTAssertEqual(SwitcherGrid(shapes: [1, 1], width: 1400, height: 800).vertical(from: 1, down: true), 1)
+    }
+
+    /// Con las ventanas que haya abiertas: ninguna repetida ni propia de un proceso sin icono en el Dock.
+    func testListsRealWindowsOnce() {
+        let apps = Dictionary(uniqueKeysWithValues: NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.map { ($0.processIdentifier, $0.localizedName ?? "") })
+        let list = WindowServer.windows(of: apps, ownMinimized: []), all = list.visible + list.others
+        XCTAssertEqual(Set(all.map(\.id)).count, all.count)
+        XCTAssertTrue(all.allSatisfy { apps[$0.pid] != nil && $0.size.height > 0 })
+    }
+}

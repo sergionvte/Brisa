@@ -10,10 +10,16 @@ enum Spaces {
 
     /// Incluye las apps a pantalla completa, que también ocupan un sitio en la fila.
     static func count() -> Int {
-        guard let copySpaces, let connection, let displays = copySpaces(connection())?.takeRetainedValue() as? [[String: Any]] else { return 0 }
+        let displays = displays()
         let here = displays.count > 1 ? displayUnderPointer() : nil
         let display = displays.first { $0["Display Identifier"] as? String == here } ?? displays.first
         return (display?["Spaces"] as? [Any])?.count ?? 0
+    }
+
+    /// Cada pantalla con sus escritorios, tal como los da el servidor de ventanas.
+    static func displays() -> [[String: Any]] {
+        guard let copySpaces, let connection else { return [] }
+        return copySpaces(connection())?.takeRetainedValue() as? [[String: Any]] ?? []
     }
 
     private static func displayUnderPointer() -> String? {
@@ -23,13 +29,14 @@ enum Spaces {
         return CFUUIDCreateString(nil, id) as String?
     }
 
-    private typealias Connection = @convention(c) () -> Int32
+    typealias Connection = @convention(c) () -> Int32
     private typealias CopySpaces = @convention(c) (Int32) -> Unmanaged<CFArray>?
-    private static let connection: Connection? = symbol("SLSMainConnectionID")
+    static let connection: Connection? = symbol("SLSMainConnectionID")
     private static let copySpaces: CopySpaces? = symbol("SLSCopyManagedDisplaySpaces")
 
-    private static func symbol<T>(_ name: String) -> T? {
-        guard let library = dlopen("/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight", RTLD_LAZY), let address = dlsym(library, name) else { return nil }
+    /// Función del servidor de ventanas, o nulo si esta versión de macOS ya no la tiene.
+    static func symbol<T>(_ name: String, in library: String = "/System/Library/PrivateFrameworks/SkyLight.framework/SkyLight") -> T? {
+        guard let handle = dlopen(library, RTLD_LAZY), let address = dlsym(handle, name) else { return nil }
         return unsafeBitCast(address, to: T.self)
     }
 }

@@ -1,0 +1,462 @@
+import AppKit
+import Carbon.HIToolbox
+import SwiftUI
+
+/// Cambiar de ventana manteniendo una tecla, como Alt + Tab en Windows. macOS solo avisa cuando se pulsa el atajo: Brisa no
+/// recibe ninguna otra tecla, salvo las que se pulsen con el panel abierto.
+@MainActor final class WindowSwitcher {
+    @MainActor @Observable final class Model {
+        fileprivate(set) var items: [WindowItem] = []
+        fileprivate(set) var pictures: [CGWindowID: CGImage] = [:]
+        fileprivate(set) var icons: [pid_t: NSImage] = [:]
+        fileprivate(set) var grid = SwitcherGrid(shapes: [], width: 0, height: 0)
+        fileprivate(set) var index = 0
+    }
+
+    /// Desde que se pulsa el atajo hasta que se suelta la tecla que se mantiene.
+    private struct Session {
+        let id = UUID()
+        let start = Date.now
+        /// Pulsaciones que llegaron antes que la lista de ventanas.
+        var pending: Int
+        var isReleased = false
+        var isLoaded = false
+        /// Donde estaba el puntero: hasta que se mueva, no elige nada.
+        let pointer = NSEvent.mouseLocation
+    }
+
+    private enum HotKey: UInt32 { case forward = 1, backward }
+    /// Un toque rápido cambia a la anterior sin que llegue a verse el panel.
+    private static let showDelay = 0.12
+
+    let model = Model()
+    private var shortcut: SwitchShortcut?
+    private var hotKeys: [EventHotKeyRef] = []
+    private var handler: EventHandlerRef?
+    private var session: Session?
+    private var recent = RecentWindows()
+    private var panel: NSPanel?
+    private var watch: Timer?
+    private var repeating: Timer?
+    private var keyMonitor: Any?
+    private var observers: [NSObjectProtocol] = []
+
+    // MARK: Encender y apagar
+
+    /// `false` si macOS no deja usar el atajo.
+    func start(_ new: SwitchShortcut) -> Bool {
+        guard new != shortcut else { return true }
+        stop()
+        installHandler()
+        guard register(new, .forward), register(new, .backward) else {
+            stop()
+            return false
+        }
+        shortcut = new
+        // Mientras se elegía el atajo también estaba apagado.
+        if new.replacesSystem { SystemSwitcher.setEnabled(false) } else { SystemSwitcher.recover() }
+        let center = NSWorkspace.shared.notificationCenter
+        for name in [NSWorkspace.didActivateApplicationNotification, NSWorkspace.activeSpaceDidChangeNotification] {
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.noteFront() } })
+        }
+        noteFront()
+        return true
+    }
+
+    func stop() {
+        end()
+        hotKeys.forEach { UnregisterEventHotKey($0) }
+        hotKeys = []
+        observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
+        observers = []
+        if shortcut?.replacesSystem == true { SystemSwitcher.setEnabled(true) }
+        shortcut = nil
+        panel = nil
+    }
+
+    private func register(_ shortcut: SwitchShortcut, _ key: HotKey) -> Bool {
+        var reference: EventHotKeyRef?
+        let modifiers = shortcut.carbonModifiers | (key == .backward ? shiftKey : 0)
+        let id = EventHotKeyID(signature: 0x4252_5341, id: key.rawValue)
+        guard RegisterEventHotKey(UInt32(shortcut.keyCode), UInt32(modifiers), id, GetEventDispatcherTarget(), 0, &reference) == noErr, let reference else { return false }
+        hotKeys.append(reference)
+        return true
+    }
+
+    private func installHandler() {
+        guard handler == nil else { return }
+        let types = [kEventHotKeyPressed, kEventHotKeyReleased].map { EventTypeSpec(eventClass: OSType(kEventClassKeyboard), eventKind: UInt32($0)) }
+        // Vive tanto como la app: `Utilities` es única y no lo suelta.
+        InstallEventHandler(GetEventDispatcherTarget(), { _, event, info in
+            var id = EventHotKeyID()
+            guard let event, let info, GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
+                                                         MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr, let key = HotKey(rawValue: id.id) else { return OSStatus(eventNotHandledErr) }
+            let isDown = GetEventKind(event) == UInt32(kEventHotKeyPressed), address = UInt(bitPattern: info)
+            MainActor.assumeIsolated {
+                let switcher = Unmanaged<WindowSwitcher>.fromOpaque(UnsafeRawPointer(bitPattern: address)!).takeUnretainedValue()
+                if isDown { switcher.pressed(key == .forward ? 1 : -1) } else { switcher.stopRepeating() }
+            }
+            return noErr
+        }, types.count, types, Unmanaged.passUnretained(self).toOpaque(), &handler)
+    }
+
+    /// Apunta la ventana que se acaba de usar. Espera a que macOS termine de ponerla delante.
+    private func noteFront() {
+        guard let pid = NSWorkspace.shared.frontmostApplication?.processIdentifier else { return }
+        Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(250))
+            let id = await Task.detached { WindowServer.front(of: pid) }.value
+            if let id, let self, session == nil, NSWorkspace.shared.frontmostApplication?.processIdentifier == pid { recent.used(id) }
+        }
+    }
+
+    // MARK: Con la tecla mantenida
+
+    private func pressed(_ step: Int) {
+        if session == nil { begin() }
+        guard session?.isLoaded == true else {
+            session?.pending += step
+            return repeatWhileHeld(step)
+        }
+        move(step)
+        repeatWhileHeld(step)
+    }
+
+    private func begin() {
+        let new = Session(pending: 0)
+        session = new
+        // Solo se mira si la tecla sigue pulsada, y solo mientras dura el gesto.
+        watch = timer(every: 1 / 60) { [weak self] in self?.checkRelease() }
+        let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
+        let apps = Dictionary(running.map { ($0.processIdentifier, $0.localizedName ?? "") }) { first, _ in first }
+        let own = NSApp.windows.filter { $0.canBecomeMain && $0.isMiniaturized }
+            .map { WindowItem(id: CGWindowID($0.windowNumber), pid: getpid(), title: $0.title, size: $0.frame.size, isMinimized: true) }
+        let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
+        Task {
+            let list = await Task.detached(priority: .userInitiated) { WindowServer.windows(of: apps, ownMinimized: own) }.value
+            guard session?.id == new.id else { return }
+            loaded(list, front: front, icons: Dictionary(running.map { ($0.processIdentifier, $0.icon ?? NSImage()) }) { first, _ in first })
+        }
+    }
+
+    private func loaded(_ list: WindowServer.Listing, front: pid_t?, icons: [pid_t: NSImage]) {
+        let byID = Dictionary((list.visible + list.others).map { ($0.id, $0) }) { first, _ in first }
+        model.items = recent.order(visible: list.visible.map(\.id), others: list.others.map(\.id)).compactMap { byID[$0] }
+        model.icons = icons
+        guard let first = model.items.first, let session else { return end() }
+        self.session?.isLoaded = true
+        // Si la app de delante no tiene ventanas, la primera de la lista ya es otra: se empieza en ella.
+        let start = first.pid == front || session.pending < 0 ? 0 : -1
+        model.index = wrapped(start + session.pending)
+        if session.isReleased { return commit() }
+        let wait = Self.showDelay - Date.now.timeIntervalSince(session.start)
+        Task {
+            if wait > 0 { try? await Task.sleep(for: .seconds(wait)) }
+            if self.session?.id == session.id { show() }
+        }
+    }
+
+    private func wrapped(_ index: Int) -> Int {
+        let count = model.items.count
+        return count == 0 ? 0 : (index % count + count) % count
+    }
+
+    private func move(_ step: Int) { select(wrapped(model.index + step)) }
+
+    private func select(_ index: Int) {
+        guard model.items.indices.contains(index), index != model.index else { return }
+        model.index = index
+        announce()
+    }
+
+    private func checkRelease() {
+        guard let shortcut, session != nil else { return end() }
+        let flags = NSEvent.ModifierFlags(rawValue: UInt(CGEventSource.flagsState(.combinedSessionState).rawValue))
+        guard !flags.isSuperset(of: shortcut.modifiers) else { return }
+        if session?.isLoaded == true { commit() } else { session?.isReleased = true }
+    }
+
+    /// macOS avisa una vez aunque la tecla siga pulsada: se repite aquí, al ritmo elegido en Ajustes del Sistema.
+    private func repeatWhileHeld(_ step: Int) {
+        stopRepeating()
+        let delay = max(NSEvent.keyRepeatDelay, 0.25), interval = max(NSEvent.keyRepeatInterval, 0.07)
+        repeating = timer(every: interval, after: delay) { [weak self] in if self?.panel?.isVisible == true { self?.move(step) } }
+    }
+
+    private func stopRepeating() {
+        repeating?.invalidate()
+        repeating = nil
+    }
+
+    private func timer(every interval: TimeInterval, after delay: TimeInterval? = nil, _ action: @escaping @MainActor () -> Void) -> Timer {
+        let timer = Timer(fire: .now + (delay ?? interval), interval: interval, repeats: true) { _ in MainActor.assumeIsolated(action) }
+        RunLoop.main.add(timer, forMode: .common)
+        return timer
+    }
+
+    private func commit() {
+        let item = model.items.indices.contains(model.index) ? model.items[model.index] : nil
+        end()
+        guard let item else { return }
+        recent.used(item.id)
+        if item.pid == getpid() {
+            NSApp.activate()
+            NSApp.windows.first { $0.windowNumber == Int(item.id) }?.makeKeyAndOrderFront(nil)
+            return
+        }
+        NSRunningApplication(processIdentifier: item.pid)?.unhide()
+        Task.detached(priority: .userInitiated) { WindowServer.focus(item) }
+    }
+
+    /// Cierra el panel sin cambiar de ventana y suelta las imágenes.
+    private func end() {
+        session = nil
+        watch?.invalidate()
+        watch = nil
+        stopRepeating()
+        if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
+        keyMonitor = nil
+        panel?.orderOut(nil)
+        panel?.contentView = nil
+        (model.items, model.pictures, model.icons) = ([], [:], [:])
+    }
+
+    // MARK: Panel
+
+    private func show() {
+        guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return }
+        let panel = panel ?? makePanel()
+        self.panel = panel
+        arrange(on: screen)
+        panel.contentView = NSHostingView(rootView: SwitcherView(model: model, hover: { [weak self] in self?.hovered($0) },
+                                                                 choose: { [weak self] in self?.chosen($0) }, close: { [weak self] in self?.close($0) }).themed())
+        place(on: screen)
+        panel.makeKeyAndOrderFront(nil)
+        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            let code = Int(event.keyCode)
+            MainActor.assumeIsolated { self?.key(code) }
+            // Con ⌘ pulsada, ⌘ Q saldría de Brisa: ninguna tecla pasa de aquí.
+            return nil
+        }
+        announce()
+        loadPictures()
+    }
+
+    private func makePanel() -> NSPanel {
+        let panel = KeyPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        panel.level = .popUpMenu
+        panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .transient, .ignoresCycle]
+        (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, true)
+        (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
+        return panel
+    }
+
+    private func arrange(on screen: NSScreen) {
+        let area = screen.visibleFrame.size, margin = 2 * SwitcherView.margin
+        model.grid = SwitcherGrid(shapes: model.items.map { $0.size.width / max($0.size.height, 1) }, width: area.width * 0.9 - margin, height: area.height * 0.85 - margin)
+    }
+
+    private func place(on screen: NSScreen) {
+        guard let panel, let content = panel.contentView else { return }
+        let size = content.fittingSize, area = screen.visibleFrame
+        panel.setFrame(NSRect(x: (area.midX - size.width / 2).rounded(), y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height), display: true)
+    }
+
+    /// Primero sale el panel con los iconos; las imágenes llegan enseguida, empezando por las elegidas.
+    private func loadPictures() {
+        guard CGPreflightScreenCaptureAccess(), let id = session?.id else { return }
+        let height = model.grid.height, windows = model.items.map(\.id)
+        Task {
+            for window in windows {
+                let image = await Task.detached(priority: .userInitiated) { WindowServer.picture(of: window, height: height) }.value
+                guard session?.id == id else { return }
+                if let image { model.pictures[window] = image }
+            }
+        }
+    }
+
+    private func key(_ code: Int) {
+        switch code {
+        case kVK_Escape: end()
+        case kVK_LeftArrow: move(-1)
+        case kVK_RightArrow: move(1)
+        case kVK_UpArrow: select(model.grid.vertical(from: model.index, down: false))
+        case kVK_DownArrow: select(model.grid.vertical(from: model.index, down: true))
+        case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Space: commit()
+        case kVK_Delete, kVK_ForwardDelete: close(model.index)
+        default: break
+        }
+    }
+
+    private func hovered(_ index: Int) {
+        if let session, session.pointer != NSEvent.mouseLocation { select(index) }
+    }
+
+    private func chosen(_ index: Int) {
+        guard model.items.indices.contains(index) else { return }
+        model.index = index
+        commit()
+    }
+
+    private func close(_ index: Int) {
+        guard model.items.indices.contains(index), let id = session?.id else { return }
+        let item = model.items[index]
+        Task {
+            if item.pid == getpid() { NSApp.windows.first { $0.windowNumber == Int(item.id) }?.performClose(nil) } else {
+                guard await Task.detached(operation: { WindowServer.close(item) }).value else { return NSSound.beep() }
+            }
+            try? await Task.sleep(for: .milliseconds(300))
+            guard session?.id == id, let now = model.items.firstIndex(of: item) else { return }
+            // La app pregunta algo antes de cerrar: se va a esa ventana para poder contestar.
+            if await Task.detached(operation: { WindowServer.exists(item) }).value { return chosen(now) }
+            model.items.remove(at: now)
+            model.pictures[item.id] = nil
+            guard !model.items.isEmpty else { return end() }
+            model.index = min(model.index > now ? model.index - 1 : model.index, model.items.count - 1)
+            guard let screen = panel?.screen else { return }
+            arrange(on: screen)
+            place(on: screen)
+        }
+    }
+
+    /// VoiceOver no sigue la selección de un panel sin foco propio.
+    private func announce() {
+        guard let panel, panel.isVisible, model.items.indices.contains(model.index) else { return }
+        NSAccessibility.post(element: panel, notification: .announcementRequested,
+                             userInfo: [.announcement: model.items[model.index].title, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
+    private final class KeyPanel: NSPanel {
+        override var canBecomeKey: Bool { true }
+    }
+}
+
+/// El ⌘ Tab de macOS. Apagarlo dura hasta cerrar la sesión, aunque Brisa se cierre: hay que acordarse de devolverlo.
+@MainActor enum SystemSwitcher {
+    private typealias SetHotKey = @convention(c) (Int32, Bool) -> CGError
+    private static let setHotKey: SetHotKey? = Spaces.symbol("CGSSetSymbolicHotKeyEnabled")
+    private static let key = "tookSystemSwitcher"
+
+    static func setEnabled(_ isEnabled: Bool) {
+        UserDefaults.standard.set(!isEnabled, forKey: key)
+        // ⌘ Tab y ⇧ ⌘ Tab.
+        for hotKey: Int32 in [1, 2] { _ = setHotKey?(hotKey, isEnabled) }
+    }
+
+    /// Por si la última vez Brisa terminó de golpe.
+    static func recover() { if UserDefaults.standard.bool(forKey: key) { setEnabled(true) } }
+}
+
+struct SwitcherView: View {
+    static let margin = 12.0
+    @Environment(\.theme) private var theme
+    let model: WindowSwitcher.Model
+    let hover: (Int) -> Void
+    let choose: (Int) -> Void
+    let close: (Int) -> Void
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        VStack(spacing: SwitcherGrid.spacing) {
+            ForEach(model.grid.rows, id: \.self) { row in
+                HStack(spacing: SwitcherGrid.spacing) { ForEach(row, id: \.self) { index in if model.items.indices.contains(index) { cell(index) } } }
+            }
+        }
+        .padding(Self.margin).background(theme.card, in: shape).contrastBorder(shape).environment(\.isOnCard, true).fixedSize()
+    }
+
+    private func cell(_ index: Int) -> some View {
+        let item = model.items[index], width = model.grid.widths[index], height = model.grid.height, isChosen = index == model.index
+        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 6) {
+                icon(item, 16)
+                Text(item.title).font(.system(size: 12, weight: isChosen ? .semibold : .regular)).lineLimit(1)
+                Spacer(minLength: 0)
+                if isChosen {
+                    Button("Cerrar ventana", systemImage: "xmark") { close(index) }
+                        .labelStyle(.iconOnly).font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(.rect)
+                        .buttonStyle(.plain).help("Cerrar ventana")
+                }
+            }
+            .frame(width: width, height: SwitcherGrid.header - 6).padding(.bottom, 6)
+            ZStack {
+                if let picture = model.pictures[item.id] {
+                    Image(decorative: picture, scale: 1).resizable().interpolation(.high).aspectRatio(contentMode: .fit).clipShape(.rect(cornerRadius: 6, style: .continuous))
+                } else {
+                    RoundedRectangle(cornerRadius: 6, style: .continuous).fill(theme.chip)
+                    icon(item, min(64, height * 0.45))
+                }
+            }
+            .frame(width: width, height: height)
+        }
+        .padding(SwitcherGrid.padding)
+        .background(isChosen ? theme.glow : .clear, in: shape)
+        .overlay { if isChosen { shape.strokeBorder(theme.accent, lineWidth: 3) } }
+        .contentShape(.rect)
+        .onContinuousHover { if case .active = $0 { hover(index) } }
+        .onTapGesture { choose(index) }
+        .accessibilityElement(children: .combine).accessibilityLabel(item.title).accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
+    }
+
+    @ViewBuilder private func icon(_ item: WindowItem, _ size: Double) -> some View {
+        if let image = model.icons[item.pid] { Image(nsImage: image).resizable().frame(width: size, height: size).accessibilityHidden(true) }
+    }
+}
+
+/// Botón que enseña el atajo; al pulsarlo, escucha el siguiente.
+struct ShortcutField: View {
+    @Environment(Utilities.self) private var utilities
+    @State private var monitor: Any?
+    @State private var problem: SwitchShortcut.Problem?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text("Atajo").accessibilityHidden(true)
+                Button(monitor == nil ? utilities.switcherShortcut.title : String(localized: "Pulsa el atajo…")) { if monitor == nil { listen() } else { finish() } }
+                    .buttonStyle(.pill).accessibilityLabel("Atajo").accessibilityValue(utilities.switcherShortcut.title)
+                if monitor != nil { Text("Esc para dejarlo como está").foregroundStyle(Palette.muted) } else if utilities.switcherShortcut != .commandTab {
+                    Button("Volver a ⌘ Tab") { (utilities.switcherShortcut, problem) = (.commandTab, nil) }.buttonStyle(.inlinePill)
+                }
+            }
+            if let problem { Text(text(problem)).foregroundStyle(Palette.danger).fixedSize(horizontal: false, vertical: true) }
+        }
+        .onDisappear(perform: finish)
+        .onReceive(NotificationCenter.default.publisher(for: NSWindow.didResignKeyNotification)) { _ in finish() }
+    }
+
+    private func listen() {
+        problem = nil
+        utilities.isChoosingShortcut = true
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            let code = event.keyCode, flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask), character = event.charactersIgnoringModifiers ?? ""
+            MainActor.assumeIsolated { pressed(code, flags, character) }
+            return nil
+        }
+    }
+
+    private func pressed(_ code: UInt16, _ flags: NSEvent.ModifierFlags, _ character: String) {
+        if Int(code) == kVK_Escape && flags.isDisjoint(with: SwitchShortcut.holdable) { return finish() }
+        let new = SwitchShortcut(keyCode: code, modifiers: flags, character: character)
+        problem = SwitchShortcut.problem(modifiers: flags, isTaken: new.isTakenBySystem)
+        guard problem == nil else { return }
+        utilities.switcherShortcut = new
+        finish()
+    }
+
+    private func finish() {
+        guard let monitor else { return }
+        NSEvent.removeMonitor(monitor)
+        self.monitor = nil
+        utilities.isChoosingShortcut = false
+    }
+
+    private func text(_ problem: SwitchShortcut.Problem) -> String {
+        switch problem {
+        case .needsModifier: String(localized: "Añade ⌘, ⌥ o ⌃: es la tecla que se mantiene mientras eliges.")
+        case .usesShift: String(localized: "Sin Mayúsculas: sirve para ir hacia atrás.")
+        case .taken: String(localized: "macOS ya usa ese atajo. Prueba con otro.")
+        }
+    }
+}

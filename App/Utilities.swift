@@ -41,6 +41,23 @@ final class Utilities {
     var trackpadEdges: Bool { didSet { save(trackpadEdges, "trackpadEdges") } }
     /// Los bordes de arriba y abajo en lugar de los laterales.
     var edgesAreHorizontal: Bool { didSet { save(edgesAreHorizontal, "edgesAreHorizontal") } }
+    var windowSwitcher: Bool {
+        didSet {
+            save(windowSwitcher, "windowSwitcher")
+            // macOS lo pregunta una sola vez; sin él, el panel enseña iconos.
+            if windowSwitcher && !oldValue && !CGPreflightScreenCaptureAccess() { CGRequestScreenCaptureAccess() }
+        }
+    }
+    var switcherShortcut: SwitchShortcut {
+        didSet {
+            defaults.set(Int(switcherShortcut.keyCode), forKey: "switcherKey")
+            defaults.set(Int(switcherShortcut.modifiers.rawValue), forKey: "switcherModifiers")
+            defaults.set(switcherShortcut.character, forKey: "switcherCharacter")
+            applySwitcher()
+        }
+    }
+    /// Mientras se elige uno nuevo no actúa ninguno, ni siquiera el ⌘ Tab de macOS.
+    @ObservationIgnored var isChoosingShortcut = false { didSet { if isChoosingShortcut != oldValue { applySwitcher() } } }
     var duration: Duration {
         didSet {
             defaults.set(duration.rawValue, forKey: "awakeDuration")
@@ -61,10 +78,14 @@ final class Utilities {
     private(set) var isTrusted = AXIsProcessTrusted()
     /// macOS dio el permiso pero no dejó escuchar los eventos.
     private(set) var hasFailed = false
+    /// macOS no ha aceptado el atajo de cambiar de ventana.
+    private(set) var switcherFailed = false
+    /// Sin el permiso de grabar la pantalla no hay miniaturas.
+    private(set) var seesWindows = CGPreflightScreenCaptureAccess()
 
     /// Pulsar los dos botones del ratón sin moverlo.
     var buttonsMakeMiddleClick: Bool { middleClick && middleWithButtons }
-    var needsPermission: Bool { !options.isEmpty && !isTrusted }
+    var needsPermission: Bool { (!options.isEmpty || windowSwitcher) && !isTrusted }
     private var options: InputTap.Options {
         .init(reversesMouse: reversesWheel && reversesMouse, reversesTrackpad: reversesWheel && reversesTrackpad,
               threeFingers: middleClick && middleWithFingers, buttonChord: buttonsMakeMiddleClick,
@@ -75,6 +96,7 @@ final class Utilities {
     @ObservationIgnored private var tap: InputTap?
     @ObservationIgnored private let trackpad = Trackpad()
     @ObservationIgnored private var tapOptions = InputTap.Options()
+    @ObservationIgnored private let switcher = WindowSwitcher()
     @ObservationIgnored private var awake: Awake?
     @ObservationIgnored private var awakeEnd: Task<Void, Never>?
 
@@ -88,6 +110,11 @@ final class Utilities {
         mouseGestures = defaults.bool(forKey: "mouseGestures")
         trackpadEdges = defaults.bool(forKey: "trackpadEdges")
         edgesAreHorizontal = defaults.bool(forKey: "edgesAreHorizontal")
+        windowSwitcher = defaults.bool(forKey: "windowSwitcher")
+        if let key = defaults.object(forKey: "switcherKey") as? Int {
+            switcherShortcut = SwitchShortcut(keyCode: UInt16(clamping: key), modifiers: .init(rawValue: UInt(defaults.integer(forKey: "switcherModifiers"))),
+                                              character: defaults.string(forKey: "switcherCharacter") ?? "")
+        } else { switcherShortcut = .commandTab }
         duration = Duration(rawValue: defaults.object(forKey: "awakeDuration") as? Int ?? Duration.hour.rawValue) ?? .hour
         allowsDisplaySleep = defaults.bool(forKey: "awakeAllowsDisplaySleep")
         // macOS avisa cuando cambia el permiso: no hace falta ir preguntando.
@@ -100,13 +127,15 @@ final class Utilities {
             }
         }
         applyInput()
+        SystemSwitcher.recover()
+        applySwitcher()
     }
 
     // MARK: Ratón y trackpad
 
     private func save(_ isOn: Bool, _ key: String) {
         defaults.set(isOn, forKey: key)
-        if isOn && !options.isEmpty && !AXIsProcessTrusted() { requestPermission() }
+        if isOn && (!options.isEmpty || windowSwitcher) && !AXIsProcessTrusted() { requestPermission() }
         refreshPermission()
     }
 
@@ -123,7 +152,23 @@ final class Utilities {
     func refreshPermission() {
         let new = AXIsProcessTrusted()
         if new != isTrusted { isTrusted = new }
+        let sees = CGPreflightScreenCaptureAccess()
+        if sees != seesWindows { seesWindows = sees }
         applyInput()
+        applySwitcher()
+    }
+
+    private func applySwitcher() {
+        let isWanted = windowSwitcher && isTrusted
+        if isWanted && !isChoosingShortcut {
+            let failed = !switcher.start(switcherShortcut)
+            if failed { SystemSwitcher.recover() }
+            if failed != switcherFailed { switcherFailed = failed }
+        } else {
+            switcher.stop()
+            if isWanted { SystemSwitcher.setEnabled(false) } else { SystemSwitcher.recover() }
+            if switcherFailed { switcherFailed = false }
+        }
     }
 
     private func applyInput() {
@@ -156,6 +201,8 @@ final class Utilities {
         trackpad.stop()
         tap?.stop(waits: true)
         tap = nil
+        switcher.stop()
+        SystemSwitcher.recover()
         stopAwake()
     }
 

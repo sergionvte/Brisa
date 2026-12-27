@@ -47,6 +47,20 @@ struct UtilitiesView: View {
                     note(utilities.edgesAreHorizontal ? String(localized: "Desliza un dedo a la derecha o a la izquierda, justo por el borde. El puntero no se mueve mientras tanto.")
                         : String(localized: "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto."))
                 }
+                row(.windows, String(localized: "Cambiar de ventana"), String(localized: "Como Alt + Tab en Windows, con todas las ventanas a la vista."), isOn: $utilities.windowSwitcher) {
+                    ShortcutField()
+                    let held = utilities.switcherShortcut.modifierSymbols, key = utilities.switcherShortcut.keyName
+                    note(String(localized: "Mantén \(held) y pulsa \(key) para avanzar; con Mayúsculas, hacia atrás. Al soltar \(held) vas a la ventana elegida."))
+                    if utilities.switcherShortcut.replacesSystem { note(String(localized: "Sustituye al ⌘ Tab de macOS mientras está encendido.")) }
+                    if utilities.switcherFailed { Notice(String(localized: "macOS no deja usar ese atajo. Elige otro.")) }
+                    if !utilities.seesWindows {
+                        Notice(String(localized: "Para ver miniaturas en lugar de iconos, activa Brisa en Grabación de pantalla y vuelve a abrirla."), action: String(localized: "Abrir Ajustes")) {
+                            // Pedirlo es lo que pone a Brisa en la lista.
+                            CGRequestScreenCaptureAccess()
+                            NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")!)
+                        }
+                    }
+                }
             }
             .card()
         }
@@ -134,6 +148,7 @@ struct QuickUtilities: View {
             tile(.middleClick, String(localized: "Clic central"), utilities.middleClick, needsPermission: true, name: String(localized: "Clic central")) { utilities.middleClick.toggle() }
             tile(.gestures, String(localized: "Gestos"), utilities.mouseGestures, needsPermission: true, name: String(localized: "Gestos con el ratón")) { utilities.mouseGestures.toggle() }
             tile(.edges, String(localized: "Bordes"), utilities.trackpadEdges, needsPermission: true, name: String(localized: "Bordes del trackpad")) { utilities.trackpadEdges.toggle() }
+            tile(.windows, String(localized: "Ventanas"), utilities.windowSwitcher, needsPermission: true, name: String(localized: "Cambiar de ventana")) { utilities.windowSwitcher.toggle() }
         }
     }
 

@@ -541,6 +541,16 @@
         }
       }
     },
+    "Atajo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shortcut"
+          }
+        }
+      }
+    },
     "Atardecer": {
       "localizations": {
         "en": {
@@ -577,6 +587,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Automatic"
+          }
+        }
+      }
+    },
+    "Añade ⌘, ⌥ o ⌃: es la tecla que se mantiene mientras eliges.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add ⌘, ⌥ or ⌃: it’s the key you hold while choosing."
           }
         }
       }
@@ -771,6 +791,16 @@
         }
       }
     },
+    "Cambiar de ventana": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch windows"
+          }
+        }
+      }
+    },
     "Cancelar": {
       "localizations": {
         "en": {
@@ -821,6 +851,16 @@
         }
       }
     },
+    "Cerrar ventana": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close window"
+          }
+        }
+      }
+    },
     "Claro": {
       "localizations": {
         "en": {
@@ -837,6 +877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Middle click"
+          }
+        }
+      }
+    },
+    "Como Alt + Tab en Windows, con todas las ventanas a la vista.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Like Alt + Tab on Windows, with every window in view."
           }
         }
       }
@@ -1021,22 +1071,22 @@
         }
       }
     },
-    "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide one finger up or down, right along the edge. The pointer stays still meanwhile."
-          }
-        }
-      }
-    },
     "Desliza un dedo a la derecha o a la izquierda, justo por el borde. El puntero no se mueve mientras tanto.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Slide one finger left or right, just along the edge. The pointer stays still meanwhile."
+          }
+        }
+      }
+    },
+    "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide one finger up or down, right along the edge. The pointer stays still meanwhile."
           }
         }
       }
@@ -1231,12 +1281,32 @@
         }
       }
     },
+    "Esc para dejarlo como está": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esc to leave it as it is"
+          }
+        }
+      }
+    },
     "Escritorio": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Desktop"
+          }
+        }
+      }
+    },
+    "Espacio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Space"
           }
         }
       }
@@ -1711,6 +1781,16 @@
         }
       }
     },
+    "Mantén %@ y pulsa %@ para avanzar; con Mayúsculas, hacia atrás. Al soltar %@ vas a la ventana elegida.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold %@ and press %@ to move forward; add Shift to go back. Release %@ to go to the chosen window."
+          }
+        }
+      }
+    },
     "Marca lo que quieras limpiar": {
       "localizations": {
         "en": {
@@ -2071,6 +2151,16 @@
         }
       }
     },
+    "Para ver miniaturas en lugar de iconos, activa Brisa en Grabación de pantalla y vuelve a abrirla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To see previews instead of icons, turn on Brisa in Screen Recording and open it again."
+          }
+        }
+      }
+    },
     "Perderás lo que no hayas guardado en esa app.": {
       "localizations": {
         "en": {
@@ -2167,6 +2257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "You can recover %@"
+          }
+        }
+      }
+    },
+    "Pulsa el atajo…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Press the shortcut…"
           }
         }
       }
@@ -2671,6 +2771,16 @@
         }
       }
     },
+    "Sin Mayúsculas: sirve para ir hacia atrás.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Shift: it’s used to go back."
+          }
+        }
+      }
+    },
     "Sin límite": {
       "localizations": {
         "en": {
@@ -2767,6 +2877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Its app is installed again."
+          }
+        }
+      }
+    },
+    "Sustituye al ⌘ Tab de macOS mientras está encendido.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Replaces the macOS ⌘ Tab while it’s on."
           }
         }
       }
@@ -2971,6 +3091,16 @@
         }
       }
     },
+    "Ventanas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Windows"
+          }
+        }
+      }
+    },
     "Ver apps": {
       "localizations": {
         "en": {
@@ -3067,6 +3197,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Volume at the top and brightness at the bottom."
+          }
+        }
+      }
+    },
+    "Volver a ⌘ Tab": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to ⌘ Tab"
           }
         }
       }
@@ -3251,6 +3391,16 @@
         }
       }
     },
+    "macOS no deja usar ese atajo. Elige otro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS doesn’t allow that shortcut. Choose another one."
+          }
+        }
+      }
+    },
     "macOS no ha dejado activarlo": {
       "localizations": {
         "en": {
@@ -3267,6 +3417,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS didn’t allow it: %@"
+          }
+        }
+      }
+    },
+    "macOS ya usa ese atajo. Prueba con otro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS already uses that shortcut. Try another one."
           }
         }
       }
