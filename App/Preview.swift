@@ -99,7 +99,7 @@ struct PreviewSheet: View {
                 Spacer(minLength: 0)
                 if let bytes = group.bytes { Text(bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
             }
-            .padding(.trailing, 40).row()
+            .padding(.trailing, 28).row()
         } else {
             DisclosureRow(title: title, value: group.bytes?.asSize, isExpanded: $expanded.has(group.id)) {
                 Image(systemName: group.symbol).accessibilityHidden(true)
@@ -118,7 +118,7 @@ struct PreviewSheet: View {
             Spacer(minLength: 0)
             if let bytes = row.bytes { Text(bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
         }
-        .padding(.leading, 28).padding(.trailing, 40).row(minHeight: row.detail.isEmpty && row.problem == nil ? 44 : 52)
+        .padding(.leading, 28).padding(.trailing, 28).row(minHeight: row.detail.isEmpty && row.problem == nil ? 44 : 52)
         .accessibilityElement(children: .combine)
     }
 }

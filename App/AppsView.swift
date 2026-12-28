@@ -128,7 +128,7 @@ private struct UninstallSheet: View {
                         Spacer(minLength: 0)
                         if app.bytes > 0 { Text(app.bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
                     }
-                    .padding(.trailing, 40).row()
+                    .padding(.trailing, 28).row()
                     if let leftovers {
                         if leftovers.isEmpty { Text("No se han encontrado restos.").foregroundStyle(Palette.muted).row() }
                         ForEach(leftovers) { item in

@@ -3,7 +3,7 @@ import Observation
 
 /// Carpetas con nombre propio: en el idioma de la app, porque en disco se llaman «Downloads».
 struct KnownFolder: Identifiable, Hashable, Sendable {
-    enum Kind: Sendable { case downloads, desktop, documents, other }
+    enum Kind: Sendable { case downloads, desktop, documents, developer, other }
     let name: String
     let url: URL
     var kind = Kind.other
@@ -13,7 +13,7 @@ struct KnownFolder: Identifiable, Hashable, Sendable {
     static let quick = [KnownFolder(name: String(localized: "Descargas"), url: .downloadsDirectory, kind: .downloads),
                         KnownFolder(name: String(localized: "Escritorio"), url: .desktopDirectory, kind: .desktop),
                         KnownFolder(name: String(localized: "Documentos"), url: .documentsDirectory, kind: .documents)]
-    static let developer = KnownFolder(name: "Developer", url: .homeDirectory.appending(path: "Developer"))
+    static let developer = KnownFolder(name: "Developer", url: .homeDirectory.appending(path: "Developer"), kind: .developer)
 
     static func name(of folder: URL) -> String {
         (quick + [developer]).first { $0.url.isSamePlace(as: folder) }?.name ?? FileManager.default.displayName(atPath: folder.path)

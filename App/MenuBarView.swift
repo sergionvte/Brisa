@@ -125,23 +125,10 @@ private struct FolderPicker: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack(alignment: .firstTextBaseline, spacing: 4) {
-                Text("Ordenar una carpeta").lettering(.strong).accessibilityAddTraits(.isHeader)
-                Spacer(minLength: 0)
-                Text(store.isWorking ? String(localized: "Brisa ya está ordenando.") : String(localized: "Verás los cambios antes"))
-                    .lettering(.caption).foregroundStyle(Palette.soft).lineLimit(1)
-            }
-            .padding(.horizontal, 4)
+            FoldersTitle(isSmall: true).padding(.horizontal, 4)
             HStack(spacing: 8) {
                 ForEach(KnownFolder.quick) { folder in
-                    Button { Task { await store.prepare(folder) } } label: {
-                        VStack(alignment: .leading, spacing: 8) {
-                            IconView(icon: folder.icon, size: 22)
-                            Text(folder.name)
-                        }
-                    }
-                    .buttonStyle(FolderButtonStyle())
-                    .help("Ordenar \(folder.name)").accessibilityLabel("Ordenar \(folder.name)")
+                    FolderButton(folder: folder, size: .menu) { Task { await store.prepare(folder) } }
                 }
             }
             .disabled(store.isWorking)
@@ -221,7 +208,7 @@ private struct UtilityCell: View {
             if isBlocked { openPrivacySettings("Privacy_Accessibility") } else { isOn.toggle() }
         } label: {
             VStack(spacing: 5) {
-                Glyph(icon: icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral, hasRing: true)
+                Glyph(icon: icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
                     .environment(\.isOnCard, isHovering)
                     .opacity(isHovering && isOn ? 0.88 : 1)
                 VStack(spacing: 0) {

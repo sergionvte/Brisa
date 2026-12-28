@@ -21,7 +21,7 @@ struct CleanupView: View {
                     HStack {
                         Text("Listo para limpiar").accessibilityAddTraits(.isHeader)
                         Spacer()
-                        Text(split.ready.bytes.asSize).padding(.trailing, 40)
+                        Text(split.ready.bytes.asSize).padding(.trailing, 28)
                     }
                     .lettering(.section).padding(.horizontal, 8).frame(minHeight: 44)
                     CategoryRows(items: split.ready, selection: $model.selection, expanded: $expandedReady)
@@ -91,8 +91,10 @@ private struct CategoryRows: View {
         let groups = Dictionary(grouping: items, by: \.category)
         ForEach(CleanupCategory.allCases.filter { groups[$0] != nil }) { category in
             let items = groups[category] ?? []
-            DisclosureRow(title: category.title, value: items.bytes.asSize, glyph: (category.icon, category.color), isExpanded: $expanded.has(category)) {
+            DisclosureRow(title: category.title, value: items.bytes.asSize, isExpanded: $expanded.has(category)) {
                 GroupCheckbox(title: String(localized: "Marcar \(category.title)"), ids: Set(items.map(\.id)), selection: $selection)
+            } lead: {
+                Glyph(icon: category.icon, size: 28, fill: .category(category.color))
             }
             // A la vista sin desplegar: se lee antes de marcar.
             if showsWarnings, let warning = category.loss ?? category.caution {

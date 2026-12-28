@@ -194,16 +194,18 @@ private struct RowSurface: ViewModifier {
     }
 }
 
-/// Página con desplazamiento: titular y, a 24, sus bloques.
+/// Página con desplazamiento: titular y sus bloques.
 struct Page<Header: View, Content: View>: View {
+    /// Del titular al primer bloque: 20 si es una fila de carpetas o una sola tarjeta.
+    var spacing: CGFloat = 24
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 24) {
+            VStack(alignment: .leading, spacing: spacing) {
                 header
-                VStack(alignment: .leading, spacing: 16) { content }
+                VStack(alignment: .leading, spacing: 24) { content }
             }
             .pageWidth().padding(.top, 12).padding(.bottom, 24)
         }
@@ -235,6 +237,39 @@ struct PageHeader<Trailing: View>: View {
 }
 extension PageHeader where Trailing == EmptyView {
     init(title: String, line: String? = nil, isBusy: Bool = false) { self.init(title: title, line: line, isBusy: isBusy) { EmptyView() } }
+}
+
+/// Título de un bloque, sobre el fondo y fuera de su tarjeta, con su dato a la derecha.
+struct BlockTitle: View {
+    let title: String
+    var value: String?
+    var isCaution = false
+    /// Con flechas debajo, alinea la cifra con las de las filas.
+    var isOverRows = false
+    /// En el panel de la barra.
+    var isSmall = false
+
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            if isCaution { CautionIcon(size: 15) }
+            Text(title).lettering(isSmall ? .strong : .section).accessibilityAddTraits(.isHeader)
+            Spacer(minLength: 0)
+            if let value { Text(value).font(.system(size: isSmall ? 11 : 13)).monospacedDigit().foregroundStyle(Palette.soft).padding(.trailing, isOverRows ? 44 : 0) }
+        }
+        .lineLimit(1)
+    }
+}
+
+/// Título y, a 10, su tarjeta.
+struct Block<Content: View>: View {
+    let title: BlockTitle
+    @ViewBuilder let content: Content
+
+    init(_ title: String, value: String? = nil, isCaution: Bool = false, isOverRows: Bool = false, @ViewBuilder content: () -> Content) {
+        self.title = BlockTitle(title: title, value: value, isCaution: isCaution, isOverRows: isOverRows)
+        self.content = content()
+    }
+    var body: some View { VStack(alignment: .leading, spacing: 10) { title; content } }
 }
 
 // MARK: Botones
@@ -373,7 +408,7 @@ struct KeyboardRing: View {
 
 // MARK: Iconos y avisos
 
-/// Icono en un círculo.
+/// Icono en un círculo. Lo encendido lleva además un aro: en claro, sin él, destacaría más lo apagado.
 struct Glyph: View {
     enum Fill { case neutral, on, caution, category(Color) }
     @Environment(\.theme) private var theme
@@ -382,8 +417,6 @@ struct Glyph: View {
     let icon: BrisaIcon
     var size: CGFloat = 32
     var fill = Fill.neutral
-    /// Aro de lo encendido: en claro, sin él, destacaría más lo apagado.
-    var hasRing = false
 
     private var isOn: Bool { if case .on = fill { true } else { false } }
     private var colors: (icon: Color, circle: Color) {
@@ -398,7 +431,7 @@ struct Glyph: View {
     var body: some View {
         IconView(icon: icon, size: size * 0.54).foregroundStyle(colors.icon)
             .frame(width: size, height: size).background(colors.circle, in: .circle)
-            .overlay { if hasRing && isOn { Circle().strokeBorder(theme.accent, lineWidth: 2) } }
+            .overlay { if isOn { Circle().strokeBorder(theme.accent, lineWidth: 2) } }
             .accessibilityHidden(true)
     }
 }
@@ -423,7 +456,7 @@ struct Notice<Content: View>: View {
             content.fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
         }
         .foregroundStyle(Palette.ink).padding(12)
-        .background(isDanger ? Palette.dangerFill : Palette.cautionFill, in: .rect(cornerRadius: 10, style: .continuous))
+        .background(isDanger ? Palette.dangerFill : Palette.cautionFill, in: .rect(cornerRadius: 12, style: .continuous))
         .environment(\.isOnCard, false)
     }
 }
@@ -479,24 +512,25 @@ struct GroupCheckbox<ID: Hashable & Sendable>: View {
 }
 
 /// Fila que se despliega: todo menos la casilla abre y cierra.
-struct DisclosureRow<Checkbox: View>: View {
+struct DisclosureRow<Checkbox: View, Lead: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let title: String
     var value: String?
     var isMeasuring = false
-    var glyph: (icon: BrisaIcon, color: Color)?
     var isCaution = false
     var isMuted = false
     var isSection = false
     @Binding var isExpanded: Bool
-    @ViewBuilder var checkbox: Checkbox
+    @ViewBuilder let checkbox: Checkbox
+    /// Delante del nombre: un icono o una carpetita.
+    @ViewBuilder let lead: Lead
 
     var body: some View {
         HStack(spacing: 12) {
             checkbox
             Button { withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { isExpanded.toggle() } } label: {
                 HStack(spacing: 12) {
-                    if let glyph { Glyph(icon: glyph.icon, size: 28, fill: .category(glyph.color)) }
+                    lead
                     if isCaution { CautionIcon(size: isSection ? 16 : 13) }
                     Text(title).lettering(isSection ? .section : .strong).lineLimit(1)
                     Spacer(minLength: 0)
@@ -504,7 +538,7 @@ struct DisclosureRow<Checkbox: View>: View {
                         Text(value).font(isSection ? .system(size: 17, weight: .semibold) : .body).monospacedDigit().foregroundStyle(isSection ? Palette.ink : Palette.muted)
                     }
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(isExpanded ? 90 : 0))
-                        .foregroundStyle(Palette.muted).frame(width: 28).accessibilityHidden(true)
+                        .foregroundStyle(Palette.muted).frame(width: 16).accessibilityHidden(true)
                 }
                 .foregroundStyle(isMuted ? Palette.muted : Palette.ink)
                 .frame(minHeight: 44)
@@ -515,9 +549,19 @@ struct DisclosureRow<Checkbox: View>: View {
         .row()
     }
 }
+extension DisclosureRow where Lead == EmptyView {
+    init(title: String, value: String? = nil, isMeasuring: Bool = false, isCaution: Bool = false, isExpanded: Binding<Bool>, @ViewBuilder checkbox: () -> Checkbox) {
+        self.init(title: title, value: value, isMeasuring: isMeasuring, isCaution: isCaution, isExpanded: isExpanded, checkbox: checkbox) { EmptyView() }
+    }
+}
 extension DisclosureRow where Checkbox == EmptyView {
+    init(title: String, value: String? = nil, isExpanded: Binding<Bool>, @ViewBuilder lead: () -> Lead) {
+        self.init(title: title, value: value, isExpanded: isExpanded, checkbox: { EmptyView() }, lead: lead)
+    }
+}
+extension DisclosureRow where Checkbox == EmptyView, Lead == EmptyView {
     init(title: String, value: String? = nil, isCaution: Bool = false, isMuted: Bool = false, isSection: Bool = false, isExpanded: Binding<Bool>) {
-        self.init(title: title, value: value, isCaution: isCaution, isMuted: isMuted, isSection: isSection, isExpanded: isExpanded) { EmptyView() }
+        self.init(title: title, value: value, isCaution: isCaution, isMuted: isMuted, isSection: isSection, isExpanded: isExpanded, checkbox: { EmptyView() }, lead: { EmptyView() })
     }
 }
 
@@ -553,9 +597,9 @@ struct ItemRow: View {
                         .opacity(isHovering || isFinderFocused ? 1 : 0.01).accessibilityHidden(true)
                 }
             }
-            .frame(width: 28).padding(.leading, 12)
+            .frame(width: 28)
         }
-        .padding(.leading, 28).row(minHeight: detail == nil ? 44 : 52)
+        .padding(.leading, 28).row(minHeight: detail == nil ? 36 : 46)
         .onHover { isHovering = $0 }
         .contextMenu { if let url { Button("Mostrar en Finder") { reveal(url) } } }
         .accessibilityActions { if let url { Button("Mostrar en Finder") { reveal(url) } } }
@@ -600,7 +644,7 @@ struct ActionBar: View {
             Button("Vista previa", action: action).buttonStyle(.primaryPill).disabled(!isEnabled || isWorking)
         }
         .padding(.leading, 20).padding(.trailing, 8).frame(height: 52)
-        .background(theme.card, in: .capsule)
+        .background(theme.chip, in: .capsule)
         .overlay { Capsule().strokeBorder(Palette.ink.opacity(contrast == .increased ? 0.3 : 0.09)).allowsHitTesting(false) }
         .pageWidth().padding(.bottom, 16)
     }
