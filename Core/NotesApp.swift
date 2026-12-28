@@ -33,7 +33,46 @@ enum NotesApp {
         return Folder(id: first[0], name: first[1])
     }
 
+    /// Es lo que más se repite, así que se pregunta sin lanzar `osascript`, que gasta unas treinta veces más. Ante cualquier duda, el guion.
     static func list(_ folder: String) throws -> [NoteBook.Listed] {
+        try quickList(folder) ?? slowList(folder)
+    }
+
+    private static func quickList(_ folder: String) -> [NoteBook.Listed]? {
+        guard let ids = ask("ID  ", ofNotesIn: folder), let dates = ask("asmo", ofNotesIn: folder), ids.count == dates.count else { return nil }
+        let clock = DateFormatter()
+        // Igual que `stamp` en el guion: las dos formas tienen que dar la misma marca.
+        (clock.locale, clock.dateFormat) = (Locale(identifier: "en_US_POSIX"), "yyyy-MM-dd'T'HH:mm:ss")
+        let listed = zip(ids, dates).compactMap { id, date in
+            id.stringValue.flatMap { id in date.dateValue.map { NoteBook.Listed(id: id, stamp: clock.string(from: $0)) } }
+        }
+        return listed.count == ids.count ? listed : nil
+    }
+
+    /// «get <propiedad> of notes of folder id <folder>», como evento de Apple.
+    private static func ask(_ property: String, ofNotesIn folder: String) -> [NSAppleEventDescriptor]? {
+        typealias Descriptor = NSAppleEventDescriptor
+        func code(_ text: String) -> UInt32 { text.utf8.reduce(0) { $0 << 8 | UInt32($1) } }
+        func object(_ kind: String, _ form: String, _ which: Descriptor, of parent: Descriptor) -> Descriptor? {
+            let record = Descriptor.record()
+            for (key, value) in [("want", Descriptor(typeCode: code(kind))), ("form", Descriptor(enumCode: code(form))), ("seld", which), ("from", parent)] {
+                record.setDescriptor(value, forKeyword: code(key))
+            }
+            return record.coerce(toDescriptorType: code("obj "))
+        }
+        var every = code("all ")
+        guard let all = Descriptor(descriptorType: code("abso"), bytes: &every, length: MemoryLayout<UInt32>.size),
+              let place = object("cfol", "ID  ", Descriptor(string: folder), of: .null()),
+              let notes = object("note", "indx", all, of: place),
+              let wanted = object("prop", "prop", Descriptor(typeCode: code(property)), of: notes) else { return nil }
+        let event = Descriptor.appleEvent(withEventClass: code("core"), eventID: code("getd"), targetDescriptor: Descriptor(bundleIdentifier: bundleID), returnID: -1, transactionID: 0)
+        event.setParam(wanted, forKeyword: code("----"))
+        guard let reply = try? event.sendEvent(options: [.waitForReply, .neverInteract], timeout: 20), reply.paramDescriptor(forKeyword: code("errn"))?.int32Value ?? 0 == 0,
+              let answer = reply.paramDescriptor(forKeyword: code("----")), answer.descriptorType == code("list") else { return nil }
+        return (0..<answer.numberOfItems).compactMap { answer.atIndex($0 + 1) }
+    }
+
+    private static func slowList(_ folder: String) throws -> [NoteBook.Listed] {
         try run("""
             if not (exists folder id \(literal(folder))) then return "missing"
             set out to ""

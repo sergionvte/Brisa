@@ -2,6 +2,16 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.10.1]
+
+### Fixed
+- Notes deleted or changed in the Notes app now update in Brisa as soon as you leave Notes. Before, they could stay at the edge for a minute or more.
+- If you delete a note in Notes while it’s open in Brisa, it closes like any other instead of turning into a message, and the remaining tabs move up smoothly.
+- The message on read-only notes now mentions photos, which Brisa doesn’t show.
+
+### Changed
+- Checking the Notes app for changes uses about 8 times less processor.
+
 ## [1.10.0]
 
 ### Added

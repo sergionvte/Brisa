@@ -222,7 +222,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - El atajo puede ser cualquier tecla con ⌘, ⌥ o ⌃. Con ⌘ Tab, Brisa sustituye al cambio de apps de macOS y se lo devuelve al apagar la utilidad o al salir. Si Brisa se cerrara de golpe, vuelve al abrirla de nuevo o al iniciar sesión otra vez.
 - Para ver las ventanas de todos los escritorios y saltar a ellas, Brisa usa funciones de macOS que Apple no documenta: una versión futura podría cambiarlas.
 - Las notas del borde se guardan en este Mac, en `~/Library/Application Support/Brisa/notas.json`. Con la sincronización encendida, Brisa le pide a la app Notas que las lea y las guarde, y es Notas quien las envía a iCloud. Si Notas estaba cerrada, Brisa la abre escondida y la cierra después; también cuando una nota fijada lleva dos minutos sin usarse, y se pone al día al volver a ella con el puntero. Con la nota abierta, un cambio hecho en el iPhone puede tardar unos segundos en llegar.
-- Se ven hasta 8 pestañas; las demás están en «Más…», hasta las 30 notas más recientes de la carpeta. Las casillas son los símbolos ☐ y ☑: en el Mac se marcan con un clic; en el iPhone hay que cambiar el símbolo a mano. Las notas con listas, casillas o formato hechos en la app Notas son de solo lectura en Brisa, porque Apple no permite devolverlas intactas.
+- Se ven hasta 8 pestañas; las demás están en «Más…», hasta las 30 notas más recientes de la carpeta. Las casillas son los símbolos ☐ y ☑: en el Mac se marcan con un clic; en el iPhone hay que cambiar el símbolo a mano. Las notas con fotos, listas, casillas o formato hechos en la app Notas son de solo lectura en Brisa, porque Apple no permite devolverlas intactas. Las fotos no se ven: solo el texto.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos, los bordes del trackpad y su vibración usan `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
@@ -313,7 +313,7 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
 | «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en «Ventana cerrada» |
-| Sincronizar una nota con el iPhone | unos 0,02 s de un núcleo cada vez, cada 10 segundos con la nota en uso | la app Notas ocupa unos 77 MB más mientras está abierta |
+| Sincronizar una nota con el iPhone | unos 0,01 s de un núcleo cada vez, cada 10 segundos con la nota en uso | la app Notas ocupa unos 77 MB más mientras está abierta |
 | Panel de la barra abierto, al segundo | menos del 1 % de un núcleo | unos 40 MB |
 | Panel «Cambiar de ventana» abierto, con 4 ventanas | unas 0,15 s de un núcleo por apertura | unos 9 MB más; al cerrarlo solo quedan las miniaturas, menos de 1 MB por ventana |
 

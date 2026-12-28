@@ -4441,16 +4441,6 @@
         }
       }
     },
-    "Esta nota ya no está.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This note is gone."
-          }
-        }
-      }
-    },
     "Falta permiso para usar Notas": {
       "localizations": {
         "en": {
@@ -4651,12 +4641,12 @@
         }
       }
     },
-    "Tiene listas, casillas o formato de Notas. Aquí solo se lee, para no estropearla.": {
+    "Tiene fotos, listas, casillas o formato de Notas. Aquí solo se lee el texto, para no estropearla.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It has lists, checklists or formatting from Notes. It’s read-only here, so nothing gets lost."
+            "value": "It has photos, lists, checklists or formatting from Notes. Here you can only read the text, so nothing gets lost."
           }
         }
       }

@@ -51,6 +51,7 @@ extension Note {
     func start() {
         guard tabs == nil else { return }
         store.load()
+        store.watchVisits()
         Pointer.worksInBackground
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .floating
@@ -86,10 +87,15 @@ extension Note {
 
     /// Cuántas pestañas hay decide el alto del panel.
     private func watchNotes() {
+        let count = store.book.notes.count
         withObservationTracking { _ = store.book.notes.count } onChange: { [weak self] in
             Task { @MainActor in
                 guard let self, self.tabs != nil else { return }
-                self.place()
+                // Borrada desde Notas con ella abierta: se cierra como las demás.
+                if let id = self.store.openID, self.store.book[id] == nil { self.close() }
+                // Con las pestañas a la vista no se encoge ni se recoloca bajo el puntero; ya lo hará al recogerse.
+                let isFewer = self.store.book.notes.count < count
+                if !(isFewer && self.model.isRevealed) { self.place() }
                 self.watchNotes()
             }
         }
@@ -441,6 +447,7 @@ struct EdgeTabs: View {
     }
 
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: EdgeNotes.Model
     let store: NotesStore
     let open: (Note.ID) -> Void
@@ -452,6 +459,7 @@ struct EdgeTabs: View {
             ForEach(Array(notes.enumerated()), id: \.element.id) { index, note in
                 Button { open(note.id) } label: { label(note.tint.color) { Text(note.name).lineLimit(1) } }
                     .accessibilityLabel(note.name).modifier(slide(index))
+                    .transition(.move(edge: .trailing).combined(with: .opacity))
             }
             if !others.isEmpty {
                 Menu { ForEach(others) { note in Button(note.name) { open(note.id) } } } label: { label(nil) { Text("Más…") } }
@@ -461,6 +469,8 @@ struct EdgeTabs: View {
             Button(action: add) { label(notes.isEmpty ? theme.accent : nil) { Label("Nueva", systemImage: "plus") } }
                 .modifier(slide(notes.count + more, hides: !notes.isEmpty))
         }
+        // Si una se borra en Notas con las pestañas a la vista, las demás ocupan su sitio.
+        .animation(model.isRevealed && !reduceMotion ? .smooth(duration: 0.3) : nil, value: notes.map(\.id))
         .buttonStyle(TabStyle()).padding(.vertical, Self.air)
         .frame(width: Self.hovered, alignment: .leading)
         // Con mínimo cero, para que en reposo quede pegada al borde: el panel es más estrecho que ella.
@@ -528,12 +538,12 @@ struct NoteView: View {
     let close: () -> Void
     @State private var editor = NoteEditor.Handle()
     @State private var isDeleting = false
+    @State private var last: Note?
 
     var body: some View {
-        if let note = store.book[id] { page(note) } else {
-            // Se borró en el iPhone con la nota abierta.
-            Text("Esta nota ya no está.").foregroundStyle(Palette.muted).frame(maxWidth: .infinity, maxHeight: .infinity).background(theme.card, in: .rect(cornerRadius: 20))
-        }
+        // Si se borra en Notas con la nota abierta, se va con lo último que tenía.
+        Group { if let note = store.book[id] ?? last { page(note) } }
+            .onChange(of: store.book[id], initial: true) { _, new in if let new { last = new } }
     }
 
     private func page(_ note: Note) -> some View {
@@ -541,7 +551,7 @@ struct NoteView: View {
         return VStack(alignment: .leading, spacing: 10) {
             header(note)
             if note.isReadOnly {
-                Notice(String(localized: "Tiene listas, casillas o formato de Notas. Aquí solo se lee, para no estropearla."), action: String(localized: "Abrir")) { store.showInNotes(id) }
+                Notice(String(localized: "Tiene fotos, listas, casillas o formato de Notas. Aquí solo se lee el texto, para no estropearla."), action: String(localized: "Abrir")) { store.showInNotes(id) }
             }
             NoteEditor(text: note.content.text, isEditable: !note.isReadOnly, startsHere: !note.content.isBlank, tint: NSColor(note.tint.color), handle: editor) { text in store.edit(id) { $0.text = text } }
             ZStack {
