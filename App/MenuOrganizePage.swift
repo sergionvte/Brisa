@@ -182,7 +182,7 @@ private struct MenuReview: View {
                         .accessibilityLabel(Text(verbatim: "\(group.name), \(counted(group.moves.count, String(localized: "archivo"), String(localized: "archivos")))"))
                     if expanded.contains(group.name) {
                         ForEach(group.moves) { move in
-                            FileRow(name: move.from.lastPathComponent, note: move.isRenamed ? String(localized: "Se llamará \(move.to.lastPathComponent)") : nil)
+                            FileRow(name: move.from.lastPathComponent, note: move.newName)
                         }
                         Color.clear.frame(height: 4)
                     }
@@ -214,8 +214,7 @@ private struct MenuReview: View {
     private var skippedText: String { counted(skipped.count, String(localized: "se saltará"), String(localized: "se saltarán")) }
 
     private func chooseInWindow() {
-        UserDefaults.standard.set(Organizer.Mode.files.rawValue, forKey: "organizeMode")
-        UserDefaults.standard.set(folder.url.path, forKey: "organizeFolder")
+        folder.chooseInWindow()
         open(.organize)
     }
 }

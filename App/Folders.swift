@@ -140,7 +140,17 @@ struct FolderGlyph: View {
     }
 }
 
+extension OrganizerMove {
+    /// Aviso de que ya hay otro archivo con su nombre.
+    var newName: String? { isRenamed ? String(localized: "Se llamará \(to.lastPathComponent)") : nil }
+}
+
 extension KnownFolder {
+    /// Deja Organizar en esta carpeta. También cambia el modo: si se quedó en Proyectos, propondría mover proyectos.
+    func chooseInWindow() {
+        UserDefaults.standard.set(Organizer.Mode.files.rawValue, forKey: "organizeMode")
+        UserDefaults.standard.set(url.path, forKey: "organizeFolder")
+    }
     var icon: BrisaIcon {
         switch kind {
         case .downloads: .downloads
