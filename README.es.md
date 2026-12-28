@@ -220,7 +220,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - El atajo puede ser cualquier tecla con ⌘, ⌥ o ⌃. Con ⌘ Tab, Brisa sustituye al cambio de apps de macOS y se lo devuelve al apagar la utilidad o al salir. Si Brisa se cerrara de golpe, vuelve al abrirla de nuevo o al iniciar sesión otra vez.
 - Para ver las ventanas de todos los escritorios y saltar a ellas, Brisa usa funciones de macOS que Apple no documenta: una versión futura podría cambiarlas.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
-- El gesto de tres dedos lee el trackpad con `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
+- El gesto de tres dedos, los bordes del trackpad y su vibración usan `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
 - Al apagar una utilidad deja de ejecutarse en ese momento. Al salir de Brisa se apagan todas; cerrar solo la ventana no las apaga, porque Brisa sigue en la barra de menús.
 - «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.

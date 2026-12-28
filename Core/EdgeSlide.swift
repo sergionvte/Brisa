@@ -98,11 +98,12 @@ final class EdgeControl: Sendable {
     private let press: @Sendable (Key) -> Void
     /// Con `nil`, vuelve a soltarlo.
     private let hold: @Sendable (CGPoint?) -> Void
+    enum Vibration { case step, end }
     /// Se nota en el dedo a cada paso; nulo si no se quiere.
-    private let vibrate: (@Sendable () -> Void)?
+    private let vibrate: (@Sendable (Vibration) -> Void)?
 
     init(axis: EdgeSlide.Axis = .vertical, canStart: @escaping @Sendable () -> Bool = EdgeControl.isFree, press: @escaping @Sendable (Key) -> Void = EdgeControl.post,
-         hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer, vibrate: (@Sendable () -> Void)? = nil) {
+         hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer, vibrate: (@Sendable (Vibration) -> Void)? = nil) {
         state = Mutex((slide: EdgeSlide(axis: axis), pointer: .zero))
         (self.canStart, self.press, self.hold, self.vibrate) = (canStart, press, hold, vibrate)
     }
@@ -117,13 +118,15 @@ final class EdgeControl: Sendable {
             state.pointer = pointer
             switch output {
             case .none: break
-            case .end: hold(nil)
+            case .end:
+                hold(nil)
+                vibrate?(.end)
             case .slide(let edge, let steps):
                 hold(pointer)
                 let key: Key = edge == .right || edge == .top ? (steps > 0 ? .soundUp : .soundDown) : (steps > 0 ? .brightnessUp : .brightnessDown)
                 for _ in 0..<abs(steps) { press(key) }
                 // Una sola vez aunque un deslizamiento rápido junte varios pasos.
-                if steps != 0 { vibrate?() }
+                if steps != 0 { vibrate?(.step) }
             }
         }
     }
@@ -141,9 +144,10 @@ final class EdgeControl: Sendable {
         if let point { CGWarpMouseCursorPosition(point) } else { CGAssociateMouseAndMouseCursorPosition(1) }
     }
 
-    /// La vibración corta de macOS. Solo la hacen los trackpads Force Touch; en los demás no pasa nada.
-    static func tick() {
-        DispatchQueue.main.async { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
+    /// En los trackpads que no son Force Touch no pasa nada.
+    static func vibration() -> @Sendable (Vibration) -> Void {
+        let haptics = Haptics()
+        return { $0 == .step ? haptics.step(on: Trackpad.touched) : haptics.end() }
     }
 
     static func post(_ key: Key) {

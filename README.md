@@ -220,7 +220,7 @@ Turn them on in the Utilities section or from the menu bar.
 - The shortcut can be any key with ⌘, ⌥ or ⌃. With ⌘ Tab, Brisa replaces the macOS app switcher and gives it back when you turn off the utility or quit. If Brisa were to close unexpectedly, it comes back when you open Brisa again or next time you log in.
 - To see the windows on every desktop and jump to them, Brisa uses macOS functions that Apple doesn’t document: a future version could change them.
 - Mouse gestures imitate trackpad events, which Apple doesn’t document: a future version of macOS could change them. They respect the gestures you have enabled in System Settings. While they’re on, the two buttons can’t be used to drag with the middle button.
-- The three-finger gesture reads the trackpad with `MultitouchSupport`, a private Apple framework, because macOS offers no other way. A future version of macOS could change it.
+- The three-finger gesture, the trackpad edges and their vibration use `MultitouchSupport`, a private Apple framework, because macOS offers no other way. A future version of macOS could change it.
 - “Look up” and “Three-finger drag”, in the trackpad settings, use the same gesture.
 - When you turn off a utility, it stops running at that moment. Quitting Brisa turns them all off; just closing the window doesn’t, because Brisa stays in the menu bar.
 - “Keep awake” turns off when you quit Brisa and isn’t remembered when you open it again.

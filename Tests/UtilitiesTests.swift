@@ -419,7 +419,7 @@ final class UtilitiesTests: XCTestCase {
 
     func testVibratesOncePerStepAndOnlyWhileSliding() {
         let keys = Mutex(0), ticks = Mutex(0)
-        let control = EdgeControl(canStart: { true }, press: { _ in keys.withLock { $0 += 1 } }, hold: { _ in }, vibrate: { ticks.withLock { $0 += 1 } })
+        let control = EdgeControl(canStart: { true }, press: { _ in keys.withLock { $0 += 1 } }, hold: { _ in }, vibrate: { if $0 == .step { ticks.withLock { $0 += 1 } } })
         func send(x: Double, _ ys: [Double]) -> [Int] {
             keys.withLock { $0 = 0 }
             ticks.withLock { $0 = 0 }
@@ -433,11 +433,22 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(send(x: 0.99, [0.2, 0.3, 0.52]), [5, 2], "Varios pasos de golpe vibran una vez")
     }
 
+    /// La conexión con el trackpad se abre con el primer paso: si no llega el final, se queda abierta.
+    func testEverySlideThatVibratesEnds() {
+        let seen = Mutex<[EdgeControl.Vibration]>([])
+        let control = EdgeControl(axis: .horizontal, canStart: { true }, press: { _ in }, hold: { _ in }, vibrate: { event in seen.withLock { $0.append(event) } })
+        func touch(_ points: (Double, Double)...) { control.touchesChanged(points.enumerated().map { .init(id: Int32($0.offset), x: $0.element.0, y: $0.element.1) }) }
+        touch((0.2, 0.01)); touch((0.3, 0.01)); touch()
+        touch((0.2, 0.01)); touch((0.3, 0.01)); touch((0.3, 0.5)); touch()
+        touch((0.2, 0.01)); touch((0.3, 0.01)); touch((0.3, 0.01), (0.6, 0.5)); touch()
+        XCTAssertEqual(seen.withLock { $0 }, [.step, .end, .step, .end, .step, .end], "levantar, apartarse y otro dedo")
+    }
+
     /// Un dedo parado siempre tiembla un poco: como mucho termina el paso que estaba a punto de dar.
     func testAStillFingerDoesNotKeepVibrating() {
         let ticks = Mutex(0)
         for stop in stride(from: 0.3, through: 0.6, by: 0.0025) {
-            let control = EdgeControl(canStart: { true }, press: { _ in }, hold: { _ in }, vibrate: { ticks.withLock { $0 += 1 } })
+            let control = EdgeControl(canStart: { true }, press: { _ in }, hold: { _ in }, vibrate: { if $0 == .step { ticks.withLock { $0 += 1 } } })
             func move(to y: Double) { control.touchesChanged([.init(id: 1, x: 0.99, y: y)]) }
             for y in stride(from: 0.2, through: stop, by: 0.005) { move(to: y) }
             ticks.withLock { $0 = 0 }

@@ -191,7 +191,7 @@ final class Utilities {
                 tapOptions = wanted
                 if wanted.threeFingers || wanted.edges != nil {
                     var touches: Trackpad.TouchHandler?, fingers: Trackpad.Handler?
-                    if let axis = wanted.edges { touches = EdgeControl(axis: axis, vibrate: wanted.edgesVibrate ? EdgeControl.tick : nil).touchesChanged }
+                    if let axis = wanted.edges { touches = EdgeControl(axis: axis, vibrate: wanted.edgesVibrate ? EdgeControl.vibration() : nil).touchesChanged }
                     if wanted.threeFingers { fingers = { new.trackpadChanged(fingers: $0, center: $1) } }
                     failed = !trackpad.start(fingers, touches: touches)
                 }

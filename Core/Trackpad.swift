@@ -55,10 +55,15 @@ final class Trackpad {
         init(_ handler: @escaping TouchHandler) { self.handler = handler }
     }
     /// Aparte del otro: solo se pide a macOS si alguien necesita cada movimiento.
-    nonisolated private static let touchCallback: Callback = { _, touches, count, _, _ in
+    nonisolated private static let touchCallback: Callback = { device, touches, count, _, _ in
         guard let listener = Trackpad.touchListener.withLock({ $0 }) else { return }
+        lastTouched.store(UInt(bitPattern: device), ordering: .relaxed)
         listener.handler(touches.map { Trackpad.touches(in: $0, count: Int(count)) } ?? [])
     }
+
+    /// El trackpad del que viene el aviso. Solo vale mientras se atiende.
+    nonisolated static var touched: UnsafeRawPointer? { UnsafeRawPointer(bitPattern: lastTouched.load(ordering: .relaxed)) }
+    nonisolated private static let lastTouched = Atomic(UInt(0))
 
     /// Los dedos apoyados. El identificador está en el byte 16 y el estado en el 20: 3 al apoyarse y 4 mientras toca.
     nonisolated static func touches(in frame: UnsafeRawPointer, count: Int) -> [EdgeSlide.Touch] {
