@@ -7,6 +7,7 @@ import SwiftUI
 @MainActor final class WindowSwitcher {
     @MainActor @Observable final class Model {
         fileprivate(set) var items: [WindowItem] = []
+        /// Se conservan entre un uso y otro para enseñarlas al momento; al abrir el panel se renuevan.
         fileprivate(set) var pictures: [CGWindowID: CGImage] = [:]
         fileprivate(set) var icons: [pid_t: NSImage] = [:]
         fileprivate(set) var grid = SwitcherGrid(shapes: [], width: 0, height: 0)
@@ -66,6 +67,7 @@ import SwiftUI
 
     func stop() {
         end()
+        model.pictures = [:]
         hotKeys.forEach { UnregisterEventHotKey($0) }
         hotKeys = []
         observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
@@ -210,7 +212,7 @@ import SwiftUI
         Task.detached(priority: .userInitiated) { WindowServer.focus(item) }
     }
 
-    /// Cierra el panel sin cambiar de ventana y lo suelta con sus imágenes: guardado ocuparía varios megas.
+    /// Cierra el panel sin cambiar de ventana y lo suelta. Solo quedan las imágenes de las ventanas más recientes.
     private func end() {
         session = nil
         watch?.invalidate()
@@ -221,7 +223,11 @@ import SwiftUI
         panel?.orderOut(nil)
         panel?.contentView = nil
         panel = nil
-        (model.items, model.pictures, model.icons) = ([], [:], [:])
+        if !model.items.isEmpty {
+            let kept = SavedPictures.kept(of: model.items.map(\.id))
+            model.pictures = model.pictures.filter { kept.contains($0.key) }
+        }
+        (model.items, model.icons) = ([], [:])
     }
 
     // MARK: Panel
@@ -266,15 +272,24 @@ import SwiftUI
         panel.setFrame(NSRect(x: (area.midX - size.width / 2).rounded(), y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height), display: true)
     }
 
-    /// Primero sale el panel con los iconos; las imágenes llegan enseguida, empezando por las elegidas.
+    /// El panel sale con las imágenes de la última vez, o con el icono si no hay, y aquí se piden las de ahora.
     private func loadPictures(scale: Double) {
-        guard CGPreflightScreenCaptureAccess(), let id = session?.id else { return }
-        let height = model.grid.height * scale, windows = model.items.map(\.id)
+        guard CGPreflightScreenCaptureAccess(), let id = session?.id else { return model.pictures = [:] }
+        let height = model.grid.height * scale
+        var waiting = SavedPictures.loadOrder(model.items.map(\.id), saved: Set(model.pictures.keys)).makeIterator()
         Task {
-            for window in windows {
-                let image = await Task.detached(priority: .userInitiated) { WindowServer.picture(of: window, height: height) }.value
-                guard session?.id == id else { return }
-                if let image { model.pictures[window] = image }
+            await withTaskGroup(of: (CGWindowID, CGImage?).self) { group in
+                func next() {
+                    guard let window = waiting.next() else { return }
+                    group.addTask(priority: .userInitiated) { (window, WindowServer.picture(of: window, height: height)) }
+                }
+                for _ in 0..<SavedPictures.atOnce { next() }
+                for await (window, image) in group {
+                    guard session?.id == id else { return group.cancelAll() }
+                    // Se pudo cerrar mientras tanto. Si no llega la nueva, vale la que había.
+                    if let image, model.items.contains(where: { $0.id == window }) { model.pictures[window] = image }
+                    next()
+                }
             }
         }
     }

@@ -84,7 +84,7 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 | Acceso total al disco | Ver la papelera y algunas cachés protegidas, como la de Safari | No; sin él, Brisa muestra lo que puede leer |
 | Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
 | Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón, los bordes del trackpad, cambiar de ventana y los clics en vídeos en pausa. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca lo que escribes | Solo para eso |
-| Grabación de pantalla | Las miniaturas de «Cambiar de ventana». Brisa solo toma una imagen de cada ventana al abrir el panel y la olvida al cerrarlo; no guarda ni envía nada | No; sin él, el panel enseña iconos |
+| Grabación de pantalla | Las miniaturas de «Cambiar de ventana». Brisa solo toma una imagen de cada ventana al abrir el panel y conserva la última en memoria para enseñarla al momento la próxima vez; no escribe nada en el disco ni envía nada | No; sin él, el panel enseña iconos |
 | Abrir al iniciar sesión | Arrancar con el Mac | No |
 
 El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
@@ -243,6 +243,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.9.1** | macOS 26 o posterior | Miniaturas al momento al cambiar de ventana: [ver cambios](CHANGELOG.md#191) |
 | **1.9.0** | macOS 26 o posterior | Vibración al usar los bordes del trackpad: [ver cambios](CHANGELOG.md#190) |
 | **1.8.0** | macOS 26 o posterior | Ordenar desde la barra de menús y nuevo diseño: [ver cambios](CHANGELOG.md#180) |
 | **1.7.0** | macOS 26 o posterior | Cambiar de ventana como con Alt + Tab, con el atajo que elijas: [ver cambios](CHANGELOG.md#170) |
@@ -307,7 +308,7 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
 | Panel de la barra abierto, al segundo | menos del 1 % de un núcleo | unos 40 MB |
-| Panel «Cambiar de ventana» abierto, con 4 ventanas | unas 0,15 s de un núcleo por apertura | unos 9 MB más, que se sueltan al cerrarlo |
+| Panel «Cambiar de ventana» abierto, con 4 ventanas | unas 0,15 s de un núcleo por apertura | unos 9 MB más; al cerrarlo solo quedan las miniaturas, menos de 1 MB por ventana |
 
 Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace posible:
 
@@ -317,7 +318,7 @@ Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace po
 - **Los medidores son capas de Core Animation**, que anima el servidor gráfico y no la app.
 - **Solo se redibuja lo que cambia.** Cada medidor es una vista independiente y las lecturas se redondean a lo que se muestra.
 - **Se recuerda a qué app pertenece cada proceso** en vez de preguntarlo en cada lectura.
-- **El panel de ventanas se crea al abrirlo y se suelta al cerrarlo.** Las miniaturas se guardan al tamaño en que se ven y, entre un uso y otro, no queda nada vigilando.
+- **El panel de ventanas se crea al abrirlo y se suelta al cerrarlo.** Solo quedan en memoria las miniaturas de las 16 ventanas más recientes, al tamaño en que se ven, y solo se renuevan al abrir el panel: entre un uso y otro no queda nada vigilando.
 
 ## Desarrollo
 

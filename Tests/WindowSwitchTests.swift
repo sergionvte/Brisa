@@ -34,6 +34,16 @@ final class WindowSwitchTests: XCTestCase {
         XCTAssertEqual(recent.history, [3, 8, 1])
     }
 
+    func testSavedPicturesAreTheMostRecent() {
+        XCTAssertEqual(SavedPictures.kept(of: [3, 1, 2]), [1, 2, 3])
+        XCTAssertEqual(SavedPictures.kept(of: Array(1...40)), Set(1...16))
+    }
+
+    func testWindowsWithoutPictureLoadFirst() {
+        XCTAssertEqual(SavedPictures.loadOrder([1, 2, 3, 4], saved: [1, 3, 9]), [2, 4, 1, 3])
+        XCTAssertEqual(SavedPictures.loadOrder([1, 2], saved: []), [1, 2])
+    }
+
     func testGridFitsAndKeepsEveryWindow() {
         for count in [1, 2, 7, 30, 80] {
             let shapes = (0..<count).map { [1.6, 0.5, 3, 1][$0 % 4] }, grid = SwitcherGrid(shapes: shapes, width: 1400, height: 800)

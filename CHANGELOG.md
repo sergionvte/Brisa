@@ -2,6 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.9.1]
+
+### Changed
+- “Switch windows” shows the last preview of each window right away and replaces it with the current one as it arrives. Previews also load faster, starting with the windows that don’t have one yet.
+- To do this, Brisa keeps the previews of your 16 most recent windows in memory. They’re never written to disk, and they’re released when you turn off the utility or quit.
+
 ## [1.9.0]
 
 ### Added

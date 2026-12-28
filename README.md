@@ -84,7 +84,7 @@ See [Releases](#releases): it includes the steps and a warning about signing.
 | Full Disk Access | Seeing the Trash and some protected caches, such as Safari’s | No; without it, Brisa shows what it can read |
 | Downloads, Desktop and Documents | Organizing those folders; macOS asks the first time | Only if you organize them |
 | Accessibility | Reverse scrolling, middle click, mouse gestures, trackpad edges, switching windows and clicks on paused videos. Brisa only receives scrolling, clicks and trackpad touches; never what you type | Only for that |
-| Screen Recording | The previews in “Switch windows”. Brisa only takes one picture of each window when the panel opens and forgets it when it closes; nothing is saved or sent | No; without it, the panel shows icons |
+| Screen Recording | The previews in “Switch windows”. Brisa only takes one picture of each window when the panel opens and keeps the latest in memory to show it right away next time; nothing is written to disk or sent | No; without it, the panel shows icons |
 | Open at login | Starting with the Mac | No |
 
 Full Disk Access is granted in **System Settings → Privacy & Security → Full Disk Access**. You then need to reopen Brisa.
@@ -290,7 +290,7 @@ The script runs the tests, builds, verifies the signature and creates the `.zip`
 | Window open in Home or in Apps → Open | between 0.5% and 1.1% of one core | between 45 and 57 MB |
 | Window open in Utilities or Settings | up to 0.1% of one core | between 45 and 56 MB |
 | Menu bar panel open, updating every second | less than 1% of one core | about 40 MB |
-| “Switch windows” panel open, with 4 windows | about 0.15 s of one core each time it opens | about 9 MB more, released when it closes |
+| “Switch windows” panel open, with 4 windows | about 0.15 s of one core each time it opens | about 9 MB more; when it closes, only the previews remain, under 1 MB per window |
 
 Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it possible:
 
@@ -300,7 +300,7 @@ Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it p
 - **The meters are Core Animation layers**, animated by the window server and not by the app.
 - **Only what changes is redrawn.** Each meter is a separate view, and readings are rounded to what’s shown.
 - **It remembers which app each process belongs to** instead of asking on every reading.
-- **The window panel is created when it opens and released when it closes.** Previews are kept at the size they’re shown and, between uses, nothing keeps watching.
+- **The window panel is created when it opens and released when it closes.** Only the previews of the 16 most recent windows stay in memory, at the size they’re shown, and they’re only renewed when the panel opens: between uses, nothing keeps watching.
 
 ## Development
 

@@ -91,6 +91,22 @@ struct RecentWindows {
     }
 }
 
+/// Qué miniaturas se conservan al cerrar el panel y en qué orden se renuevan al abrirlo.
+enum SavedPictures {
+    /// Cada una ocupa menos de 1 MB: con muchas ventanas solo se guardan las más recientes.
+    static let limit = 16
+    /// Cuántas se piden a la vez: con más apenas se gana tiempo.
+    static let atOnce = 2
+
+    /// `windows` va de la más reciente a la más antigua.
+    static func kept(of windows: [CGWindowID]) -> Set<CGWindowID> { Set(windows.prefix(limit)) }
+
+    /// Primero las que solo enseñan un icono.
+    static func loadOrder(_ windows: [CGWindowID], saved: Set<CGWindowID>) -> [CGWindowID] {
+        windows.filter { !saved.contains($0) } + windows.filter(saved.contains)
+    }
+}
+
 /// Reparte las miniaturas en filas, todas con el mismo alto y tan grandes como quepan.
 struct SwitcherGrid: Equatable {
     static let spacing = 8.0, padding = 8.0, header = 24.0
