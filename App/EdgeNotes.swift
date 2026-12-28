@@ -43,6 +43,9 @@ extension Note {
     private var tabs: NSPanel?
     private var note: NotePanel?
     private var waiting: Task<Void, Never>?
+    private var shrinking: Task<Void, Never>?
+    /// Se recogen porque el puntero salió: si vuelve antes de que lleguen, salen otra vez.
+    private var isLeaving = false
     private var observers: [NSObjectProtocol] = []
 
     func start() {
@@ -58,7 +61,7 @@ extension Note {
         let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() }).themed()))
         view.sizingOptions = []
         view.pointer = { [weak self] in self?.pointer($0) }
-        view.isRevealed = { [weak self] in self?.model.isRevealed == true }
+        view.isRevealed = { [weak self] in self.map { $0.model.isRevealed || $0.isLeaving } ?? false }
         panel.contentView = view
         tabs = panel
         place()
@@ -106,24 +109,31 @@ extension Note {
 
     /// Distancia desde arriba, o nulo al salir.
     private func pointer(_ y: Double?) {
-        let row = y.map { Int((($0 - EdgeTabs.air) / (EdgeTabs.row + EdgeTabs.gap)).rounded(.down)) }
-        if model.hovered != row { model.hovered = row }
+        // Al salir se queda marcada hasta recogerse: apagarla antes haría la salida en dos pasos.
+        if let y {
+            let row = Int(((y - EdgeTabs.air) / (EdgeTabs.row + EdgeTabs.gap)).rounded(.down))
+            if model.hovered != row { model.hovered = row }
+        }
         if (y != nil) == model.isRevealed {
             waiting?.cancel()
             waiting = nil
         } else if waiting == nil {
-            // Un instante de calma: ir a la barra de desplazamiento de una ventana no debe sacarlas.
+            // Un instante de calma: ir a la barra de desplazamiento de una ventana no debe sacarlas. Si se estaban yendo, vuelven ya.
+            let delay = y == nil ? 60 : isLeaving ? 0 : 100
             waiting = Task {
-                try? await Task.sleep(for: .milliseconds(y == nil ? 280 : 100))
+                try? await Task.sleep(for: .milliseconds(delay))
                 guard !Task.isCancelled else { return }
                 waiting = nil
                 reveal(y != nil)
+                isLeaving = y == nil
             }
         }
     }
 
     private func reveal(_ shows: Bool) {
         guard shows != model.isRevealed else { return }
+        shrinking?.cancel()
+        isLeaving = false
         if shows {
             store.glanced()
             model.isRevealed = true
@@ -131,11 +141,12 @@ extension Note {
             // Por delante de una nota que se haya dejado a la vista.
             tabs?.orderFrontRegardless()
         } else {
-            model.isRevealed = false
+            (model.isRevealed, model.hovered) = (false, nil)
             // El panel encoge cuando las pestañas ya han vuelto al borde.
-            Task {
-                try? await Task.sleep(for: .milliseconds(450))
-                if !model.isRevealed { place() }
+            shrinking = Task {
+                guard (try? await Task.sleep(for: .milliseconds(480))) != nil else { return }
+                isLeaving = false
+                place()
             }
         }
     }
@@ -243,8 +254,10 @@ extension Note {
         private func report(_ event: NSEvent) {
             let point = convert(event.locationInWindow, from: nil)
             // Mientras vuelven al borde el panel sigue siendo ancho, pero solo cuenta la franja que quedará.
-            let isOut = isRevealed?() == true, isInside = isOut || point.x >= bounds.width - EdgeTabs.mark
-            let y = isFlipped ? point.y : bounds.height - point.y
+            let isOut = isRevealed?() == true, y = isFlipped ? point.y : bounds.height - point.y
+            // El panel es mayor que las pestañas, por la sombra: solo cuenta lo que se ve y un margen mínimo.
+            let isInside = isOut ? point.x >= bounds.width - EdgeTabs.hovered - EdgeTabs.slack && y >= EdgeTabs.air - EdgeTabs.slack && y <= bounds.height - EdgeTabs.air + EdgeTabs.slack
+                : point.x >= bounds.width - EdgeTabs.mark
             let isOnTab = isOut && point.x >= bounds.width - EdgeTabs.out && EdgeTabs.isTab(at: y, height: bounds.height)
             (isOnTab ? NSCursor.pointingHand : .arrow).set()
             pointer?(isInside ? y : nil)
@@ -417,8 +430,9 @@ extension Note {
 struct EdgeTabs: View {
     /// `mark` es lo que asoma en reposo; `air`, el sitio de la sombra por arriba y por abajo.
     static let row = 34.0, gap = 8.0, mark = 7.0, air = 10.0
-    static let out = 137.0
-    private static let hovered = 147.0
+    static let out = 137.0, hovered = 147.0
+    /// Cuánto puede salirse el puntero sin que cuente como irse.
+    static let slack = 4.0
     static func height(of rows: Int) -> Double { Double(rows) * (row + gap) - gap }
     /// Falso en el hueco entre dos y en el aire de arriba y de abajo.
     static func isTab(at y: Double, height: Double) -> Bool {
@@ -439,15 +453,13 @@ struct EdgeTabs: View {
                 Button { open(note.id) } label: { label(note.tint.color) { Text(note.name).lineLimit(1) } }
                     .accessibilityLabel(note.name).modifier(slide(index))
             }
-            // Sin notas, una marca enseña dónde están.
-            if notes.isEmpty, !model.isRevealed { label(theme.accent) { EmptyView() }.modifier(slide(0)).accessibilityHidden(true) }
-            if model.isRevealed || !notes.isEmpty {
-                if !others.isEmpty {
-                    Menu { ForEach(others) { note in Button(note.name) { open(note.id) } } } label: { label(nil) { Text("Más…") } }
-                        .menuStyle(.button).menuIndicator(.hidden).modifier(slide(notes.count, hides: true))
-                }
-                Button(action: add) { label(nil) { Label("Nueva", systemImage: "plus") } }.modifier(slide(notes.count + more, hides: true))
+            if !others.isEmpty {
+                Menu { ForEach(others) { note in Button(note.name) { open(note.id) } } } label: { label(nil) { Text("Más…") } }
+                    .menuStyle(.button).menuIndicator(.hidden).modifier(slide(notes.count, hides: true))
             }
+            // Sin notas es la que asoma, para enseñar dónde están.
+            Button(action: add) { label(notes.isEmpty ? theme.accent : nil) { Label("Nueva", systemImage: "plus") } }
+                .modifier(slide(notes.count + more, hides: !notes.isEmpty))
         }
         .buttonStyle(TabStyle()).padding(.vertical, Self.air)
         .frame(width: Self.hovered, alignment: .leading)
@@ -487,9 +499,9 @@ struct EdgeTabs: View {
                 .geometryGroup()
                 .offset(x: !isOut ? rest : isHovered ? 0 : peek)
                 // La que está bajo el puntero sale la primera.
-                .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.22) : .smooth(duration: 0.3), value: isHovered)
+                .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.22) : .smooth(duration: 0.36), value: isHovered)
                 // Una tras otra al salir; al recogerse, todas a una.
-                .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.32, extraBounce: 0.04).delay(delay) : .smooth(duration: 0.3), value: isOut)
+                .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.32, extraBounce: 0.04).delay(delay) : .smooth(duration: 0.36), value: isOut)
                 .frame(width: EdgeTabs.hovered, alignment: .leading)
         }
     }
