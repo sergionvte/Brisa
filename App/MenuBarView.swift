@@ -165,10 +165,10 @@ private struct CleanRow: View {
     }
 }
 
-/// Los interruptores, tres por fila: caben hasta nueve antes de tener que elegir cuáles salen.
+/// Los interruptores, en dos filas de cuatro: el panel no crece, y una tercera taparía lo de abajo.
 private struct UtilityGrid: View {
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(spacing: 8), count: 3), spacing: 8) { ForEach(Utility.allCases) { UtilityCell(utility: $0) } }
+        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 4), spacing: 8) { ForEach(Utility.allCases) { UtilityCell(utility: $0) } }
     }
 }
 
@@ -196,7 +196,7 @@ private struct UtilityCell: View {
                 VStack(spacing: 0) {
                     Text(utility.shortName).font(.system(size: 12, weight: isOn ? .semibold : .regular))
                     // El hueco se reserva siempre: nada se mueve al encender algo.
-                    Text(status ?? " ").lettering(.caption).foregroundStyle(Palette.soft)
+                    Text(status ?? " ").lettering(.caption).foregroundStyle(Palette.soft).frame(height: 14)
                 }
                 .lineLimit(1).minimumScaleFactor(0.85)
             }
