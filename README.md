@@ -293,7 +293,7 @@ The script runs the tests, builds, verifies the signature and creates the `.zip`
 | Window closed after using it | No noticeable activity | between 45 and 48 MB |
 | Window open in Home or in Apps → Open | between 0.5% and 1.1% of one core | between 45 and 57 MB |
 | Window open in Utilities or Settings | up to 0.1% of one core | between 45 and 56 MB |
-| “Edge notes” on, without opening them | No noticeable activity | included in the figures above |
+| “Edge notes” on, without opening them | No noticeable activity | included in “Window closed” |
 | Syncing a note with your iPhone | about 0.02 s of one core each time, every 10 seconds with the note in use | the Notes app takes about 77 MB more while it’s open |
 | Menu bar panel open, updating every second | less than 1% of one core | about 40 MB |
 | “Switch windows” panel open, with 4 windows | about 0.15 s of one core each time it opens | about 9 MB more; when it closes, only the previews remain, under 1 MB per window |
