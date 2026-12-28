@@ -721,6 +721,16 @@
         }
       }
     },
+    "Brisa ya está ordenando.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa is already organizing."
+          }
+        }
+      }
+    },
     "Buscando apps…": {
       "localizations": {
         "en": {

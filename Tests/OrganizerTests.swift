@@ -46,13 +46,25 @@ final class OrganizerTests: XCTestCase {
         let session = try XCTUnwrap(organizer.history().last)
         XCTAssertEqual(session.moves.count, 2)
         try write("D/b.zip", "otro")
-        XCTAssertEqual(try organizer.undo(session), [])
+        XCTAssertEqual(try organizer.undo(session), .init(moved: 2))
         XCTAssertEqual(text("D/a.pdf"), "nuevo")
         XCTAssertEqual(text("D/b.zip"), "otro", "deshacer tampoco pisa")
         XCTAssertEqual(text("D/b 2.zip"), "zip")
         XCTAssertEqual(text("D/Documentos/a.pdf"), "viejo")
         XCTAssertFalse(fm.fileExists(atPath: home.appending(path: "D/Comprimidos").path))
         XCTAssertTrue(organizer.history().isEmpty)
+    }
+
+    /// Un corte a medias deja en el historial archivos que nunca se movieron: siguen en su sitio, no faltan.
+    func testUndoAfterAnInterruptionOnlyCountsWhatIsGone() throws {
+        for name in ["a.pdf", "b.pdf", "c.pdf"] { try write("D/\(name)") }
+        let folder = home.appending(path: "D"), moves = try organizer.plan(folder, mode: .files).moves
+        let session = OrganizerSession(folder: folder, moves: moves, createdFolders: [])
+        try fm.createDirectory(at: folder.appending(path: "Documentos"), withIntermediateDirectories: true)
+        try fm.moveItem(at: moves[0].from, to: moves[0].to)
+        try fm.removeItem(at: moves[1].from)
+        XCTAssertEqual(try organizer.undo(session), .init(moved: 1, missing: ["b.pdf"]))
+        XCTAssertEqual(text("D/a.pdf"), "x")
     }
 
     func testRefusesDangerousFolders() throws {

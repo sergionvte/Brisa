@@ -5,9 +5,10 @@ struct OrganizerMove: Codable, Hashable, Identifiable, Sendable {
     let to: URL
     let group: String
     var id: URL { from }
+    var isRenamed: Bool { to.lastPathComponent != from.lastPathComponent }
 }
 
-struct OrganizerSession: Codable, Identifiable, Sendable {
+struct OrganizerSession: Codable, Equatable, Identifiable, Sendable {
     var id = UUID()
     var date = Date.now
     let folder: URL
@@ -27,6 +28,19 @@ struct Organizer: Sendable {
     struct Plan: Sendable {
         var moves: [OrganizerMove] = []
         var skipped: [Skipped] = []
+    }
+    struct Applied: Equatable, Sendable {
+        /// Lo que se movió, para poder deshacerlo. Nulo si no se movió nada.
+        var session: OrganizerSession?
+        var failures: [String] = []
+        var moved: Int { session?.moves.count ?? 0 }
+    }
+    struct Restored: Equatable, Sendable {
+        var moved = 0
+        /// Siguen ordenados, y en el historial, para reintentarlo.
+        var failures: [String] = []
+        /// Ya no están donde los dejó Brisa ni donde estaban antes: alguien los movió o los borró.
+        var missing: [String] = []
     }
 
     let home: URL
@@ -97,7 +111,7 @@ struct Organizer: Sendable {
 
     // MARK: Aplicar y deshacer
 
-    func apply(_ moves: [OrganizerMove], in folder: URL) throws -> (moved: Int, failures: [String]) {
+    func apply(_ moves: [OrganizerMove], in folder: URL) throws -> Applied {
         try validate(folder)
         let fm = FileManager.default
         let targets = Set(moves.map { $0.to.deletingLastPathComponent() })
@@ -117,24 +131,35 @@ struct Organizer: Sendable {
                 return false
             }
         }
-        try save(session.moves.isEmpty ? previous : previous + [session])
-        return (session.moves.count, failures)
+        // Si no se movió nada, tampoco se dejan carpetas vacías.
+        if session.moves.isEmpty { removeIfEmpty(session.createdFolders) }
+        // Lo guardado al empezar ya permite deshacer: un fallo aquí no significa que no se haya ordenado.
+        try? save(session.moves.isEmpty ? previous : previous + [session])
+        return Applied(session: session.moves.isEmpty ? nil : session, failures: failures)
     }
 
-    /// Devuelve lo que no se pudo restaurar; eso sigue en el historial para reintentarlo.
-    func undo(_ session: OrganizerSession) throws -> [String] {
+    func undo(_ session: OrganizerSession) throws -> Restored {
         let fm = FileManager.default
-        var pending = session
+        var pending = session, restored = Restored()
         pending.moves = session.moves.filter { move in
-            guard move.to.existsWithoutFollowingLinks else { return false }
+            guard move.to.existsWithoutFollowingLinks else {
+                // Si se cortó a medias, puede que nunca llegara a moverse.
+                if !move.from.existsWithoutFollowingLinks { restored.missing.append(move.from.lastPathComponent) }
+                return false
+            }
             let origin = freeURL(in: move.from.deletingLastPathComponent(), name: move.from.lastPathComponent, taken: [])
-            return (try? fm.moveItem(at: move.to, to: origin)) == nil
+            guard (try? fm.moveItem(at: move.to, to: origin)) != nil else { return true }
+            restored.moved += 1
+            return false
         }
-        // rmdir solo borra carpetas vacías.
-        for folder in session.createdFolders { rmdir(folder.path(percentEncoded: false)) }
+        removeIfEmpty(session.createdFolders)
         try save(history().compactMap { $0.id != session.id ? $0 : pending.moves.isEmpty ? nil : pending })
-        return pending.moves.map(\.to.lastPathComponent)
+        restored.failures = pending.moves.map(\.to.lastPathComponent)
+        return restored
     }
+
+    /// rmdir solo borra carpetas vacías.
+    private func removeIfEmpty(_ folders: [URL]) { for folder in folders { rmdir(folder.path(percentEncoded: false)) } }
 
     func history() -> [OrganizerSession] {
         (try? JSONDecoder().decode([OrganizerSession].self, from: Data(contentsOf: historyURL))) ?? []
