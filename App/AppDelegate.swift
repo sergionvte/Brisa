@@ -84,6 +84,8 @@ import SwiftUI
 
     /// La ventana del panel de la barra; la apunta `PanelProbe`.
     static weak var panelWindow: NSWindow?
+    /// El panel solo pide la lista de apps mientras la enseña.
+    static var panelShowsApps = true { didSet { if panelShowsApps != oldValue { updateMonitor() } } }
 
     @objc private func windowVisibilityChanged(_ notification: Notification) { Self.updateMonitor() }
 
@@ -103,7 +105,8 @@ import SwiftUI
     static func updateMonitor() {
         func isSeen(_ window: NSWindow) -> Bool { window.isVisible && window.occlusionState.contains(.visible) }
         let live = liveContent, isWindowSeen = NSApp.windows.contains { $0.canBecomeMain && $0 !== panelWindow && isSeen($0) }
-        Monitor.shared.watch(window: live.meters && isWindowSeen, panel: panelWindow.map(isSeen) ?? false, apps: live.apps && isWindowSeen)
+        let isPanelSeen = panelWindow.map(isSeen) ?? false
+        Monitor.shared.watch(window: live.meters && isWindowSeen, panel: isPanelSeen, apps: live.apps && isWindowSeen || panelShowsApps && isPanelSeen)
     }
 
     @objc private func windowBecameKey(_ notification: Notification) {

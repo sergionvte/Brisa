@@ -70,17 +70,17 @@ final class Monitor {
 
     // MARK: Ritmo
 
-    /// `apps`: la ventana enseña la lista de apps. Leerla es lo más caro, así que en Inicio no se hace.
+    /// `apps`: la lista de apps está a la vista, en la ventana o en el panel. Leerla es lo más caro, así que si no, no se hace.
     func watch(window: Bool, panel: Bool, apps: Bool) {
         guard watched != (window, panel, apps) else { return }
         watched = (window, panel, apps)
         loop?.cancel()
         loop = nil
         guard window || panel else { return }
-        let interval = Duration.seconds(panel ? 1 : 2), appsEvery = panel ? 2 : 3, listsApps = apps || panel
+        let interval = Duration.seconds(panel ? 1 : 2), appsEvery = panel ? 2 : 3
         ticks = SystemStats.cpuTicks()
         loop = Task { [weak self] in
-            if listsApps { await self?.refreshApps() }
+            if apps { await self?.refreshApps() }
             // Una primera muestra corta, para no enseñar un procesador a cero.
             try? await Task.sleep(for: .milliseconds(300))
             var tick = 1
@@ -89,7 +89,7 @@ final class Monitor {
                 sampleMemory()
                 sampleCPU()
                 if tick % 10 == 0 { sampleDisk() }
-                if listsApps && tick % appsEvery == 0 { await refreshApps() }
+                if apps && tick % appsEvery == 0 { await refreshApps() }
                 tick += 1
                 try? await Task.sleep(for: interval, tolerance: interval / 10)
             }
