@@ -425,7 +425,8 @@ struct EdgeTabs: View {
 
     private struct TabStyle: ButtonStyle {
         func makeBody(configuration: Configuration) -> some View {
-            configuration.label.brightness(configuration.isPressed ? 0.06 : 0).offset(x: configuration.isPressed ? 3 : 0)
+            // Responde entera, también donde no hay letras.
+            configuration.label.contentShape(.rect).brightness(configuration.isPressed ? 0.06 : 0).offset(x: configuration.isPressed ? 3 : 0)
                 .animation(configuration.isPressed ? nil : .snappy(duration: 0.2), value: configuration.isPressed)
         }
     }
