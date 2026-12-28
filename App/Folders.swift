@@ -95,7 +95,7 @@ struct FolderButtonStyle: ButtonStyle {
             }
         }
         .frame(height: size.height)
-        .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : 1)
+        .opacity(!isEnabled ? 0.4 : 1).pressable(configuration.isPressed, isHovering: isHovering)
         .contentShape(.rect).contentShape(.focusEffect, .rect(cornerRadius: 12))
         .onHover { isHovering = $0 }
     }

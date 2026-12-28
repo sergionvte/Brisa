@@ -9,6 +9,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Edge notes can sync with a folder of the Notes app, so you see and edit them on your iPhone. You choose the folder; Brisa only reads that one. It’s off by default, and macOS asks for permission when you turn it on.
 - Notes with lists, checklists or formatting made in the Notes app are read-only in Brisa, so nothing gets lost. If a note changes in both places, both versions are kept.
 
+### Changed
+- Buttons give way when pressed, and the pages of the menu bar panel slide in and out. With Reduce Motion on, they only fade.
+
 ## [1.9.1]
 
 ### Changed

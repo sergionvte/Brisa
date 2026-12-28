@@ -297,7 +297,7 @@ struct PillStyle: ButtonStyle {
             .foregroundStyle(isFilled ? Palette.onInk : Palette.ink)
             .background(fill, in: .capsule)
         Group { if kind == .secondary { label.contrastBorder(Capsule()) } else { label } }
-            .opacity(!isEnabled ? 0.4 : configuration.isPressed ? 0.7 : isHovering && kind != .inline ? 0.88 : 1)
+            .opacity(!isEnabled ? 0.4 : isHovering && kind != .inline ? 0.88 : 1).pressable(configuration.isPressed, isHovering: isHovering)
             .contentShape(.capsule).contentShape(.focusEffect, .capsule)
             .onHover { isHovering = $0 }
     }
@@ -317,16 +317,32 @@ struct IconStyle: ButtonStyle {
         configuration.label.labelStyle(.iconOnly)
             .frame(width: 28, height: 28)
             .background(isHovering ? isOnCard ? theme.chip : theme.card : .clear, in: .circle)
-            .opacity(configuration.isPressed ? 0.7 : 1)
+            .pressable(configuration.isPressed, isHovering: isHovering, scale: 0.9)
             .contentShape(.circle).contentShape(.focusEffect, .circle)
             .onHover { isHovering = $0 }
+    }
+}
+
+/// El tacto común: cede en el mismo instante en que se pulsa y vuelve con un muelle al soltar.
+private struct Pressable: ViewModifier {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let isPressed: Bool, isHovering: Bool, scale: Double
+    func body(content: Content) -> some View {
+        content.opacity(isPressed ? 0.8 : 1).scaleEffect(isPressed && !reduceMotion ? scale : 1)
+            .animation(isPressed ? .easeOut(duration: 0.06) : .snappy(duration: 0.25), value: isPressed)
+            .animation(.easeOut(duration: 0.12), value: isHovering)
+    }
+}
+extension View {
+    func pressable(_ isPressed: Bool, isHovering: Bool = false, scale: Double = 0.97) -> some View {
+        modifier(Pressable(isPressed: isPressed, isHovering: isHovering, scale: scale))
     }
 }
 
 /// Contenido pulsable sin cápsula: filas que se despliegan y líneas que llevan a otra pantalla.
 struct BareStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.opacity(configuration.isPressed ? 0.7 : 1)
+        configuration.label.pressable(configuration.isPressed)
             .contentShape(.rect).contentShape(.focusEffect, .rect(cornerRadius: 10))
     }
 }

@@ -37,7 +37,7 @@ extension Note {
         fileprivate(set) var isPinned = false
     }
 
-    private static let shut = 7.0, wide = 160.0
+    private static let shut = EdgeTabs.mark, wide = 170.0
     let model = Model()
     private let store = NotesStore.shared
     private var tabs: NSPanel?
@@ -57,6 +57,7 @@ extension Note {
         let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() }).themed()))
         view.sizingOptions = []
         view.pointer = { [weak self] in self?.pointer($0) }
+        view.isRevealed = { [weak self] in self?.model.isRevealed == true }
         panel.contentView = view
         tabs = panel
         place()
@@ -94,9 +95,9 @@ extension Note {
 
     private func place() {
         guard let tabs, let area = screen?.visibleFrame else { return }
-        let resting = EdgeTabs.height(of: max(store.book.onEdge.count, 1)), top = (area.midY + resting / 2).rounded()
+        let resting = EdgeTabs.height(of: max(store.book.onEdge.count, 1)), top = (area.midY + resting / 2).rounded() + EdgeTabs.air
         let rows = store.book.onEdge.count + 1 + (store.book.others.isEmpty ? 0 : 1)
-        let height = model.isRevealed ? EdgeTabs.height(of: rows) : resting, width = model.isRevealed ? Self.wide : Self.shut
+        let height = (model.isRevealed ? EdgeTabs.height(of: rows) : resting) + 2 * EdgeTabs.air, width = model.isRevealed ? Self.wide : Self.shut
         tabs.setFrame(NSRect(x: area.maxX - width, y: top - height, width: width, height: height), display: true)
     }
 
@@ -104,7 +105,7 @@ extension Note {
 
     /// Distancia desde arriba, o nulo al salir.
     private func pointer(_ y: Double?) {
-        let row = y.map { Int($0 / (EdgeTabs.row + EdgeTabs.gap)) }
+        let row = y.map { Int((($0 - EdgeTabs.air) / (EdgeTabs.row + EdgeTabs.gap)).rounded(.down)) }
         if model.hovered != row { model.hovered = row }
         if (y != nil) == model.isRevealed {
             waiting?.cancel()
@@ -112,7 +113,7 @@ extension Note {
         } else if waiting == nil {
             // Un instante de calma: ir a la barra de desplazamiento de una ventana no debe sacarlas.
             waiting = Task {
-                try? await Task.sleep(for: .milliseconds(y == nil ? 300 : 140))
+                try? await Task.sleep(for: .milliseconds(y == nil ? 280 : 100))
                 guard !Task.isCancelled else { return }
                 waiting = nil
                 reveal(y != nil)
@@ -126,11 +127,13 @@ extension Note {
             store.glanced()
             model.isRevealed = true
             place()
+            // Por delante de una nota que se haya dejado a la vista.
+            tabs?.orderFrontRegardless()
         } else {
             model.isRevealed = false
             // El panel encoge cuando las pestañas ya han vuelto al borde.
             Task {
-                try? await Task.sleep(for: .milliseconds(220))
+                try? await Task.sleep(for: .milliseconds(450))
                 if !model.isRevealed { place() }
             }
         }
@@ -138,11 +141,16 @@ extension Note {
 
     // MARK: Nota
 
-    private func add() { open(store.add()) }
+    private func add() {
+        // Primero se cierra la que haya: al cerrar se descartan las vacías, y la nueva lo está.
+        close()
+        open(store.add())
+    }
 
     private func open(_ id: Note.ID) {
         waiting?.cancel()
         waiting = nil
+        let row = row(of: id)
         reveal(false)
         if store.openID == id, note != nil { return close() }
         close()
@@ -152,15 +160,24 @@ extension Note {
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, true)
-        (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .utilityWindow)
+        (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
         panel.isMovableByWindowBackground = true
         panel.leave = { [weak self] in if self?.model.isPinned == false { self?.close() } }
         panel.cancel = { [weak self] in self?.close() }
         panel.contentView = FirstClickView(rootView: AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
                                                                       close: { [weak self] in self?.close() }).themed()))
-        panel.setFrame(NSRect(x: area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height), display: true)
+        let place = NSRect(x: area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height)
+        panel.setFrame(place, display: false)
+        panel.alphaValue = 0
+        // Dibujada antes de moverse: si no, el principio del movimiento se pierde.
+        panel.contentView?.layoutSubtreeIfNeeded()
+        panel.displayIfNeeded()
         note = panel
         panel.makeKeyAndOrderFront(nil)
+        // Una nota nueva empieza por el título; Intro pasa al texto.
+        if store.book[id]?.content.isBlank == true, let title = panel.contentView.flatMap(Self.titleField) { panel.makeFirstResponder(title) }
+        panel.motion = NoteMotion(panel, from: away(from: place, row: row))
+        panel.motion?.run(to: 1)
     }
 
     private func close() {
@@ -168,11 +185,41 @@ extension Note {
         // Primero se olvida: al ocultarse deja de ser la ventana activa y volvería a pasar por aquí.
         self.note = nil
         model.isPinned = false
+        (note.leave, note.cancel, note.ignoresMouseEvents) = (nil, nil, true)
         note.makeFirstResponder(nil)
-        note.orderOut(nil)
-        note.contentView = nil
+        // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
+        note.contentView = note.contentView.flatMap(Self.picture)
+        let id = store.openID
         store.closed()
         place()
+        note.motion?.leave(to: away(from: note.frame, row: id.flatMap(row))) {
+            note.orderOut(nil)
+            note.contentView = nil
+            note.motion = nil
+        }
+    }
+
+    private func row(of id: Note.ID) -> Int? { store.book.onEdge.firstIndex { $0.id == id } }
+
+    /// Hacia su pestaña: junto al borde y a la altura donde asoma. Con el movimiento reducido solo aparece y desaparece.
+    private func away(from frame: NSRect, row: Int?) -> NSRect {
+        guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return frame }
+        let tab = tabs.flatMap { tabs in row.map { tabs.frame.maxY - EdgeTabs.air - EdgeTabs.height(of: $0 + 1) + EdgeTabs.row / 2 } } ?? frame.midY
+        return frame.offsetBy(dx: 44, dy: (tab - frame.midY) * 0.3)
+    }
+
+    private static func titleField(in view: NSView) -> NSTextField? {
+        (view as? NSTextField) ?? view.subviews.lazy.compactMap(titleField).first
+    }
+
+    private static func picture(of view: NSView) -> NSView? {
+        guard let bitmap = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return nil }
+        view.cacheDisplay(in: view.bounds, to: bitmap)
+        let image = NSImage(size: view.bounds.size)
+        image.addRepresentation(bitmap)
+        let view = NSImageView(image: image)
+        view.imageScaling = .scaleAxesIndependently
+        return view
     }
 
     /// Los botones responden al primer clic aunque la ventana no sea la activa.
@@ -182,6 +229,7 @@ extension Note {
 
     private final class EdgeView: FirstClickView {
         var pointer: ((Double?) -> Void)?
+        var isRevealed: (() -> Bool)?
         /// Sigue sola al tamaño de la vista: basta con ponerla una vez.
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -193,7 +241,9 @@ extension Note {
         private var area: NSTrackingArea?
         private func report(_ event: NSEvent) {
             let point = convert(event.locationInWindow, from: nil)
-            pointer?(isFlipped ? point.y : bounds.height - point.y)
+            // Mientras vuelven al borde el panel sigue siendo ancho, pero solo cuenta la franja que quedará.
+            let isInside = isRevealed?() == true || point.x >= bounds.width - EdgeTabs.mark
+            pointer?(isInside ? isFlipped ? point.y : bounds.height - point.y : nil)
         }
         override func mouseEntered(with event: NSEvent) { super.mouseEntered(with: event); report(event) }
         override func mouseMoved(with event: NSEvent) { super.mouseMoved(with: event); report(event) }
@@ -206,6 +256,7 @@ extension Note {
     }
 
     private final class NotePanel: NSPanel {
+        var motion: NoteMotion?
         var leave: (() -> Void)?
         var cancel: (() -> Void)?
         override var canBecomeKey: Bool { true }
@@ -236,49 +287,146 @@ extension Note {
     }
 }
 
+/// El muelle de la nota, entre su pestaña (0) y su sitio (1). Al cambiar de idea sigue desde donde esté y con la velocidad que lleve.
+/// Solo trabaja mientras algo se mueve.
+@MainActor private final class NoteMotion: NSObject {
+    private unowned let panel: NSPanel
+    private var away: NSRect, home: NSRect
+    private var value = 0.0, speed = 0.0, goal = 1.0, response = 0.34
+    /// Al irse encoge un poco, desde el valor en que empezó.
+    private var shrinksFrom: Double?
+    private var link: CADisplayLink?
+    private var done: (() -> Void)?
+
+    init(_ panel: NSPanel, from away: NSRect) {
+        (self.panel, self.away, home) = (panel, away, panel.frame)
+        super.init()
+        draw()
+    }
+
+    func run(to goal: Double) {
+        self.goal = goal
+        guard link == nil else { return }
+        guard let link = (panel.screen ?? NSScreen.main)?.displayLink(target: self, selector: #selector(step)) else { return finish() }
+        link.add(to: .main, forMode: .common)
+        self.link = link
+    }
+
+    func leave(to away: NSRect, then done: @escaping () -> Void) {
+        // Pudo moverse a mano: se recoge desde donde la dejaron.
+        if link == nil { (home, self.away) = (panel.frame, away) }
+        (shrinksFrom, response, self.done) = (panel.frame.origin == away.origin ? nil : max(value, 0.01), 0.26, done)
+        run(to: 0)
+    }
+
+    @objc private func step(_ link: CADisplayLink) {
+        // Muelle sin rebote, resuelto de forma exacta: va igual a 60 que a 120 Hz.
+        let time = min(link.targetTimestamp - link.timestamp, 1 / 30), pull = 2 * Double.pi / response
+        let gap = value - goal, push = speed + pull * gap, fade = exp(-pull * time)
+        value = goal + (gap + push * time) * fade
+        speed = (push - pull * (gap + push * time)) * fade
+        if abs(value - goal) < 0.004, abs(speed) < 0.1 { finish() } else { draw() }
+    }
+
+    private func finish() {
+        link?.invalidate()
+        link = nil
+        (value, speed) = (goal, 0)
+        draw()
+        let done = done
+        self.done = nil
+        done?()
+    }
+
+    private func draw() {
+        let scale = shrinksFrom.map { 0.88 + 0.12 * min(value / $0, 1) } ?? 1
+        let width = home.width * scale, height = home.height * scale
+        let middle = away.midY + (home.midY - away.midY) * value, right = away.maxX + (home.maxX - away.maxX) * value
+        panel.setFrame(NSRect(x: right - width, y: middle - height / 2, width: width, height: height), display: scale != 1)
+        panel.alphaValue = min(max(value * 1.15, 0), 1)
+    }
+}
+
 // MARK: Pestañas
 
 struct EdgeTabs: View {
-    static let row = 34.0, gap = 8.0
+    /// `mark` es lo que asoma en reposo; `air`, el sitio de la sombra por arriba y por abajo.
+    static let row = 34.0, gap = 8.0, mark = 7.0, air = 10.0
+    private static let out = 137.0, hovered = 147.0
     static func height(of rows: Int) -> Double { Double(rows) * (row + gap) - gap }
 
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: EdgeNotes.Model
     let store: NotesStore
     let open: (Note.ID) -> Void
     let add: () -> Void
 
     var body: some View {
-        let notes = store.book.onEdge, others = store.book.others, isOut = model.isRevealed
-        VStack(alignment: .trailing, spacing: Self.gap) {
+        let notes = store.book.onEdge, others = store.book.others, more = others.isEmpty ? 0 : 1
+        VStack(alignment: .leading, spacing: Self.gap) {
             ForEach(Array(notes.enumerated()), id: \.element.id) { index, note in
-                Button { open(note.id) } label: { tab(note.tint.color, index) { Text(note.name).lineLimit(1) } }.accessibilityLabel(note.name)
+                Button { open(note.id) } label: { label(note.tint.color) { Text(note.name).lineLimit(1) } }
+                    .accessibilityLabel(note.name).modifier(slide(index))
             }
-            if isOut {
+            // Sin notas, una marca enseña dónde están.
+            if notes.isEmpty, !model.isRevealed { label(theme.accent) { EmptyView() }.modifier(slide(0)).accessibilityHidden(true) }
+            if model.isRevealed || !notes.isEmpty {
                 if !others.isEmpty {
-                    Menu { ForEach(others) { note in Button(note.name) { open(note.id) } } } label: { tab(nil, notes.count) { Text("Más…") } }
-                        .menuStyle(.button).menuIndicator(.hidden)
+                    Menu { ForEach(others) { note in Button(note.name) { open(note.id) } } } label: { label(nil) { Text("Más…") } }
+                        .menuStyle(.button).menuIndicator(.hidden).modifier(slide(notes.count, hides: true))
                 }
-                Button(action: add) {
-                    tab(nil, notes.count + (others.isEmpty ? 0 : 1)) { Label("Nueva", systemImage: "plus") }
-                }
-            } else if notes.isEmpty { tab(theme.accent, 0) { EmptyView() }.accessibilityHidden(true) }
+                Button(action: add) { label(nil) { Label("Nueva", systemImage: "plus") } }.modifier(slide(notes.count + more, hides: true))
+            }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(TabStyle()).padding(.vertical, Self.air)
+        .frame(width: Self.hovered, alignment: .leading)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.2), value: isOut)
-        .animation(reduceMotion ? nil : .snappy(duration: 0.12), value: model.hovered)
     }
 
-    private func tab(_ color: Color?, _ index: Int, @ViewBuilder label: () -> some View) -> some View {
-        let isOut = model.isRevealed, isHovered = isOut && model.hovered == index
-        let shape = UnevenRoundedRectangle(topLeadingRadius: isOut ? 11 : 4, bottomLeadingRadius: isOut ? 11 : 4, style: .continuous)
-        return HStack(spacing: 0) {
-            (color ?? .clear).frame(width: 7)
-            if isOut { label().font(.system(size: 13, weight: .semibold)).padding(.leading, color == nil ? 5 : 10).padding(.trailing, 12).frame(width: isHovered ? 147 : 137, alignment: .leading) }
+    /// Siempre está entera: lo que cambia es cuánto asoma.
+    private func label(_ color: Color?, @ViewBuilder text: () -> some View) -> some View {
+        HStack(spacing: 0) {
+            (color ?? .clear).frame(width: Self.mark).animation(.easeOut(duration: 0.25), value: color)
+            text().font(.system(size: 13, weight: .semibold)).padding(.leading, color == nil ? 5 : 10).padding(.trailing, 12)
+                .frame(width: Self.out, alignment: .leading)
+            Spacer(minLength: 0)
         }
-        .frame(height: Self.row).background(isHovered ? theme.chip : theme.card).clipShape(shape).contrastBorder(shape).contentShape(shape)
+        .frame(width: Self.hovered + 20, height: Self.row)
+    }
+
+    private func slide(_ index: Int, hides: Bool = false) -> Slide {
+        Slide(isOut: model.isRevealed, isHovered: model.isRevealed && model.hovered == index, delay: Double(min(index, 9)) * 0.014,
+              rest: hides ? Self.hovered + 12 : Self.hovered - Self.mark, peek: Self.hovered - Self.out)
+    }
+
+    /// Un muelle por pestaña: si el puntero se va a medias, vuelve desde donde esté.
+    private struct Slide: ViewModifier {
+        @Environment(\.theme) private var theme
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        let isOut: Bool, isHovered: Bool, delay: Double, rest: Double, peek: Double
+
+        func body(content: Content) -> some View {
+            // La misma forma dentro y fuera: si cambiara al moverse, se vería el salto.
+            let shape = UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, style: .continuous)
+            content
+                .background(isHovered ? theme.chip : theme.card).clipShape(shape).contrastBorder(shape).contentShape(shape)
+                .shadow(color: .black.opacity(isOut ? isHovered ? 0.3 : 0.2 : 0), radius: isHovered ? 7 : 5, y: 2)
+                // Se mueve entera: sin esto, el color y el texto irían cada uno a su ritmo.
+                .geometryGroup()
+                .offset(x: !isOut ? rest : isHovered ? 0 : peek)
+                // La que está bajo el puntero sale la primera.
+                .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.22) : .smooth(duration: 0.3), value: isHovered)
+                // Una tras otra al salir; al recogerse, todas a una.
+                .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.32, extraBounce: 0.04).delay(delay) : .smooth(duration: 0.3), value: isOut)
+                .frame(width: EdgeTabs.hovered, alignment: .leading)
+        }
+    }
+
+    private struct TabStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            configuration.label.brightness(configuration.isPressed ? 0.06 : 0).offset(x: configuration.isPressed ? 3 : 0)
+                .animation(configuration.isPressed ? nil : .snappy(duration: 0.2), value: configuration.isPressed)
+        }
     }
 }
 
@@ -310,13 +458,16 @@ struct NoteView: View {
             if note.isReadOnly {
                 Notice(String(localized: "Tiene listas, casillas o formato de Notas. Aquí solo se lee, para no estropearla."), action: String(localized: "Abrir")) { store.showInNotes(id) }
             }
-            NoteEditor(text: note.content.text, isEditable: !note.isReadOnly, tint: NSColor(note.tint.color), handle: editor) { text in store.edit(id) { $0.text = text } }
-            if isDeleting { deleting(note) } else { footer(note) }
+            NoteEditor(text: note.content.text, isEditable: !note.isReadOnly, startsHere: !note.content.isBlank, tint: NSColor(note.tint.color), handle: editor) { text in store.edit(id) { $0.text = text } }
+            ZStack {
+                if isDeleting { deleting(note).transition(.opacity) } else { footer(note).transition(.opacity) }
+            }
+            .animation(.easeOut(duration: 0.15), value: isDeleting)
         }
         .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 14))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .environment(\.isOnCard, true).background(theme.card, in: front).contrastBorder(front).padding(.top, 28)
-        .background(alignment: .top) { FolderBack(drop: 14, radius: 20, tab: 0.42).fill(note.tint.color).frame(height: 90) }
+        .background(alignment: .top) { FolderBack(drop: 14, radius: 20, tab: 0.42).fill(note.tint.color).frame(height: 90).animation(.easeOut(duration: 0.25), value: note.tint) }
         .frame(width: Self.size.width, height: Self.size.height)
     }
 
@@ -325,9 +476,13 @@ struct NoteView: View {
             TextField("Título", text: Binding { note.content.title } set: { new in store.edit(id) { $0.title = new } })
                 .textFieldStyle(.plain).lettering(.section).disabled(note.isReadOnly).onSubmit { editor.focus() }
             Button(model.isPinned ? "Soltar" : "Dejar a la vista", systemImage: model.isPinned ? "pin.fill" : "pin", action: pin)
+                .contentTransition(.symbolEffect(.replace)).animation(.snappy(duration: 0.25), value: model.isPinned)
                 .help(model.isPinned ? "Soltar" : "Dejar a la vista")
             Menu {
-                Picker("Color", selection: Binding { note.tint } set: { store.paint(id, $0) }) { ForEach(Note.Tint.allCases, id: \.self) { Text($0.name) } }
+                Picker("Color", selection: Binding { note.tint } set: { store.paint(id, $0) }) {
+                    ForEach(Note.Tint.allCases, id: \.self) { Label($0.name, systemImage: $0 == note.tint ? "checkmark.circle.fill" : "circle.fill").tint($0.color) }
+                }
+                .pickerStyle(.palette).paletteSelectionEffect(.custom)
                 if note.link != nil { Button("Abrir en Notas") { store.showInNotes(id) } }
                 Divider()
                 Button("Borrar…") { isDeleting = true }
@@ -340,7 +495,7 @@ struct NoteView: View {
 
     private func footer(_ note: Note) -> some View {
         HStack(spacing: 2) {
-            Text(status(note)).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text(status(note)).contentTransition(.opacity).animation(.easeOut(duration: 0.2), value: status(note)).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             if !note.isReadOnly {
                 Button("Casilla", systemImage: "checkmark.square") { editor.toggle(NoteText.open) }.help("Casilla")
                 Button("Lista", systemImage: "list.bullet") { editor.toggle(NoteText.bullet) }.help("Lista")
@@ -391,6 +546,8 @@ struct NoteEditor: NSViewRepresentable {
     }
     let text: String
     let isEditable: Bool
+    /// Si el cursor empieza aquí al abrir la nota.
+    let startsHere: Bool
     let tint: NSColor
     let handle: Handle
     let changed: (String) -> Void
@@ -411,7 +568,7 @@ struct NoteEditor: NSViewRepresentable {
         update(view)
         view.setSelectedRange(NSRange(location: (text as NSString).length, length: 0))
         // La ventana todavía no está puesta.
-        DispatchQueue.main.async { view.window?.makeFirstResponder(view) }
+        if startsHere { DispatchQueue.main.async { view.window?.makeFirstResponder(view) } }
         return scroll
     }
     func updateNSView(_ scroll: NSScrollView, context: Context) {

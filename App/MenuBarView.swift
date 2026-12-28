@@ -30,12 +30,21 @@ struct MenuBarIcon: View {
 struct MenuBarView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let panel = MenuPanel.shared, store = OrganizerStore.shared
 
+    /// Las páginas de dentro llegan por la derecha y se van por donde vinieron.
+    private func turn(_ side: HorizontalEdge) -> AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .offset(x: side == .leading ? -28 : 28))
+    }
+
     var body: some View {
-        Group {
-            if let quick = store.quick { MenuOrganizePage(quick: quick) } else if panel.showsApps { MenuMemoryPage() } else { MenuHomePage() }
+        ZStack(alignment: .top) {
+            if let quick = store.quick { MenuOrganizePage(quick: quick).transition(turn(.trailing)) }
+            else if panel.showsApps { MenuMemoryPage().transition(turn(.trailing)) }
+            else { MenuHomePage().transition(turn(.leading)) }
         }
+        .animation(.smooth(duration: 0.24), value: store.quick != nil || panel.showsApps)
         .padding(12).frame(width: 340, height: 524, alignment: .top)
         .background { Backdrop(theme: theme) }
         .background { PanelProbe() }
@@ -192,7 +201,7 @@ private struct UtilityCell: View {
             VStack(spacing: 5) {
                 Glyph(icon: utility.icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
                     .environment(\.isOnCard, isHovering)
-                    .opacity(isHovering && isOn ? 0.88 : 1)
+                    .opacity(isHovering && isOn ? 0.88 : 1).animation(.easeOut(duration: 0.18), value: isOn).animation(.easeOut(duration: 0.12), value: isHovering)
                 VStack(spacing: 0) {
                     Text(utility.shortName).font(.system(size: 12, weight: isOn ? .semibold : .regular))
                     // El hueco se reserva siempre: nada se mueve al encender algo.
