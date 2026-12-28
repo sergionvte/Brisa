@@ -257,8 +257,8 @@ final class Utilities {
         awakeUntil = nil
     }
 
-    var awakeStatus: String {
-        guard isAwake else { return String(localized: "Apagado") }
+    var awakeStatus: String? {
+        guard isAwake else { return nil }
         return awakeUntil.map { String(localized: "Hasta las \($0.formatted(date: .omitted, time: .shortened))") } ?? String(localized: "Hasta que lo apagues")
     }
 }

@@ -167,51 +167,34 @@ private struct CleanRow: View {
 
 /// Los interruptores, tres por fila: caben hasta nueve antes de tener que elegir cuáles salen.
 private struct UtilityGrid: View {
-    @Environment(Utilities.self) private var utilities
-
     var body: some View {
-        @Bindable var utilities = utilities
-        Grid(horizontalSpacing: 8, verticalSpacing: 8) {
-            GridRow {
-                UtilityCell(icon: .coffee, title: String(localized: "Despierto"), name: String(localized: "Mantener despierto"),
-                            isOn: Binding { utilities.isAwake } set: { if $0 != utilities.isAwake { utilities.toggleAwake() } },
-                            status: utilities.awakeUntil.map { String(localized: "Hasta \($0.formatted(date: .omitted, time: .shortened))") }, needsPermission: false)
-                UtilityCell(icon: .scroll, title: String(localized: "Invertir"), name: String(localized: "Invertir el desplazamiento"), isOn: $utilities.reversesWheel)
-                UtilityCell(icon: .middleClick, title: String(localized: "Clic central"), name: String(localized: "Clic central"), isOn: $utilities.middleClick)
-            }
-            GridRow {
-                UtilityCell(icon: .gestures, title: String(localized: "Gestos"), name: String(localized: "Gestos con el ratón"), isOn: $utilities.mouseGestures)
-                UtilityCell(icon: .edges, title: String(localized: "Bordes"), name: String(localized: "Bordes del trackpad"), isOn: $utilities.trackpadEdges)
-                UtilityCell(icon: .windows, title: String(localized: "Ventanas"), name: String(localized: "Cambiar de ventana"), isOn: $utilities.windowSwitcher)
-            }
-        }
+        LazyVGrid(columns: Array(repeating: GridItem(spacing: 8), count: 3), spacing: 8) { ForEach(Utility.allCases) { UtilityCell(utility: $0) } }
     }
 }
 
 private struct UtilityCell: View {
-    @Environment(Utilities.self) private var utilities
     @Environment(\.openInBrisa) private var open
-    let icon: BrisaIcon
-    let title: String
-    let name: String
-    @Binding var isOn: Bool
-    var status: String?
-    var needsPermission = true
+    let utility: Utility
     @State private var isHovering = false
 
+    /// En el panel solo cabe la hora.
+    private var status: String? {
+        utility == .awake ? Utilities.shared.awakeUntil.map { String(localized: "Hasta \($0.formatted(date: .omitted, time: .shortened))") } : nil
+    }
+
     var body: some View {
-        let isBlocked = isOn && needsPermission && (!utilities.isTrusted || utilities.hasFailed)
+        let isOn = utility.isOn, isBlocked = utility.isBlocked, name = utility.name
         let status = isBlocked ? String(localized: "Falta permiso") : isOn ? status : nil
         Button {
             // Sin permiso no hace nada: pulsar lleva a darlo, no a apagarla.
-            if isBlocked { openPrivacySettings("Privacy_Accessibility") } else { isOn.toggle() }
+            if isBlocked { openPrivacySettings("Privacy_Accessibility") } else { utility.isOn.toggle() }
         } label: {
             VStack(spacing: 5) {
-                Glyph(icon: icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
+                Glyph(icon: utility.icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
                     .environment(\.isOnCard, isHovering)
                     .opacity(isHovering && isOn ? 0.88 : 1)
                 VStack(spacing: 0) {
-                    Text(title).font(.system(size: 12, weight: isOn ? .semibold : .regular))
+                    Text(utility.shortName).font(.system(size: 12, weight: isOn ? .semibold : .regular))
                     // El hueco se reserva siempre: nada se mueve al encender algo.
                     Text(status ?? " ").lettering(.caption).foregroundStyle(Palette.soft)
                 }
@@ -221,7 +204,7 @@ private struct UtilityCell: View {
         }
         .buttonStyle(BareStyle()).onHover { isHovering = $0 }
         .contextMenu {
-            if isBlocked { Button("Apagar") { isOn = false } }
+            if isBlocked { Button("Apagar") { utility.isOn = false } }
             Button("Opciones…") { open(.tools) }
         }
         .help(isBlocked ? String(localized: "Activa Brisa en Ajustes del Sistema, Accesibilidad") : name)

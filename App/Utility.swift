@@ -1,0 +1,67 @@
+import SwiftUI
+
+/// Las utilidades, en el orden en que se ven en la ventana y en el panel de la barra.
+@MainActor enum Utility: CaseIterable, Identifiable {
+    case awake, scroll, middleClick, gestures, edges, windows
+    nonisolated var id: Self { self }
+
+    var icon: BrisaIcon {
+        switch self {
+        case .awake: .coffee
+        case .scroll: .scroll
+        case .middleClick: .middleClick
+        case .gestures: .gestures
+        case .edges: .edges
+        case .windows: .windows
+        }
+    }
+    var name: String {
+        switch self {
+        case .awake: String(localized: "Mantener despierto")
+        case .scroll: String(localized: "Invertir el desplazamiento")
+        case .middleClick: String(localized: "Clic central")
+        case .gestures: String(localized: "Gestos con el ratón")
+        case .edges: String(localized: "Bordes del trackpad")
+        case .windows: String(localized: "Cambiar de ventana")
+        }
+    }
+    /// El que cabe en el panel.
+    var shortName: String {
+        switch self {
+        case .awake: String(localized: "Despierto")
+        case .scroll: String(localized: "Invertir")
+        case .middleClick: String(localized: "Clic central")
+        case .gestures: String(localized: "Gestos")
+        case .edges: String(localized: "Bordes")
+        case .windows: String(localized: "Ventanas")
+        }
+    }
+
+    var isOn: Bool {
+        get {
+            let all = Utilities.shared
+            return switch self {
+            case .awake: all.isAwake
+            case .scroll: all.reversesWheel
+            case .middleClick: all.middleClick
+            case .gestures: all.mouseGestures
+            case .edges: all.trackpadEdges
+            case .windows: all.windowSwitcher
+            }
+        }
+        nonmutating set {
+            let all = Utilities.shared
+            switch self {
+            case .awake: if newValue != all.isAwake { all.toggleAwake() }
+            case .scroll: all.reversesWheel = newValue
+            case .middleClick: all.middleClick = newValue
+            case .gestures: all.mouseGestures = newValue
+            case .edges: all.trackpadEdges = newValue
+            case .windows: all.windowSwitcher = newValue
+            }
+        }
+    }
+
+    /// Encendida, pero sin el permiso de macOS que necesita: no hace nada.
+    var isBlocked: Bool { self != .awake && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
+}

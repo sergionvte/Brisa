@@ -2,39 +2,36 @@ import SwiftUI
 
 /// Una sección más de la ventana, con el mismo aspecto que las otras.
 struct SettingsView: View {
-    @Environment(Utilities.self) private var utilities
     @AppStorage("theme") private var theme = Theme.brisa
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage(DeveloperTools.key) private var isDeveloper = false
-    @State private var scrollLingers = false
 
     var body: some View {
         Page {
             PageHeader(title: String(localized: "Ajustes"))
         } content: {
-            VStack(alignment: .leading, spacing: 24) {
+            Block(String(localized: "Aspecto")) {
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("Tema").lettering(.strong)
-                    HStack(spacing: 12) { ForEach(Theme.allCases) { swatch($0) } }
-                }
-                SettingRow(String(localized: "Aspecto")) { Segments(title: String(localized: "Aspecto"), options: Appearance.allCases, selection: $appearance) { $0.title } }
-                LoginToggle()
-                VStack(alignment: .leading, spacing: 12) {
-                    SettingRow(String(localized: "Invertir el desplazamiento")) {
-                        bigSwitch(String(localized: "Invertir el desplazamiento"), utilities.master(\.reversesWheel, lingers: $scrollLingers))
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text("Tema").lettering(.strong)
+                        HStack(spacing: 12) { ForEach(Theme.allCases) { swatch($0) } }
                     }
-                    if utilities.reversesWheel || scrollLingers { ScrollOptions(lingers: $scrollLingers) }
-                    if utilities.reversesWheel { PermissionNotice() }
+                    .padding(8)
+                    SettingRow(String(localized: "Claro u oscuro")) { Segments(title: String(localized: "Claro u oscuro"), options: Appearance.allCases, selection: $appearance) { $0.title } }
                 }
-                SettingRow(String(localized: "Opciones para programar"), String(localized: "Simuladores, restos de Xcode, dependencias y proyectos.")) { bigSwitch(String(localized: "Opciones para programar"), $isDeveloper) }
+                .rowsCard()
             }
-            .card()
+            Block(String(localized: "Brisa en tu Mac")) {
+                VStack(spacing: 0) {
+                    LoginToggle()
+                    SettingRow(String(localized: "Opciones para programar"), String(localized: "Simuladores, restos de Xcode, dependencias y proyectos.")) {
+                        Toggle("Opciones para programar", isOn: $isDeveloper).labelsHidden().toggleStyle(.switch)
+                    }
+                }
+                .rowsCard()
+            }
         }
         .onChange(of: appearance) { appearance.apply() }
-    }
-
-    private func bigSwitch(_ title: String, _ isOn: Binding<Bool>) -> some View {
-        Toggle(title, isOn: isOn).labelsHidden().toggleStyle(.switch)
     }
 
     private func swatch(_ option: Theme) -> some View {
@@ -42,9 +39,9 @@ struct SettingsView: View {
         return Button { theme = option } label: {
             VStack(spacing: 8) {
                 Circle().fill(option.accent).frame(width: 20, height: 20)
-                    .frame(maxWidth: .infinity).frame(height: 56)
-                    .background { Backdrop(theme: option).clipShape(.rect(cornerRadius: 10, style: .continuous)) }
-                    .overlay { if isChosen { RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(Palette.ink, lineWidth: 2) } }
+                    .frame(maxWidth: .infinity).frame(height: 60)
+                    .background { Backdrop(theme: option).clipShape(.rect(cornerRadius: 12, style: .continuous)) }
+                    .overlay { if isChosen { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(option.accent, lineWidth: 2) } }
                 Text(option.title).fontWeight(isChosen ? .semibold : .regular).lineLimit(1)
             }
         }
@@ -72,5 +69,6 @@ struct SettingRow<Control: View>: View {
             Spacer(minLength: 0)
             control
         }
+        .padding(.horizontal, 8).frame(minHeight: text == nil ? 44 : 56)
     }
 }

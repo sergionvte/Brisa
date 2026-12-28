@@ -22,10 +22,10 @@ struct WelcomeView: View {
     var body: some View {
         VStack(spacing: 32) {
             VStack(spacing: 16) {
-                Glyph(icon: .wind, size: 64, fill: .on)
+                Glyph(icon: .wind, size: 72, fill: .on)
                 Text("Te damos la bienvenida a Brisa").headline(.display).multilineTextAlignment(.center)
             }
-            VStack(alignment: .leading, spacing: 16) {
+            VStack(alignment: .leading, spacing: 18) {
                 point(.clean, String(localized: "Recupera espacio y memoria"), String(localized: "Quita lo que sobra y cierra lo que no usas."))
                 point(.organize, String(localized: "Ordena tus carpetas"), String(localized: "Si no te gusta, lo deshaces."))
                 point(.shield, String(localized: "Tú decides"), String(localized: "Antes de limpiar u ordenar, ves la lista de lo que va a pasar."))
@@ -40,8 +40,8 @@ struct WelcomeView: View {
     }
 
     private func point(_ icon: BrisaIcon, _ title: String, _ text: String) -> some View {
-        HStack(spacing: 12) {
-            Glyph(icon: icon)
+        HStack(spacing: 14) {
+            Glyph(icon: icon, size: 40)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).lettering(.strong)
                 Text(text).foregroundStyle(Palette.soft).fixedSize(horizontal: false, vertical: true)

@@ -721,6 +721,16 @@
         }
       }
     },
+    "Brisa en tu Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa on your Mac"
+          }
+        }
+      }
+    },
     "Brisa está siempre arriba, en la barra de menús.": {
       "localizations": {
         "en": {
@@ -987,6 +997,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Light"
+          }
+        }
+      }
+    },
+    "Claro u oscuro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Light or dark"
           }
         }
       }
@@ -2211,6 +2231,16 @@
         }
       }
     },
+    "Ninguna encendida": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None on"
+          }
+        }
+      }
+    },
     "No hace falta cerrar nada.": {
       "localizations": {
         "en": {
@@ -2407,6 +2437,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ocean"
+          }
+        }
+      }
+    },
+    "Opciones de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ options"
           }
         }
       }
@@ -2767,6 +2807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mouse"
+          }
+        }
+      }
+    },
+    "Ratón y trackpad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse and trackpad"
           }
         }
       }
@@ -3481,6 +3531,16 @@
         }
       }
     },
+    "Trackpad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trackpad"
+          }
+        }
+      }
+    },
     "Trackpad y Magic Mouse": {
       "localizations": {
         "en": {
@@ -3947,6 +4007,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "items will go back"
+          }
+        }
+      }
+    },
+    "encendida": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on"
+          }
+        }
+      }
+    },
+    "encendidas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "on"
           }
         }
       }
