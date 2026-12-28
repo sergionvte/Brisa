@@ -28,6 +28,8 @@ final class Monitor {
     private(set) var cpuHistory: [Double] = []
     private(set) var memoryHistory: [Double] = []
     private(set) var apps: [AppUsage] = []
+    /// Falso mientras `apps` sea de la última vez que se miró y no de ahora.
+    private(set) var appsAreFresh = false
     /// Apps a las que se pidió cerrar y siguen abiertas pasados unos segundos.
     private(set) var stubborn: Set<pid_t> = []
 
@@ -74,6 +76,7 @@ final class Monitor {
     func watch(window: Bool, panel: Bool, apps: Bool) {
         guard watched != (window, panel, apps) else { return }
         watched = (window, panel, apps)
+        if !apps && appsAreFresh { appsAreFresh = false }
         loop?.cancel()
         loop = nil
         guard window || panel else { return }
@@ -140,6 +143,7 @@ final class Monitor {
                             isProtected: entry.isProtected)
         }.sorted { ($0.bytes, $1.id) > ($1.bytes, $0.id) }
         if new != apps { apps = new }
+        if watched.apps && !appsAreFresh { appsAreFresh = true }
         let remaining = stubborn.intersection(new.map(\.id))
         if remaining != stubborn { stubborn = remaining }
     }

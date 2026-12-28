@@ -231,6 +231,16 @@
         }
       }
     },
+    "%lld archivos ordenados": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files organized"
+          }
+        }
+      }
+    },
     "%lld commits sin subir": {
       "localizations": {
         "en": {
@@ -267,6 +277,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 changed file"
+          }
+        }
+      }
+    },
+    "1 archivo ordenado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 file organized"
           }
         }
       }
@@ -421,6 +441,16 @@
         }
       }
     },
+    "Actívalo en Ajustes, en Archivos y carpetas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn it on in Settings, under Files & Folders."
+          }
+        }
+      }
+    },
     "Ahora no se puede hacer": {
       "localizations": {
         "en": {
@@ -487,6 +517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Off"
+          }
+        }
+      }
+    },
+    "Apagar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn off"
           }
         }
       }
@@ -701,6 +741,16 @@
         }
       }
     },
+    "Brisa no puede ver %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa can’t see %@"
+          }
+        }
+      }
+    },
     "Brisa no puede ver la papelera ni algunos archivos. Es opcional.": {
       "localizations": {
         "en": {
@@ -801,6 +851,16 @@
         }
       }
     },
+    "Cachés y archivos que sobran": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caches and leftovers"
+          }
+        }
+      }
+    },
     "Cambiar de ventana": {
       "localizations": {
         "en": {
@@ -827,6 +887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Folder: %@"
+          }
+        }
+      }
+    },
+    "Cerrada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Closed"
           }
         }
       }
@@ -867,6 +937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Close window"
+          }
+        }
+      }
+    },
+    "Cierra lo que no uses.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close what you don’t use."
           }
         }
       }
@@ -1021,6 +1101,16 @@
         }
       }
     },
+    "Dentro de %@. No se sobrescribe nada.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inside %@. Nothing is overwritten."
+          }
+        }
+      }
+    },
     "Descargas": {
       "localizations": {
         "en": {
@@ -1057,6 +1147,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Undo last"
+          }
+        }
+      }
+    },
+    "Deshaciendo…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undoing…"
+          }
+        }
+      }
+    },
+    "Deshecho": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undone"
           }
         }
       }
@@ -1177,6 +1287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose what to clean"
+          }
+        }
+      }
+    },
+    "Elegir uno a uno…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose one by one…"
           }
         }
       }
@@ -1337,6 +1457,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "At its limit"
+          }
+        }
+      }
+    },
+    "Está bloqueado en Finder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s locked in Finder."
           }
         }
       }
@@ -1711,6 +1841,26 @@
         }
       }
     },
+    "Las carpetas nuevas se quitan si quedan vacías.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New folders are removed if they’re empty."
+          }
+        }
+      }
+    },
+    "Las que más ocupan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using the most"
+          }
+        }
+      }
+    },
     "Lavanda": {
       "localizations": {
         "en": {
@@ -1727,6 +1877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Clean"
+          }
+        }
+      }
+    },
+    "Limpiar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clean %@"
           }
         }
       }
@@ -1851,12 +2011,32 @@
         }
       }
     },
+    "Memoria %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Memory %@"
+          }
+        }
+      }
+    },
     "Midiendo carpetas…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Measuring folders…"
+          }
+        }
+      }
+    },
+    "Mirando %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Looking in %@…"
           }
         }
       }
@@ -1941,6 +2121,16 @@
         }
       }
     },
+    "No hace falta cerrar nada.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No need to quit anything."
+          }
+        }
+      }
+    },
     "No hay dependencias, compilaciones ni historial de Git.": {
       "localizations": {
         "en": {
@@ -1977,6 +2167,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "There’s nothing loose to organize."
+          }
+        }
+      }
+    },
+    "No quedaba nada que devolver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There was nothing left to put back"
           }
         }
       }
@@ -2031,12 +2231,32 @@
         }
       }
     },
+    "No se pudo mover:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t move:"
+          }
+        }
+      }
+    },
     "No se pudo mover: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t move: %@"
+          }
+        }
+      }
+    },
+    "No se pudo ordenar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t organize"
           }
         }
       }
@@ -2071,6 +2291,16 @@
         }
       }
     },
+    "No todo ha podido volver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not everything could go back"
+          }
+        }
+      }
+    },
     "Notas que dejan las apps sobre su funcionamiento.": {
       "localizations": {
         "en": {
@@ -2101,6 +2331,16 @@
         }
       }
     },
+    "Opciones…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Options…"
+          }
+        }
+      }
+    },
     "Operación no disponible.": {
       "localizations": {
         "en": {
@@ -2117,6 +2357,56 @@
           "stringUnit": {
             "state": "translated",
             "value": "Organize your folders"
+          }
+        }
+      }
+    },
+    "Ordenando %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organizing %@…"
+          }
+        }
+      }
+    },
+    "Ordenar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organize %@"
+          }
+        }
+      }
+    },
+    "Ordenar %lld archivos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organize %lld files"
+          }
+        }
+      }
+    },
+    "Ordenar 1 archivo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organize 1 file"
+          }
+        }
+      }
+    },
+    "Ordenar una carpeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Organize a folder"
           }
         }
       }
@@ -2191,6 +2481,16 @@
         }
       }
     },
+    "Poco que limpiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Little to clean"
+          }
+        }
+      }
+    },
     "Podrás recuperarlo hasta que vacíes la papelera.": {
       "localizations": {
         "en": {
@@ -2217,6 +2517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Processor"
+          }
+        }
+      }
+    },
+    "Procesador %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Processor %@"
           }
         }
       }
@@ -2257,6 +2567,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "May contain your data"
+          }
+        }
+      }
+    },
+    "Puedes cerrar este panel.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can close this panel."
           }
         }
       }
@@ -2371,6 +2691,16 @@
         }
       }
     },
+    "Reintentar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Try again"
+          }
+        }
+      }
+    },
     "Reparto de la memoria": {
       "localizations": {
         "en": {
@@ -2401,6 +2731,16 @@
         }
       }
     },
+    "Revisar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Review"
+          }
+        }
+      }
+    },
     "Revisar %@": {
       "localizations": {
         "en": {
@@ -2427,6 +2767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Quit Brisa"
+          }
+        }
+      }
+    },
+    "Se abre en Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens in Brisa"
           }
         }
       }
@@ -2711,6 +3061,16 @@
         }
       }
     },
+    "Si macOS te pide permiso, acéptalo para continuar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If macOS asks for access, allow it to continue."
+          }
+        }
+      }
+    },
     "Si no mueves el ratón, es un clic central.": {
       "localizations": {
         "en": {
@@ -2747,6 +3107,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "If you remove a .git, you lose that project’s history. The files stay."
+          }
+        }
+      }
+    },
+    "Sigue abierta. Quizá te pide que guardes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Still open. It may be asking you to save."
           }
         }
       }
@@ -3041,6 +3411,16 @@
         }
       }
     },
+    "Tus archivos siguen donde estaban.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your files are still where they were."
+          }
+        }
+      }
+    },
     "Tú decides": {
       "localizations": {
         "en": {
@@ -3131,6 +3511,26 @@
         }
       }
     },
+    "Ver en Finder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show in Finder"
+          }
+        }
+      }
+    },
+    "Ver todas las apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See all apps"
+          }
+        }
+      }
+    },
     "Versiones archivadas: sirven para leer los fallos de lo ya publicado": {
       "localizations": {
         "en": {
@@ -3147,6 +3547,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "iOS and watchOS versions downloaded by Xcode."
+          }
+        }
+      }
+    },
+    "Verás los cambios antes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ll see the changes first"
           }
         }
       }
@@ -3211,6 +3621,16 @@
         }
       }
     },
+    "Volver": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back"
+          }
+        }
+      }
+    },
     "Volver a ⌘ Tab": {
       "localizations": {
         "en": {
@@ -3267,6 +3687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "There’s already one with that name."
+          }
+        }
+      }
+    },
+    "Ya no estaban donde los dejó Brisa:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer where Brisa left them:"
           }
         }
       }
@@ -3337,6 +3767,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "files will go"
+          }
+        }
+      }
+    },
+    "cambiará de nombre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "will be renamed"
+          }
+        }
+      }
+    },
+    "cambiarán de nombre": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "will be renamed"
           }
         }
       }
@@ -3577,6 +4027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "no copy on a server"
+          }
+        }
+      }
+    },
+    "y %lld más": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "and %lld more"
           }
         }
       }

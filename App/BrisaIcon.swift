@@ -6,6 +6,7 @@ enum BrisaIcon {
     case caches, temporary, logs, trash, leftovers
     case hammer, phone, layers
     case tools, coffee, scroll, middleClick, gestures, edges, windows, settings
+    case downloads, desktop, documents
 
     fileprivate struct Layer {
         let path: Path
@@ -106,6 +107,17 @@ enum BrisaIcon {
             return [soft(rect(2.6, 4.4, 18.8, 15.2, 3.4)), line(rect(2.6, 4.4, 18.8, 15.2, 3.4), 2), line(lines([[(6.8, 9), (6.8, 15)], [(17.2, 9), (17.2, 15)]]), 2.6)]
         case .windows:
             return [soft(rect(2.6, 3.4, 13.4, 11, 2.8)), solid(rect(8, 9.6, 13.4, 11, 2.8))]
+        case .downloads:
+            // Flecha que cae en su bandeja.
+            return [line(lines([[(3.6, 14.6), (3.6, 20.2), (20.4, 20.2), (20.4, 14.6)]]), 2.4, soft: true),
+                    line(lines([[(12, 3.4), (12, 14.4)], [(7.4, 10), (12, 14.6), (16.6, 10)]]), 2.4)]
+        case .desktop:
+            // Pantalla con su pie.
+            return [soft(rect(2.6, 3.4, 18.8, 13, 3)), line(rect(2.6, 3.4, 18.8, 13, 3), 2), line(lines([[(8, 20.6), (16, 20.6)]]), 2.4)]
+        case .documents:
+            // Hoja con la esquina doblada y dos renglones.
+            let sheet = lines([[(5.2, 3.4), (13.4, 3.4), (18.8, 8.8), (18.8, 20.6), (5.2, 20.6)]], closed: true)
+            return [soft(sheet), line(sheet, 2), line(lines([[(9, 12.4), (15, 12.4)], [(9, 16.2), (13, 16.2)]]), 2)]
         case .settings:
             // Ocho dientes: el trazo se reparte por la circunferencia.
             return [line(circle(12, 12, 8.6), 3.6, soft: true, dash: [0.6, 2 * .pi * 8.6 / 8 - 0.6]), line(circle(12, 12, 5.4), 3.2)]

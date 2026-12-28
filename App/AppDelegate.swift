@@ -84,8 +84,6 @@ import SwiftUI
 
     /// La ventana del panel de la barra; la apunta `PanelProbe`.
     static weak var panelWindow: NSWindow?
-    /// El panel solo pide la lista de apps mientras la enseña.
-    static var panelShowsApps = true { didSet { if panelShowsApps != oldValue { updateMonitor() } } }
 
     @objc private func windowVisibilityChanged(_ notification: Notification) { Self.updateMonitor() }
 
@@ -106,7 +104,8 @@ import SwiftUI
         func isSeen(_ window: NSWindow) -> Bool { window.isVisible && window.occlusionState.contains(.visible) }
         let live = liveContent, isWindowSeen = NSApp.windows.contains { $0.canBecomeMain && $0 !== panelWindow && isSeen($0) }
         let isPanelSeen = panelWindow.map(isSeen) ?? false
-        Monitor.shared.watch(window: live.meters && isWindowSeen, panel: isPanelSeen, apps: live.apps && isWindowSeen || panelShowsApps && isPanelSeen)
+        MenuPanel.shared.visibilityChanged(isPanelSeen)
+        Monitor.shared.watch(window: live.meters && isWindowSeen, panel: isPanelSeen, apps: live.apps && isWindowSeen || MenuPanel.shared.showsApps && isPanelSeen)
     }
 
     @objc private func windowBecameKey(_ notification: Notification) {
@@ -142,6 +141,23 @@ import SwiftUI
             try? await Task.sleep(for: .seconds(1))
             malloc_zone_pressure_relief(nil, 0)
         }
+    }
+}
+
+/// En qué página está el panel de la barra. Ordenar no figura aquí: manda `OrganizerStore`, que sigue aunque se cierre.
+@MainActor @Observable final class MenuPanel {
+    static let shared = MenuPanel()
+    /// La página Memoria: solo entonces se lee la lista de apps.
+    var showsApps = false { didSet { if showsApps != oldValue { AppDelegate.updateMonitor() } } }
+    @ObservationIgnored private var isSeen = false
+
+    /// Al cerrarse vuelve a la principal: abrirlo siempre empieza por lo que hay ahora.
+    func visibilityChanged(_ new: Bool) {
+        guard new != isSeen else { return }
+        isSeen = new
+        guard !new else { return }
+        showsApps = false
+        OrganizerStore.shared.panelClosed()
     }
 }
 

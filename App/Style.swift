@@ -382,7 +382,10 @@ struct Glyph: View {
     let icon: BrisaIcon
     var size: CGFloat = 32
     var fill = Fill.neutral
+    /// Aro de lo encendido: en claro, sin él, destacaría más lo apagado.
+    var hasRing = false
 
+    private var isOn: Bool { if case .on = fill { true } else { false } }
     private var colors: (icon: Color, circle: Color) {
         switch fill {
         case .neutral: (Palette.ink, isOnCard ? theme.chip : theme.card)
@@ -395,6 +398,7 @@ struct Glyph: View {
     var body: some View {
         IconView(icon: icon, size: size * 0.54).foregroundStyle(colors.icon)
             .frame(width: size, height: size).background(colors.circle, in: .circle)
+            .overlay { if hasRing && isOn { Circle().strokeBorder(theme.accent, lineWidth: 2) } }
             .accessibilityHidden(true)
     }
 }
