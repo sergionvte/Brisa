@@ -34,6 +34,7 @@ import SwiftUI
         if isSilent { NSApp.setActivationPolicy(.accessory) }
         Self.isSilentLaunch = isSilent
         Self.openAtLaunch()
+        SpareMemory.giveBack(after: 15)
 
         let center = NotificationCenter.default
         center.addObserver(self, selector: #selector(windowBecameKey), name: NSWindow.didBecomeKeyNotification, object: nil)
@@ -121,7 +122,8 @@ import SwiftUI
 
 @MainActor @Observable final class WindowState {
     static let shared = WindowState()
-    private(set) var isInUse = true
+    /// Falso hasta que se abre: al arrancar con la sesión no se prepara.
+    private(set) var isInUse = false
     @ObservationIgnored private var release: Task<Void, Never>?
 
     func opened() {
@@ -137,9 +139,20 @@ import SwiftUI
             repeat { try? await Task.sleep(for: .seconds(10), tolerance: .seconds(2)) } while !Task.isCancelled && AppModel.shared.isWorking
             guard !Task.isCancelled else { return }
             isInUse = false
-            // Tras soltar las vistas, la memoria libre se devuelve a macOS.
-            try? await Task.sleep(for: .seconds(1))
-            malloc_zone_pressure_relief(nil, 0)
+            SpareMemory.giveBack()
+        }
+    }
+}
+
+/// Lo que se abre y se cierra deja memoria libre que la app se guarda por si acaso; esto se la devuelve a macOS.
+@MainActor enum SpareMemory {
+    private static var waiting: Task<Void, Never>?
+    /// Varias seguidas cuentan como una.
+    static func giveBack(after seconds: Double = 3) {
+        waiting?.cancel()
+        waiting = Task {
+            guard (try? await Task.sleep(for: .seconds(seconds), tolerance: .seconds(1))) != nil else { return }
+            await inBackground(.utility) { _ = malloc_zone_pressure_relief(nil, 0) }
         }
     }
 }
@@ -158,6 +171,7 @@ import SwiftUI
         guard !new else { return }
         showsApps = false
         OrganizerStore.shared.panelClosed()
+        SpareMemory.giveBack()
     }
 }
 

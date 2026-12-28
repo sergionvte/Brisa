@@ -28,8 +28,10 @@ import Observation
     @ObservationIgnored private var current: Task<Void, Never>?
     @ObservationIgnored private var lastSync = Date.distantPast
     @ObservationIgnored private var lastActivity = Date.now
-    /// Notas estaba cerrada y la abrió Brisa.
-    @ObservationIgnored private var opened: NSRunningApplication?
+    /// Notas estaba cerrada y la abrió Brisa. Se apunta por si Brisa se reinicia antes de cerrarla.
+    @ObservationIgnored private var opened: NSRunningApplication? {
+        didSet { defaults.set(opened.map { Int($0.processIdentifier) } ?? 0, forKey: "notesOpened") }
+    }
 
     init(file: URL) {
         self.file = file
@@ -42,6 +44,11 @@ import Observation
     func load() {
         guard !isLoaded else { return }
         isLoaded = true
+        // La abrió Brisa antes de reiniciarse: sigue siendo cosa suya cerrarla.
+        if let running = Self.running, Int(running.processIdentifier) == defaults.integer(forKey: "notesOpened") {
+            opened = running
+            closeNotesSoon()
+        }
         guard let data = try? Data(contentsOf: file) else { return }
         if let saved = try? JSONDecoder().decode(NoteBook.self, from: data) { book = saved } else {
             // No se entiende: se aparta en vez de escribir encima.
@@ -74,7 +81,7 @@ import Observation
         guard var content = book[id]?.content else { return }
         change(&content)
         book.edit(id, content)
-        lastActivity = .now
+        attended()
         saveSoon()
         if isSyncing { sendSoon(after: 2) }
     }
@@ -93,13 +100,31 @@ import Observation
         book.dropBlank(except: id)
         guard isSyncing else { return }
         sync()
+        watch()
+    }
+    /// El puntero ha llegado a la nota o se está escribiendo.
+    func attended() {
+        lastActivity = .now
+        guard isSyncing, openID != nil, watching == nil else { return }
+        sync()
+        watch()
+    }
+    private func watch() {
         watching?.cancel()
         watching = Task { [weak self] in
-            while !Task.isCancelled {
-                // Cada 10 segundos al principio; con la nota fija y olvidada, cada minuto.
-                let isActive = self.map { Date.now.timeIntervalSince($0.lastActivity) < 120 } ?? false
+            while let self, !Task.isCancelled {
+                // Cada 10 segundos al usarla; con la nota fija y olvidada, cada minuto.
+                let isActive = Date.now.timeIntervalSince(lastActivity) < 120
+                if !isActive, opened != nil {
+                    // Nadie la mira: no compensa tener Notas abierta. Al volver a la nota se pone al día.
+                    // La última consulta, si sigue en marcha, cancelaría el cierre.
+                    await current?.value
+                    guard !Task.isCancelled else { return }
+                    watching = nil
+                    return closeNotesSoon()
+                }
                 try? await Task.sleep(for: .seconds(isActive ? 10 : 60), tolerance: .seconds(isActive ? 1 : 10))
-                if !Task.isCancelled { self?.sync() }
+                if !Task.isCancelled { sync() }
             }
         }
     }

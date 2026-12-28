@@ -48,6 +48,7 @@ extension Note {
     func start() {
         guard tabs == nil else { return }
         store.load()
+        Pointer.worksInBackground
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .floating
         // En todos los escritorios, pero no encima de un vídeo a pantalla completa.
@@ -164,8 +165,8 @@ extension Note {
         panel.isMovableByWindowBackground = true
         panel.leave = { [weak self] in if self?.model.isPinned == false { self?.close() } }
         panel.cancel = { [weak self] in self?.close() }
-        panel.contentView = FirstClickView(rootView: AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
-                                                                      close: { [weak self] in self?.close() }).themed()))
+        panel.contentView = NoteHost(rootView: AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
+                                                                      close: { [weak self] in self?.close() }).themed()), approached: { [weak self] in self?.store.attended() })
         let place = NSRect(x: area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height)
         panel.setFrame(place, display: false)
         panel.alphaValue = 0
@@ -196,6 +197,7 @@ extension Note {
             note.orderOut(nil)
             note.contentView = nil
             note.motion = nil
+            SpareMemory.giveBack()
         }
     }
 
@@ -223,7 +225,7 @@ extension Note {
     }
 
     /// Los botones responden al primer clic aunque la ventana no sea la activa.
-    private class FirstClickView: NSHostingView<AnyView> {
+    fileprivate class FirstClickView: NSHostingView<AnyView> {
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     }
 
@@ -242,17 +244,72 @@ extension Note {
         private func report(_ event: NSEvent) {
             let point = convert(event.locationInWindow, from: nil)
             // Mientras vuelven al borde el panel sigue siendo ancho, pero solo cuenta la franja que quedará.
-            let isInside = isRevealed?() == true || point.x >= bounds.width - EdgeTabs.mark
-            pointer?(isInside ? isFlipped ? point.y : bounds.height - point.y : nil)
+            let isOut = isRevealed?() == true, isInside = isOut || point.x >= bounds.width - EdgeTabs.mark
+            let y = isFlipped ? point.y : bounds.height - point.y
+            let isOnTab = isOut && point.x >= bounds.width - EdgeTabs.out && EdgeTabs.isTab(at: y, height: bounds.height)
+            (isOnTab ? NSCursor.pointingHand : .arrow).set()
+            pointer?(isInside ? y : nil)
         }
+        override func cursorUpdate(with event: NSEvent) { report(event) }
         override func mouseEntered(with event: NSEvent) { super.mouseEntered(with: event); report(event) }
         override func mouseMoved(with event: NSEvent) { super.mouseMoved(with: event); report(event) }
         override func mouseExited(with event: NSEvent) {
             super.mouseExited(with: event)
             // Al cambiar de tamaño macOS también avisa, con el puntero todavía dentro.
             guard let window, !window.frame.contains(NSEvent.mouseLocation) else { return }
+            NSCursor.arrow.set()
             pointer?(nil)
         }
+    }
+
+    /// Decide el puntero en toda la nota: la barra de texto solo donde se escribe, la mano en las casillas y la flecha en lo demás.
+    fileprivate final class NoteHost: FirstClickView {
+        private let approached: () -> Void
+        private var isMenuOpen = false
+        private var observers: [NSObjectProtocol] = []
+
+        init(rootView: AnyView, approached: @escaping () -> Void) {
+            self.approached = approached
+            super.init(rootView: rootView)
+            addTrackingArea(NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .cursorUpdate, .activeAlways, .inVisibleRect], owner: self))
+            // Un menú abierto encima del texto no es texto.
+            observers = [(NSMenu.didBeginTrackingNotification, true), (NSMenu.didEndTrackingNotification, false)].map { name, opens in
+                NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.menu(opens) } }
+            }
+        }
+        required init(rootView: AnyView) { fatalError("Se crea con init(rootView:approached:)") }
+        required init?(coder: NSCoder) { nil }
+        override func viewWillMove(toWindow new: NSWindow?) {
+            super.viewWillMove(toWindow: new)
+            guard new == nil else { return }
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers = []
+        }
+
+        private func menu(_ opens: Bool) {
+            guard opens != isMenuOpen else { return }
+            isMenuOpen = opens
+            if opens {
+                window?.disableCursorRects()
+                NSCursor.arrow.set()
+            } else { window?.enableCursorRects() }
+        }
+
+        func cursor(at place: NSPoint) -> NSCursor {
+            guard !isMenuOpen, let superview else { return .arrow }
+            var view = hitTest(superview.convert(place, from: nil))
+            while let now = view, now !== self {
+                if let editor = now as? NoteEditor.Editor { return editor.isOnBox(place) ? .pointingHand : .iBeam }
+                if let field = now as? NSTextField { return field.isEditable ? .iBeam : .arrow }
+                view = now.superview
+            }
+            return .arrow
+        }
+        func point(_ event: NSEvent) { cursor(at: event.locationInWindow).set() }
+        override func cursorUpdate(with event: NSEvent) { point(event) }
+        override func mouseMoved(with event: NSEvent) { super.mouseMoved(with: event); point(event) }
+        override func mouseEntered(with event: NSEvent) { super.mouseEntered(with: event); approached(); point(event) }
+        override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); NSCursor.arrow.set() }
     }
 
     private final class NotePanel: NSPanel {
@@ -347,13 +404,28 @@ extension Note {
     }
 }
 
+/// macOS solo hace caso al puntero de la app activa, y las notas se usan con otra delante: sin esto se quedaría la barra de texto de esa otra.
+@MainActor private enum Pointer {
+    private typealias SetProperty = @convention(c) (Int32, Int32, CFString, CFTypeRef) -> Int32
+    static let worksInBackground: Void = {
+        guard let connection = Spaces.connection?(), let set: SetProperty = Spaces.symbol("SLSSetConnectionProperty") else { return }
+        _ = set(connection, connection, "SetsCursorInBackground" as CFString, kCFBooleanTrue)
+    }()
+}
+
 // MARK: Pestañas
 
 struct EdgeTabs: View {
     /// `mark` es lo que asoma en reposo; `air`, el sitio de la sombra por arriba y por abajo.
     static let row = 34.0, gap = 8.0, mark = 7.0, air = 10.0
-    private static let out = 137.0, hovered = 147.0
+    static let out = 137.0
+    private static let hovered = 147.0
     static func height(of rows: Int) -> Double { Double(rows) * (row + gap) - gap }
+    /// Falso en el hueco entre dos y en el aire de arriba y de abajo.
+    static func isTab(at y: Double, height: Double) -> Bool {
+        let inside = y - air
+        return inside >= 0 && y < height - air && inside.truncatingRemainder(dividingBy: row + gap) < row
+    }
 
     @Environment(\.theme) private var theme
     let model: EdgeNotes.Model
@@ -663,6 +735,12 @@ struct NoteEditor: NSViewRepresentable {
             case .next(let mark): insertText("\n" + mark, replacementRange: selection)
             }
         }
+
+        /// El texto pondría su barra también encima de las casillas y de los menús.
+        override func cursorUpdate(with event: NSEvent) { host?.point(event) }
+        override func mouseMoved(with event: NSEvent) { super.mouseMoved(with: event); host?.point(event) }
+        private var host: EdgeNotes.NoteHost? { window?.contentView as? EdgeNotes.NoteHost }
+        func isOnBox(_ place: NSPoint) -> Bool { isEditable && box(at: convert(place, from: nil)) != nil }
 
         /// Marcar una casilla con un clic.
         override func mouseDown(with event: NSEvent) {
