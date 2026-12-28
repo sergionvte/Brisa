@@ -380,7 +380,8 @@ struct EdgeTabs: View {
         }
         .buttonStyle(TabStyle()).padding(.vertical, Self.air)
         .frame(width: Self.hovered, alignment: .leading)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+        // Con mínimo cero, para que en reposo quede pegada al borde: el panel es más estrecho que ella.
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topTrailing)
     }
 
     /// Siempre está entera: lo que cambia es cuánto asoma.
