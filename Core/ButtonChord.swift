@@ -21,8 +21,8 @@ struct ButtonChord {
 
     private enum State {
         case idle
-        /// Un botón ya entregado a la app: hasta que se suelte, el otro es un clic normal.
-        case single(Button)
+        /// Botones ya entregados a la app: hasta que se suelten todos, cualquier otro es un clic normal.
+        case delivered(Set<Button>)
         /// Botones que siguen pulsados; el central se suelta con el primero que se levanta.
         case middle(pressed: Set<Button>, isDown: Bool)
     }
@@ -35,19 +35,23 @@ struct ButtonChord {
         switch (state, input) {
         case (.idle, .down(let button)):
             guard joins(button.other) else {
-                state = .single(button)
+                state = .delivered([button])
                 return .pass
             }
             state = .middle(pressed: [button, button.other], isDown: true)
             return .middleDown
-        case (.single(let button), .up(let released)) where button == released:
-            state = .idle
-            return .pass
-        case (.single(let button), .down(let again)) where button == again:
+        case (.delivered(let buttons), .down(let button)) where buttons == [button]:
             // Se perdió el aviso de que se soltó: se empieza de nuevo.
             state = .idle
             return handle(input, joins: joins)
-        case (.idle, _), (.single, _): return .pass
+        case (.delivered(let buttons), .down(let button)):
+            state = .delivered(buttons.union([button]))
+            return .pass
+        case (.delivered(let buttons), .up(let button)):
+            let rest = buttons.subtracting([button])
+            state = rest.isEmpty ? .idle : .delivered(rest)
+            return .pass
+        case (.idle, _), (.delivered, _): return .pass
         case (.middle(_, let isDown), .dragged): return isDown ? .middleDragged : .move
         case (.middle(let pressed, let isDown), .down(let button)):
             state = .middle(pressed: pressed.union([button]), isDown: isDown)

@@ -127,6 +127,26 @@ final class UtilitiesTests: XCTestCase {
         }
     }
 
+    /// Un botón que la app ya recibió no puede formar un gesto: se quedaría sin saber que se soltó.
+    func testAButtonTheAppAlreadyHasNeverStartsAGesture() {
+        for first in [ButtonChord.Button.left, .right] {
+            var chord = ButtonChord(), held = Set<ButtonChord.Button>()
+            func down(_ button: ButtonChord.Button) -> ButtonChord.Action { held.insert(button); return chord.handle(.down(button)) { held.contains($0) } }
+            func up(_ button: ButtonChord.Button) -> ButtonChord.Action { held.remove(button); return chord.handle(.up(button)) { _ in false } }
+            let second = first.other
+            XCTAssertEqual([down(first), down(second), up(first), down(first), up(first), up(second)], Array(repeating: .pass, count: 6))
+            // Con los dos sueltos, el gesto vuelve a funcionar.
+            XCTAssertEqual(chord.handle(.down(first)) { _ in true }, .middleDown)
+        }
+    }
+
+    /// Si se pierde el aviso de que un botón se soltó, volver a pulsarlo lo arregla.
+    func testALostReleaseDoesNotDisableTheGesture() {
+        var chord = ButtonChord()
+        XCTAssertEqual(chord.handle(.down(.right)) { _ in false }, .pass)
+        XCTAssertEqual(chord.handle(.down(.right)) { _ in true }, .middleDown)
+    }
+
     func testTheOtherButtonDuringADragIsANormalClick() {
         var chord = ButtonChord(), asked = 0
         for step in [ButtonChord.Input.down(.left), .dragged(.left), .down(.right), .up(.right), .dragged(.left), .up(.left)] {
