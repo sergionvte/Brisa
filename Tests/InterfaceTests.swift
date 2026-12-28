@@ -24,6 +24,19 @@ final class InterfaceTests: XCTestCase {
         XCTAssertEqual(keepingOrder([Row(id: 2), Row(id: 1)], []).map(\.id), [2, 1])
     }
 
+    func testMenuAppsPutUnusedFirstAndAlwaysShowTheHeaviest() {
+        func app(_ id: Int, idle: Bool = false) -> MenuApps<Int>.Item { .init(id: id, isIdle: idle) }
+        // Llegan de más a menos memoria.
+        let some = MenuApps([app(1), app(2, idle: true), app(3), app(4), app(5, idle: true), app(6)])
+        XCTAssertEqual(some.idle, [2, 5])
+        XCTAssertEqual(some.heaviest, [1, 3, 4])
+        let manyIdle = MenuApps((1...9).map { app($0, idle: $0 != 9) })
+        XCTAssertEqual(manyIdle.idle, [1, 2, 3])
+        XCTAssertEqual(manyIdle.heaviest, [9])
+        XCTAssertEqual(MenuApps([app(1), app(2)]).heaviest, [1, 2])
+        XCTAssertTrue(MenuApps<Int>([]).isEmpty)
+    }
+
     func testCleanupPreviewTexts() {
         func row(_ megabytes: Int64, permanent: Bool = false, skipped: Bool = false) -> PreviewText.Row {
             .init(bytes: megabytes * 1_000_000, isPermanent: permanent, isSkipped: skipped)

@@ -105,6 +105,8 @@ struct Organizer: Sendable {
     /// Simulacro de un movimiento: `nil` si saldría bien.
     func problem(with move: OrganizerMove) -> String? {
         if !move.from.existsWithoutFollowingLinks { return String(localized: "Ya no está en su sitio.") }
+        // URL nueva: la que viene de la propuesta recuerda lo que leyó entonces.
+        if (try? URL(filePath: move.from.path).resourceValues(forKeys: [.isUserImmutableKey]))?.isUserImmutable == true { return String(localized: "Está bloqueado en Finder.") }
         if move.to.existsWithoutFollowingLinks { return String(localized: "Ya hay otro con ese nombre.") }
         return FileManager.default.isDeletableFile(atPath: move.from.path(percentEncoded: false)) ? nil : String(localized: "No tienes permiso para moverlo.")
     }

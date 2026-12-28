@@ -3,13 +3,16 @@ import Observation
 
 /// Carpetas con nombre propio: en el idioma de la app, porque en disco se llaman «Downloads».
 struct KnownFolder: Identifiable, Hashable, Sendable {
+    enum Kind: Sendable { case downloads, desktop, documents, other }
     let name: String
     let url: URL
+    var kind = Kind.other
     var id: URL { url }
 
     /// Las que se ofrecen también desde la barra de menús.
-    static let quick = [KnownFolder(name: String(localized: "Descargas"), url: .downloadsDirectory), KnownFolder(name: String(localized: "Escritorio"), url: .desktopDirectory),
-                        KnownFolder(name: String(localized: "Documentos"), url: .documentsDirectory)]
+    static let quick = [KnownFolder(name: String(localized: "Descargas"), url: .downloadsDirectory, kind: .downloads),
+                        KnownFolder(name: String(localized: "Escritorio"), url: .desktopDirectory, kind: .desktop),
+                        KnownFolder(name: String(localized: "Documentos"), url: .documentsDirectory, kind: .documents)]
     static let developer = KnownFolder(name: "Developer", url: .homeDirectory.appending(path: "Developer"))
 
     static func name(of folder: URL) -> String {
@@ -129,7 +132,7 @@ struct KnownFolder: Identifiable, Hashable, Sendable {
     /// Mueve exactamente lo que se enseñó.
     func confirm() async {
         guard !isWorking, let quick, case .review(let planned) = quick.step else { return }
-        let approved = planned.filter { $0.problem == nil }.map(\.move)
+        let approved = planned.approved
         guard !approved.isEmpty else { return }
         self.quick?.step = .working
         do {
@@ -150,9 +153,36 @@ struct KnownFolder: Identifiable, Hashable, Sendable {
         } catch { quick?.step = .notUndone(error.localizedDescription) }
     }
 
+    /// Al cerrarse el panel. Pudo cerrarlo el aviso de permiso de macOS, así que lo que se está leyendo sigue; lo que
+    /// ya se había visto no vuelve a salir.
+    func panelClosed() {
+        if quick?.step != .reading { reset() }
+    }
+
     /// Vuelve a la página principal. Lo que esté en marcha se queda, para poder contar cómo acabó.
     func reset() {
         if quick?.step != .working && quick?.step != .undoing { quick = nil }
+    }
+}
+
+extension [OrganizerStore.Planned] {
+    var approved: [OrganizerMove] { filter { $0.problem == nil }.map(\.move) }
+    var skipped: Self { filter { $0.problem != nil } }
+}
+
+/// Lo que irá a una misma carpeta.
+struct OrganizerGroup: Identifiable, Equatable, Sendable {
+    let name: String
+    let moves: [OrganizerMove]
+    var id: String { name }
+    var hasRenames: Bool { moves.contains(where: \.isRenamed) }
+}
+
+extension [OrganizerMove] {
+    /// De más a menos archivos.
+    var byGroup: [OrganizerGroup] {
+        Dictionary(grouping: self, by: \.group).map { OrganizerGroup(name: $0, moves: $1) }
+            .sorted { ($1.moves.count, $0.name) < ($0.moves.count, $1.name) }
     }
 }
 

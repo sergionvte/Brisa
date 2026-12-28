@@ -51,6 +51,54 @@ import XCTest
         XCTAssertTrue(exists("D/Documentos/a 2.pdf") && exists("D/tarde.pdf"))
     }
 
+    /// Bloqueado en Finder: se dice antes, con su motivo, y no se intenta.
+    func testLockedFilesAreAnnouncedAndLeftAlone() async throws {
+        try write("D/a.pdf")
+        let locked = try write("D/fijo.pdf")
+        try fm.setAttributes([.immutable: true], ofItemAtPath: locked.path)
+        defer { try? fm.setAttributes([.immutable: false], ofItemAtPath: locked.path) }
+        await store.prepare(folder("D"))
+        guard case .review(let planned) = store.quick?.step else { return XCTFail("\(String(describing: store.quick))") }
+        XCTAssertEqual(planned.skipped.map(\.move.from.lastPathComponent), ["fijo.pdf"])
+        XCTAssertEqual(planned.skipped.first?.problem, "Está bloqueado en Finder.")
+        await store.confirm()
+        guard case .done(let applied) = store.quick?.step else { return XCTFail("\(String(describing: store.quick))") }
+        XCTAssertEqual(applied.moved, 1)
+        XCTAssertEqual(applied.failures, [])
+        XCTAssertTrue(exists("D/fijo.pdf"))
+    }
+
+    func testReviewIsGroupedFromMoreToLess() async throws {
+        for name in ["a.zip", "b.pdf", "c.pdf", "d.mp3"] { try write("D/\(name)") }
+        try write("D/Documentos/c.pdf")
+        await store.prepare(folder("D"))
+        guard case .review(let planned) = store.quick?.step else { return XCTFail("\(String(describing: store.quick))") }
+        let groups = planned.approved.byGroup
+        XCTAssertEqual(groups.map(\.name), ["Documentos", "Audio", "Comprimidos"])
+        XCTAssertEqual(groups.map(\.moves.count), [2, 1, 1])
+        XCTAssertEqual(groups.map(\.hasRenames), [true, false, false])
+        XCTAssertTrue(planned.skipped.isEmpty)
+    }
+
+    /// El aviso de permiso puede cerrar el panel: lo que se está leyendo o moviendo se conserva; lo ya visto, no.
+    func testClosingThePanelKeepsOnlyWhatIsUnfinished() async throws {
+        try write("D/a.pdf")
+        let store = store!, folder = folder("D")
+        let reading = Task { await store.prepare(folder) }
+        while store.quick == nil { await Task.yield() }
+        store.panelClosed()
+        await reading.value
+        guard case .review = store.quick?.step else { return XCTFail("\(String(describing: store.quick))") }
+
+        let work = Task { await store.confirm() }
+        while store.quick?.step != .working { await Task.yield() }
+        store.panelClosed()
+        await work.value
+        guard case .done = store.quick?.step else { return XCTFail("\(String(describing: store.quick))") }
+        store.panelClosed()
+        XCTAssertNil(store.quick)
+    }
+
     func testWhatWouldBeSkippedIsNotTried() async throws {
         try write("D/a.pdf")
         let path = home.appending(path: "D").path

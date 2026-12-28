@@ -124,7 +124,7 @@ struct OrganizeView: View {
     }
 
     private func simulate() async {
-        let folder = folder, planned = await store.simulate(chosen), approved = planned.filter { $0.problem == nil }.map(\.move)
+        let folder = folder, planned = await store.simulate(chosen), approved = planned.approved
         let groups = Dictionary(grouping: planned, by: \.move.group).sorted { $0.key < $1.key }.map { group, items in
             Preview.Group(title: "\(KnownFolder.name(of: folder))/\(group)", symbol: "folder", rows: items.map {
                 Preview.Row(name: $0.move.from.lastPathComponent, detail: rename($0.move) ?? "", problem: $0.problem)
