@@ -11,11 +11,15 @@ struct Preview: Identifiable {
         var problem: String?
     }
     struct Group: Identifiable {
+        enum Mark { case loss, trash, renewable, folder }
         let id = UUID()
         let title: String
-        let symbol: String
-        var isRisky = false
+        let mark: Mark
         let rows: [Row]
+        /// Lo que se pierde sin remedio: siempre a la vista.
+        var isRisky: Bool { mark == .loss }
+        /// Pocos elementos, algo que se saltará o, al ordenar, algo que cambia de nombre: se ve sin buscarlo.
+        var opensAlone: Bool { isRisky || rows.count <= 8 || rows.contains { $0.problem != nil || mark == .folder && !$0.detail.isEmpty } }
         /// Lo que se saltaría no suma.
         var bytes: Int64? {
             let known = rows.filter { $0.problem == nil }.compactMap(\.bytes)
@@ -53,7 +57,7 @@ struct PreviewSheet: View {
 
     init(preview: Preview) {
         self.preview = preview
-        _expanded = State(initialValue: Set(preview.groups.filter { $0.isRisky || preview.groups.count == 1 || $0.rows.count <= 8 }.map(\.id)))
+        _expanded = State(initialValue: Set(preview.groups.filter { $0.opensAlone || preview.groups.count == 1 }.map(\.id)))
     }
 
     var body: some View {
@@ -74,11 +78,12 @@ struct PreviewSheet: View {
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(preview.groups) { group in
                         header(group)
-                        if expanded.contains(group.id) { ForEach(group.rows) { row($0) } }
+                        if expanded.contains(group.id) { ForEach(group.rows) { row($0, leading: group.mark == .folder ? 38 : 32) } }
                     }
                 }
             }
-            .scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity)
+            // El margen de las filas queda fuera: sus iconos se alinean con el titular.
+            .scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity).padding(.horizontal, -8)
             if let warning = preview.warning {
                 Notice(isDanger: isDanger) { Toggle(warning.text, isOn: $accepted) }
             }
@@ -90,35 +95,43 @@ struct PreviewSheet: View {
         .sheetSurface()
     }
 
+    /// A la derecha, el tamaño; al ordenar, cuántos van a esa carpeta.
     @ViewBuilder private func header(_ group: Preview.Group) -> some View {
-        let title = "\(group.title) · \(group.rows.count)"
+        let isFolder = group.mark == .folder, title = isFolder ? group.title : "\(group.title) · \(group.rows.count)"
         if group.isRisky {
             HStack(spacing: 12) {
-                Image(systemName: group.symbol).foregroundStyle(Palette.danger).accessibilityHidden(true)
+                mark(group.mark)
                 Text(title).lettering(.strong)
                 Spacer(minLength: 0)
                 if let bytes = group.bytes { Text(bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
             }
-            .padding(.trailing, 28).row()
+            .padding(.trailing, 28).row().accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
         } else {
-            DisclosureRow(title: title, value: group.bytes?.asSize, isExpanded: $expanded.has(group.id)) {
-                Image(systemName: group.symbol).accessibilityHidden(true)
-            }
+            DisclosureRow(title: title, value: isFolder ? "\(group.rows.count)" : group.bytes?.asSize, isExpanded: $expanded.has(group.id)) { mark(group.mark) }
         }
     }
 
-    private func row(_ row: Preview.Row) -> some View {
+    @ViewBuilder private func mark(_ mark: Preview.Group.Mark) -> some View {
+        switch mark {
+        case .folder: FolderGlyph()
+        case .trash: IconView(icon: .trash, size: 20)
+        case .loss: Image(systemName: "exclamationmark.triangle.fill").foregroundStyle(Palette.danger).frame(width: 20).accessibilityHidden(true)
+        case .renewable: Image(systemName: "arrow.clockwise").frame(width: 20).accessibilityHidden(true)
+        }
+    }
+
+    private func row(_ row: Preview.Row, leading: CGFloat) -> some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(row.name).lineLimit(1).truncationMode(.middle).strikethrough(row.problem != nil)
-                if let problem = row.problem { Text("Se saltará. \(problem)").foregroundStyle(Palette.muted) } else if !row.detail.isEmpty {
+                if let problem = row.problem { CautionLine(text: String(localized: "Se saltará. \(problem)")) } else if !row.detail.isEmpty {
                     Text(row.detail).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(2)
                 }
             }
             Spacer(minLength: 0)
             if let bytes = row.bytes { Text(bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
         }
-        .padding(.leading, 28).padding(.trailing, 28).row(minHeight: row.detail.isEmpty && row.problem == nil ? 44 : 52)
+        .padding(.leading, leading).padding(.trailing, 28).row(minHeight: row.detail.isEmpty && row.problem == nil ? 36 : 46)
         .accessibilityElement(children: .combine)
     }
 }

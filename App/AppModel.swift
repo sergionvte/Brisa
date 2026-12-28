@@ -12,8 +12,8 @@ final class AppModel {
     private(set) var hasFullDiskAccess = false
     private(set) var report: CleanupReport?
     var selection: Set<CleanupItem.ID> = []
-    /// Inicio puede abrir Limpiar con «Revísalo antes» ya desplegado.
-    var isReviewExpanded = false
+    /// Inicio lo pide para que Limpiar baje hasta «Revísalo antes».
+    var opensReview = false
 
     private(set) var installed: [InstalledApp] = []
 
@@ -100,8 +100,8 @@ final class AppModel {
             .init(text: String(localized: "He comprobado que no necesito los datos de esas apps"), isDanger: false)
         } else { nil }
         return Preview(text: .cleanup(planned.map { .init(bytes: $0.0.bytes, isPermanent: $0.0.category.isPermanent, isSkipped: $0.1 != nil) }), groups: [
-            .init(title: String(localized: "Se borran para siempre"), symbol: "exclamationmark.triangle.fill", isRisky: true, rows: rows(permanent: true)),
-            .init(title: String(localized: "Van a la papelera"), symbol: "trash", rows: rows(permanent: false)),
+            .init(title: String(localized: "Se borran para siempre"), mark: .loss, rows: rows(permanent: true)),
+            .init(title: String(localized: "Van a la papelera"), mark: .trash, rows: rows(permanent: false)),
         ], warning: warning) { Task { await self.clean(approved) } }
     }
 

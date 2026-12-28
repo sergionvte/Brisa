@@ -7,40 +7,46 @@ struct CleanupView: View {
     @State private var expandedReview: Set<CleanupCategory> = []
     @State private var showsBlocked = false
 
+    @AccessibilityFocusState private var isReviewFocused: Bool
+
     var body: some View {
         @Bindable var model = model
         let split = model.split, hasChoices = !split.ready.isEmpty || !split.review.isEmpty
-        Page {
-            if !model.hasScanned { PageHeader(title: String(localized: "Mirando tu Mac…"), isBusy: true) } else if hasChoices { PageHeader(title: String(localized: "Elige qué limpiar")) } else {
-                PageHeader(title: String(localized: "Todo limpio"), line: String(localized: "No hay nada que limpiar ahora mismo."))
-            }
-        } content: {
-            if let report = model.report { ReportCard(report: report) }
-            if !split.ready.isEmpty {
-                LazyVStack(spacing: 0) {
-                    HStack {
-                        Text("Listo para limpiar").accessibilityAddTraits(.isHeader)
-                        Spacer()
-                        Text(split.ready.bytes.asSize).padding(.trailing, 28)
-                    }
-                    .lettering(.section).padding(.horizontal, 8).frame(minHeight: 44)
-                    CategoryRows(items: split.ready, selection: $model.selection, expanded: $expandedReady)
+        ScrollViewReader { scroller in
+            Page {
+                if !model.hasScanned { PageHeader(title: String(localized: "Mirando tu Mac…"), isBusy: true) } else if hasChoices { PageHeader(title: String(localized: "Elige qué limpiar")) } else {
+                    PageHeader(title: String(localized: "Todo limpio"), line: String(localized: "No hay nada que limpiar ahora mismo."))
                 }
-                .rowsCard()
-            }
-            if !split.review.isEmpty {
-                LazyVStack(spacing: 0) {
-                    DisclosureRow(title: String(localized: "Revísalo antes"), value: split.review.bytes.asSize, isCaution: true, isSection: true, isExpanded: $model.isReviewExpanded)
-                    if model.isReviewExpanded {
-                        CategoryRows(items: split.review, selection: $model.selection, expanded: $expandedReview, showsWarnings: true)
-                        if !split.blocked.isEmpty { blockedRows(split.blocked) }
+            } content: {
+                if let report = model.report { ReportCard(report: report) }
+                if !split.ready.isEmpty {
+                    Block(String(localized: "Listo para limpiar"), value: split.ready.bytes.asSize, isOverRows: true) {
+                        LazyVStack(spacing: 0) { CategoryRows(items: split.ready, selection: $model.selection, expanded: $expandedReady) }.rowsCard()
                     }
                 }
-                .rowsCard()
-            } else if !split.blocked.isEmpty {
-                LazyVStack(spacing: 0) { blockedRows(split.blocked) }.rowsCard()
+                if !split.review.isEmpty {
+                    VStack(alignment: .leading, spacing: 10) {
+                        BlockTitle(title: String(localized: "Revísalo antes"), value: split.review.bytes.asSize, isCaution: true, isOverRows: true)
+                            .accessibilityFocused($isReviewFocused)
+                        LazyVStack(spacing: 0) {
+                            CategoryRows(items: split.review, selection: $model.selection, expanded: $expandedReview, showsWarnings: true)
+                            if !split.blocked.isEmpty { blockedRows(split.blocked) }
+                        }
+                        .rowsCard()
+                    }
+                    .id(Self.review)
+                } else if !split.blocked.isEmpty {
+                    LazyVStack(spacing: 0) { blockedRows(split.blocked) }.rowsCard()
+                }
+                if model.hasScanned && !model.hasFullDiskAccess { accessRow }
             }
-            if model.hasScanned && !model.hasFullDiskAccess { accessRow }
+            .task {
+                // Se llega desde el aviso de Inicio: baja hasta el bloque del que hablaba.
+                guard model.opensReview else { return }
+                model.opensReview = false
+                scroller.scrollTo(Self.review, anchor: .top)
+                isReviewFocused = true
+            }
         }
         .safeAreaInset(edge: .bottom) {
             if model.hasScanned && hasChoices {
@@ -52,9 +58,9 @@ struct CleanupView: View {
         }
         .refreshButton(isDisabled: model.isWorking) { Task { await model.scan() } }
         .sheet(item: $preview) { PreviewSheet(preview: $0).themed() }
-        // Solo sale desplegado cuando se llega desde el aviso de Inicio.
-        .onDisappear { model.isReviewExpanded = false }
     }
+
+    private static let review = "review"
 
     @ViewBuilder private func blockedRows(_ items: [CleanupItem]) -> some View {
         DisclosureRow(title: String(localized: "\(items.bytes.asSize) no se pueden limpiar ahora"), isMuted: true, isExpanded: $showsBlocked)
@@ -67,12 +73,9 @@ struct CleanupView: View {
         HStack(spacing: 16) {
             Text("Brisa no puede ver la papelera ni algunos archivos. Es opcional.").foregroundStyle(Palette.soft)
             Spacer(minLength: 0)
-            Button("Dar acceso…") {
-                NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")!)
-            }
-            .buttonStyle(.pill).help("Actívala en Acceso total al disco y vuelve a abrirla.")
+            Button("Dar acceso…") { openPrivacySettings("Privacy_AllFiles") }
+                .buttonStyle(.pill).help("Actívala en Acceso total al disco y vuelve a abrirla.")
         }
-        .padding(.horizontal, 16)
     }
 }
 
@@ -94,11 +97,11 @@ private struct CategoryRows: View {
             DisclosureRow(title: category.title, value: items.bytes.asSize, isExpanded: $expanded.has(category)) {
                 GroupCheckbox(title: String(localized: "Marcar \(category.title)"), ids: Set(items.map(\.id)), selection: $selection)
             } lead: {
-                Glyph(icon: category.icon, size: 28, fill: .category(category.color))
+                Glyph(icon: category.icon, size: 28)
             }
             // A la vista sin desplegar: se lee antes de marcar.
             if showsWarnings, let warning = category.loss ?? category.caution {
-                Notice(warning, isDanger: category.loss != nil).padding(.leading, 28).padding(.horizontal, 8).padding(.bottom, 8)
+                Notice(warning, isDanger: category.loss != nil).inRow()
             }
             if expanded.contains(category) {
                 if !showsWarnings || category.loss == nil {
@@ -136,7 +139,7 @@ private struct ReportCard: View {
                             Text(failure.name).lineLimit(1).truncationMode(.middle)
                             Text(failure.message).foregroundStyle(Palette.muted)
                         }
-                        .row(minHeight: 52).accessibilityElement(children: .combine)
+                        .row(minHeight: 46).accessibilityElement(children: .combine)
                     }
                 }
             }

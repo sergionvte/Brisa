@@ -28,15 +28,25 @@ struct DevelopView: View {
         Page {
             header
         } content: {
-            if !available.isEmpty || !blocked.isEmpty {
-                LazyVStack(spacing: 0) {
-                    if !renewable.isEmpty { allRenewable }
-                    ForEach(groups(available), id: \.0) { group, items in groupRows(group, items) }
-                    if !blocked.isEmpty {
-                        DisclosureRow(title: counted(blocked.count, String(localized: "no se puede quitar"), String(localized: "no se pueden quitar")), isMuted: true, isExpanded: $showsBlocked)
-                        if showsBlocked {
-                            ForEach(blocked) { ItemRow(name: describe($0), detail: $0.blockedReason, bytes: $0.bytes, isMeasuring: $0.bytes == nil, url: $0.url) }
+            let renewable = renewable, git = available.filter(\.isGit)
+            if !renewable.isEmpty {
+                Block(String(localized: "Todo lo que se vuelve a crear"), value: size(renewable), isOverRows: true) {
+                    LazyVStack(spacing: 0) {
+                        allRenewable
+                        ForEach(groups(renewable), id: \.0) { group, items in
+                            DisclosureRow(title: group, value: total(items).asSize, isMeasuring: isMeasuring(items), isExpanded: $expanded.has(group)) { checkbox(group, items) }
+                            if expanded.contains(group) { ForEach(items, content: itemRow) }
                         }
+                    }
+                    .rowsCard()
+                }
+            }
+            if !git.isEmpty { gitBlock(git) }
+            if !blocked.isEmpty {
+                LazyVStack(spacing: 0) {
+                    DisclosureRow(title: counted(blocked.count, String(localized: "no se puede quitar"), String(localized: "no se pueden quitar")), isMuted: true, isExpanded: $showsBlocked)
+                    if showsBlocked {
+                        ForEach(blocked) { ItemRow(name: describe($0), detail: $0.blockedReason, bytes: $0.bytes, isMeasuring: $0.bytes == nil, url: $0.url) }
                     }
                 }
                 .rowsCard()
@@ -61,8 +71,9 @@ struct DevelopView: View {
             (String(localized: "No se puede buscar ahí"), problem, false)
         } else if let folders {
             if folders.isEmpty { (String(localized: "Nada que quitar"), String(localized: "No hay dependencias, compilaciones ni historial de Git."), false) }
+            else if available.isEmpty { (String(localized: "Nada que quitar"), nil, false) }
             else if renewable.isEmpty { (String(localized: "Solo hay historial de Git"), nil, false) }
-            else if folders.contains(where: { $0.bytes == nil }) { (String(localized: "Midiendo carpetas…"), nil, true) }
+            else if isMeasuring(folders) { (String(localized: "Midiendo carpetas…"), nil, true) }
             else { (String(localized: "\(total(renewable).asSize) que se vuelven a crear"), nil, false) }
         } else { (root.path == Self.home.path ? String(localized: "Buscando en toda tu carpeta…") : String(localized: "Buscando en \(rootName)…"), nil, true) }
         return PageHeader(title: title, line: line, isBusy: isBusy) {
@@ -78,38 +89,47 @@ struct DevelopView: View {
 
     /// Todo menos Git, que nunca se marca en bloque con lo demás.
     private var allRenewable: some View {
-        let ids = Set(renewable.map(\.id)), title = String(localized: "Todo lo que se vuelve a crear")
+        let ids = Set(renewable.map(\.id)), title = String(localized: "Marcar todo")
         return HStack(spacing: 12) {
-            GroupCheckbox(title: title, ids: ids, selection: $selection)
+            GroupCheckbox(title: String(localized: "Marcar todo lo que se vuelve a crear"), ids: ids, selection: $selection)
             Text(title).lettering(.strong).accessibilityHidden(true)
         }
         .row()
         .onTapGesture { if ids.isSubset(of: selection) { selection.subtract(ids) } else { selection.formUnion(ids) } }
     }
 
-    @ViewBuilder private func groupRows(_ group: String, _ items: [DevFolder]) -> some View {
-        let isGit = group == DevFolders.gitGroup
-        DisclosureRow(title: group, value: total(items).asSize, isMeasuring: items.contains { $0.bytes == nil }, isCaution: isGit, isExpanded: $expanded.has(group)) {
-            GroupCheckbox(title: String(localized: "Marcar \(group)"), ids: Set(items.map(\.id)), selection: $selection)
-        }
-        if expanded.contains(group) {
-            if isGit {
-                Notice(String(localized: "Si quitas un .git, pierdes el historial de ese proyecto. Los archivos se quedan."), isDanger: true)
-                    .padding(.leading, 28).padding(.horizontal, 8).padding(.bottom, 8)
+    /// Aparte y al final. Lo que se pierde se lee sin desplegar nada.
+    private func gitBlock(_ items: [DevFolder]) -> some View {
+        let group = DevFolders.gitGroup
+        return Block(group, value: size(items), isCaution: true, isOverRows: true) {
+            LazyVStack(spacing: 0) {
+                DisclosureRow(title: counted(items.count, String(localized: "proyecto"), String(localized: "proyectos")), value: total(items).asSize, isMeasuring: isMeasuring(items), isExpanded: $expanded.has(group)) {
+                    checkbox(group, items)
+                }
+                Notice(String(localized: "Si quitas un .git, pierdes el historial de ese proyecto. Los archivos se quedan."), isDanger: true).inRow()
+                if expanded.contains(group) { ForEach(bySize(items), content: itemRow) }
             }
-            ForEach(items) { folder in
-                ItemRow(name: describe(folder), detail: folder.git?.summary ?? folder.note, isCaution: folder.git?.hasUnsavedWork == true,
-                        bytes: folder.bytes, isMeasuring: folder.bytes == nil, url: folder.url, isOn: $selection.has(folder.id))
-            }
+            .rowsCard()
         }
     }
 
+    private func checkbox(_ group: String, _ items: [DevFolder]) -> some View {
+        GroupCheckbox(title: String(localized: "Marcar \(group)"), ids: Set(items.map(\.id)), selection: $selection)
+    }
+
+    private func itemRow(_ folder: DevFolder) -> some View {
+        ItemRow(name: describe(folder), detail: folder.git?.summary ?? folder.note, isCaution: folder.git?.hasUnsavedWork == true,
+                bytes: folder.bytes, isMeasuring: folder.bytes == nil, url: folder.url, isOn: $selection.has(folder.id))
+    }
+
+    private func isMeasuring(_ folders: [DevFolder]) -> Bool { folders.contains { $0.bytes == nil } }
+    /// Nulo mientras se mide: a medias, la cifra engaña.
+    private func size(_ folders: [DevFolder]) -> String? { isMeasuring(folders) ? nil : total(folders).asSize }
+    private func bySize(_ folders: [DevFolder]) -> [DevFolder] { folders.sorted { ($0.bytes ?? 0) > ($1.bytes ?? 0) } }
     private func total(_ folders: [DevFolder]) -> Int64 { folders.reduce(0) { $0 + ($1.bytes ?? 0) } }
 
     private func groups(_ folders: [DevFolder]) -> [(String, [DevFolder])] {
-        Dictionary(grouping: folders, by: \.group)
-            .map { ($0.key, $0.value.sorted { ($0.bytes ?? 0) > ($1.bytes ?? 0) }) }
-            .sorted { ($0.0 == DevFolders.gitGroup ? 1 : 0, $0.0) < ($1.0 == DevFolders.gitGroup ? 1 : 0, $1.0) }
+        Dictionary(grouping: folders, by: \.group).map { ($0.key, bySize($0.value)) }.sorted { $0.0 < $1.0 }
     }
 
     /// Ruta corta: "portfolio/frontend/node_modules".
@@ -150,8 +170,8 @@ struct DevelopView: View {
             }
         }
         preview = Preview(text: .cleanup(planned.map { .init(bytes: $0.0.bytes ?? 0, isSkipped: $0.1 != nil) }), groups: [
-            .init(title: String(localized: "Pierden su historial de Git"), symbol: "exclamationmark.triangle.fill", isRisky: true, rows: rows(git: true)),
-            .init(title: String(localized: "Se pueden volver a crear"), symbol: "arrow.clockwise", rows: rows(git: false)),
+            .init(title: String(localized: "Pierden su historial de Git"), mark: .loss, rows: rows(git: true)),
+            .init(title: String(localized: "Se pueden volver a crear"), mark: .renewable, rows: rows(git: false)),
         ], warning: gitWarning(approved).map { .init(text: $0, isDanger: true) }) { remove(approved) }
     }
 

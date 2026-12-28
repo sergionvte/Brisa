@@ -1061,6 +1061,16 @@
         }
       }
     },
+    "Cuidado: son versiones archivadas de tus apps y Xcode no puede volver a crearlas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Careful: these are archived versions of your apps, and Xcode can’t recreate them."
+          }
+        }
+      }
+    },
     "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode.": {
       "localizations": {
         "en": {
@@ -2037,6 +2047,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Select %@"
+          }
+        }
+      }
+    },
+    "Marcar todo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select all"
+          }
+        }
+      }
+    },
+    "Marcar todo lo que se vuelve a crear": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select everything that can be recreated"
           }
         }
       }

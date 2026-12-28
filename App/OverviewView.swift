@@ -28,7 +28,7 @@ struct OverviewView: View {
     }
 
     private func openClean(showsReview: Bool) {
-        model.isReviewExpanded = showsReview
+        model.opensReview = showsReview
         cleanTab = .system
         section = .clean
     }
@@ -37,7 +37,7 @@ struct OverviewView: View {
 private struct Hero: View {
     @Environment(AppModel.self) private var model
     let preview: () -> Void
-    /// Con `true`, Limpiar se abre con «Revísalo antes» desplegado.
+    /// Con `true`, Limpiar se abre en «Revísalo antes».
     let choose: (Bool) -> Void
 
     var body: some View {

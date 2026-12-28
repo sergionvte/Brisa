@@ -55,22 +55,11 @@ extension CleanupCategory {
     /// Aviso visible antes de marcar nada.
     var caution: String? {
         switch self {
+        // En «Revísalo antes» solo entran las versiones archivadas; lo demás de Xcode se regenera.
+        case .xcode: String(localized: "Cuidado: son versiones archivadas de tus apps y Xcode no puede volver a crearlas.")
         case .runtimes: String(localized: "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode.")
         case .orphans: String(localized: "Cuidado: puede haber datos tuyos, como partidas guardadas o bases de datos. Revisa cada uno.")
         default: nil
-        }
-    }
-    /// Paleta categórica validada para daltonismo; el orden es fijo.
-    var color: Color {
-        switch self {
-        case .simulators: .dynamic(0x257DE0, 0x338CED)
-        case .caches: .dynamic(0xF47230, 0xE76624)
-        case .xcode: .dynamic(0x00B894, 0x00A888)
-        case .logs: .dynamic(0xF2A600, 0xD28E05)
-        case .trash: .dynamic(0xEE7FAC, 0xE24D8B)
-        case .orphans: .dynamic(0x6A4CE2, 0x9887EF)
-        case .runtimes: .dynamic(0xEC4647, 0xEB6263)
-        case .temporary: .dynamic(0x008A17, 0x0AAC23)
         }
     }
 }
@@ -147,6 +136,8 @@ extension View {
     /// Tarjeta de filas: cada fila pone el resto del margen, que es donde se ve su realce.
     func rowsCard() -> some View { card(padding: 8) }
     func row(minHeight: CGFloat = 44, isChosen: Bool = false) -> some View { modifier(RowSurface(minHeight: minHeight, isChosen: isChosen)) }
+    /// Aviso debajo de su fila, alineado con el nombre.
+    func inRow(leading: CGFloat = 36) -> some View { padding(.leading, leading).padding(.trailing, 8).padding(.bottom, 8) }
     /// Hoja común: fondo de tarjeta, también en su borde.
     func sheetSurface() -> some View { modifier(SheetSurface()) }
     /// Borde que solo aparece con «Aumentar contraste».
@@ -254,11 +245,11 @@ struct BlockTitle: View {
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if isCaution { CautionIcon(size: 15) }
-            Text(title).lettering(isSmall ? .strong : .section).accessibilityAddTraits(.isHeader)
+            Text(title).lettering(isSmall ? .strong : .section)
             Spacer(minLength: 0)
             if let value { Text(value).font(.system(size: isSmall ? 11 : 13)).monospacedDigit().foregroundStyle(Palette.soft).padding(.trailing, isOverRows ? 44 : 0) }
         }
-        .lineLimit(1)
+        .lineLimit(1).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
 }
 
@@ -412,37 +403,45 @@ struct KeyboardRing: View {
 
 /// Icono en un círculo. Lo encendido lleva además un aro: en claro, sin él, destacaría más lo apagado.
 struct Glyph: View {
-    enum Fill { case neutral, on, caution, category(Color) }
+    enum Fill { case neutral, on, caution }
     @Environment(\.theme) private var theme
-    @Environment(\.colorScheme) private var scheme
     @Environment(\.isOnCard) private var isOnCard
     let icon: BrisaIcon
     var size: CGFloat = 32
     var fill = Fill.neutral
 
-    private var isOn: Bool { if case .on = fill { true } else { false } }
     private var colors: (icon: Color, circle: Color) {
         switch fill {
         case .neutral: (Palette.ink, isOnCard ? theme.chip : theme.card)
         case .on: (Palette.ink, theme.glow)
         case .caution: (Palette.cautionIcon, Palette.cautionFill)
-        case .category(let color): (Palette.ink, color.opacity(scheme == .dark ? 0.3 : 0.22))
         }
     }
 
     var body: some View {
         IconView(icon: icon, size: size * 0.54).foregroundStyle(colors.icon)
             .frame(width: size, height: size).background(colors.circle, in: .circle)
-            .overlay { if isOn { Circle().strokeBorder(theme.accent, lineWidth: 2) } }
+            .overlay { if fill == .on { Circle().strokeBorder(theme.accent, lineWidth: 2) } }
             .accessibilityHidden(true)
     }
 }
 
-/// Triángulo de lo que pide atención. El texto que lo acompaña va siempre en tinta y a 13 o más.
+/// Triángulo de lo que pide atención. El texto que lo acompaña va siempre en tinta.
 struct CautionIcon: View {
     var size: CGFloat = 13
     var body: some View {
         Image(systemName: "exclamationmark.triangle.fill").font(.system(size: size)).foregroundStyle(Palette.cautionIcon).accessibilityLabel("Atención")
+    }
+}
+
+/// Advertencia bajo el nombre de una fila.
+struct CautionLine: View {
+    let text: String
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 4) {
+            CautionIcon(size: 11)
+            Text(text).lettering(.caption).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
+        }
     }
 }
 
@@ -521,7 +520,6 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
     var isMeasuring = false
     var isCaution = false
     var isMuted = false
-    var isSection = false
     @Binding var isExpanded: Bool
     @ViewBuilder let checkbox: Checkbox
     /// Delante del nombre: un icono o una carpetita.
@@ -533,11 +531,11 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
             Button { withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { isExpanded.toggle() } } label: {
                 HStack(spacing: 12) {
                     lead
-                    if isCaution { CautionIcon(size: isSection ? 16 : 13) }
-                    Text(title).lettering(isSection ? .section : .strong).lineLimit(1)
+                    if isCaution { CautionIcon() }
+                    Text(title).lettering(.strong).lineLimit(1)
                     Spacer(minLength: 0)
                     if isMeasuring { ProgressView().controlSize(.mini) } else if let value {
-                        Text(value).font(isSection ? .system(size: 17, weight: .semibold) : .body).monospacedDigit().foregroundStyle(isSection ? Palette.ink : Palette.muted)
+                        Text(value).monospacedDigit().foregroundStyle(Palette.muted)
                     }
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .foregroundStyle(Palette.muted).frame(width: 16).accessibilityHidden(true)
@@ -562,8 +560,8 @@ extension DisclosureRow where Checkbox == EmptyView {
     }
 }
 extension DisclosureRow where Checkbox == EmptyView, Lead == EmptyView {
-    init(title: String, value: String? = nil, isCaution: Bool = false, isMuted: Bool = false, isSection: Bool = false, isExpanded: Binding<Bool>) {
-        self.init(title: title, value: value, isCaution: isCaution, isMuted: isMuted, isSection: isSection, isExpanded: isExpanded, checkbox: { EmptyView() }, lead: { EmptyView() })
+    init(title: String, value: String? = nil, isCaution: Bool = false, isMuted: Bool = false, isExpanded: Binding<Bool>) {
+        self.init(title: title, value: value, isCaution: isCaution, isMuted: isMuted, isExpanded: isExpanded, checkbox: { EmptyView() }, lead: { EmptyView() })
     }
 }
 
@@ -571,7 +569,7 @@ extension DisclosureRow where Checkbox == EmptyView, Lead == EmptyView {
 struct ItemRow: View {
     let name: String
     var detail: String?
-    /// El detalle es una advertencia: más grande, en tinta y con triángulo.
+    /// El detalle es una advertencia: en tinta y con triángulo.
     var isCaution = false
     var bytes: Int64?
     var isMeasuring = false
@@ -612,12 +610,7 @@ struct ItemRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(name).lineLimit(1).truncationMode(.middle)
                 if let detail {
-                    if isCaution {
-                        HStack(spacing: 4) {
-                            CautionIcon()
-                            Text(detail)
-                        }
-                    } else { Text(detail).lettering(.caption).foregroundStyle(Palette.muted) }
+                    if isCaution { CautionLine(text: detail) } else { Text(detail).lettering(.caption).foregroundStyle(Palette.muted) }
                 }
             }
             Spacer(minLength: 0)
