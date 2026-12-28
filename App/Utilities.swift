@@ -58,6 +58,13 @@ final class Utilities {
             applySwitcher()
         }
     }
+    /// Notas en el borde de la pantalla. No necesita Accesibilidad.
+    var edgeNotes: Bool {
+        didSet {
+            defaults.set(edgeNotes, forKey: "edgeNotes")
+            if edgeNotes { notes.start() } else { notes.stop() }
+        }
+    }
     /// Mientras se elige uno nuevo no actúa ninguno, ni siquiera el ⌘ Tab de macOS.
     @ObservationIgnored var isChoosingShortcut = false { didSet { if isChoosingShortcut != oldValue { applySwitcher() } } }
     var duration: Duration {
@@ -100,6 +107,7 @@ final class Utilities {
     @ObservationIgnored private let trackpad = Trackpad()
     @ObservationIgnored private var tapOptions = InputTap.Options()
     @ObservationIgnored private let switcher = WindowSwitcher()
+    @ObservationIgnored private let notes = EdgeNotes()
     @ObservationIgnored private var awake: Awake?
     @ObservationIgnored private var awakeEnd: Task<Void, Never>?
 
@@ -114,6 +122,7 @@ final class Utilities {
         trackpadEdges = defaults.bool(forKey: "trackpadEdges")
         edgesAreHorizontal = defaults.bool(forKey: "edgesAreHorizontal")
         edgesVibrate = defaults.object(forKey: "edgesVibrate") as? Bool ?? true
+        edgeNotes = defaults.bool(forKey: "edgeNotes")
         windowSwitcher = defaults.bool(forKey: "windowSwitcher")
         if let key = defaults.object(forKey: "switcherKey") as? Int {
             switcherShortcut = SwitchShortcut(keyCode: UInt16(clamping: key), modifiers: .init(rawValue: UInt(defaults.integer(forKey: "switcherModifiers"))),
@@ -133,6 +142,7 @@ final class Utilities {
         applyInput()
         SystemSwitcher.recover()
         applySwitcher()
+        if edgeNotes { notes.start() }
     }
 
     // MARK: Ratón y trackpad
@@ -207,6 +217,7 @@ final class Utilities {
         tap = nil
         switcher.stop()
         SystemSwitcher.recover()
+        if edgeNotes { notes.stop() }
         stopAwake()
     }
 

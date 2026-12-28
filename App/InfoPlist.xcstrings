@@ -48,6 +48,22 @@
           }
         }
       }
+    },
+    "NSAppleEventsUsageDescription": {
+      "localizations": {
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa guarda tus notas del borde en una carpeta de la app Notas, para que las veas en el iPhone."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa keeps your edge notes in a folder of the Notes app, so you can see them on your iPhone."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

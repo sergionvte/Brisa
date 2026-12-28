@@ -12,7 +12,7 @@
   <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede recuperar y las carpetas para ordenar y el estado de la memoria, el procesador y el disco">
 </p>
 
-Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet, no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
+Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
 
 ## Contenido
 
@@ -41,7 +41,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Primero las que llevas más de 30 minutos sin usar y después las demás, por consumo de memoria. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
-| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, cambiar volumen y brillo desde los bordes del trackpad y cambiar de ventana como con Alt + Tab. |
+| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, cambiar volumen y brillo desde los bordes del trackpad cambiar de ventana como con Alt + Tab y tener notas en el borde de la pantalla. |
 
 También tiene un panel en la **barra de menús** para ordenar una carpeta, cerrar apps y encender utilidades sin abrir la ventana; seis temas de color y aspecto claro, oscuro o automático. Está en español e inglés y sigue el idioma del Mac; para cambiarlo solo en Brisa, ve a **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
@@ -85,6 +85,7 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 | Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
 | Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón, los bordes del trackpad, cambiar de ventana y los clics en vídeos en pausa. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca lo que escribes | Solo para eso |
 | Grabación de pantalla | Las miniaturas de «Cambiar de ventana». Brisa solo toma una imagen de cada ventana al abrir el panel y conserva la última en memoria para enseñarla al momento la próxima vez; no escribe nada en el disco ni envía nada | No; sin él, el panel enseña iconos |
+| Automatización (Notas) | Sincronizar «Notas en el borde» con una carpeta de la app Notas. Brisa solo lee y escribe en esa carpeta | Solo si activas la sincronización |
 | Abrir al iniciar sesión | Arrancar con el Mac | No |
 
 El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
@@ -211,6 +212,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, uno por gesto, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
 | **Bordes del trackpad** | Un dedo que sube o baja por el borde derecho cambia el volumen; por el izquierdo, el brillo. Un interruptor los pasa al borde de arriba (volumen) y al de abajo (brillo), deslizando a los lados. A cada paso se nota una vibración corta, que se puede quitar. Con el indicador de macOS | Descarta en el primer contacto los dedos que no empiezan en el borde |
 | **Cambiar de ventana** | Mantén ⌘ y pulsa Tab para ver todas las ventanas en miniatura, de la más reciente a la más antigua; al soltar ⌘ vas a la elegida. Incluye las de otros escritorios, las que están a pantalla completa y las minimizadas. El atajo se puede cambiar | macOS avisa al pulsar el atajo; Brisa no vigila el teclado |
+| **Notas en el borde** | Pestañas finas de color en el borde derecho de la pantalla. Acerca el puntero para ver los nombres y pulsa una para escribir, con casillas y listas. Si quieres, se sincronizan con una carpeta de la app Notas y las tienes en el iPhone | macOS avisa cuando llega el puntero. Notas solo se usa con una nota abierta o algo por enviar |
 
 - El desplazamiento, el clic central, los gestos y cambiar de ventana necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
 - El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
@@ -219,6 +221,8 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - Al cambiar de ventana, un toque rápido vuelve a la anterior sin que se vea el panel. Con el panel abierto: Mayúsculas va hacia atrás, las flechas se mueven, Intro o Espacio eligen, Esc cancela y Suprimir cierra la ventana. También se puede elegir o cerrar con el ratón.
 - El atajo puede ser cualquier tecla con ⌘, ⌥ o ⌃. Con ⌘ Tab, Brisa sustituye al cambio de apps de macOS y se lo devuelve al apagar la utilidad o al salir. Si Brisa se cerrara de golpe, vuelve al abrirla de nuevo o al iniciar sesión otra vez.
 - Para ver las ventanas de todos los escritorios y saltar a ellas, Brisa usa funciones de macOS que Apple no documenta: una versión futura podría cambiarlas.
+- Las notas del borde se guardan en este Mac, en `~/Library/Application Support/Brisa/notas.json`. Con la sincronización encendida, Brisa le pide a la app Notas que las lea y las guarde, y es Notas quien las envía a iCloud. Si Notas estaba cerrada, Brisa la abre escondida y la cierra después. Con la nota abierta, un cambio hecho en el iPhone puede tardar unos segundos en llegar.
+- Se ven hasta 8 pestañas; las demás están en «Más…», hasta las 30 notas más recientes de la carpeta. Las casillas son los símbolos ☐ y ☑: en el Mac se marcan con un clic; en el iPhone hay que cambiar el símbolo a mano. Las notas con listas, casillas o formato hechos en la app Notas son de solo lectura en Brisa, porque Apple no permite devolverlas intactas.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos, los bordes del trackpad y su vibración usan `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
@@ -243,6 +247,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.10.0** | macOS 26 o posterior | Notas en el borde de la pantalla, también en el iPhone: [ver cambios](CHANGELOG.md#1100) |
 | **1.9.1** | macOS 26 o posterior | Miniaturas al momento al cambiar de ventana: [ver cambios](CHANGELOG.md#191) |
 | **1.9.0** | macOS 26 o posterior | Vibración al usar los bordes del trackpad: [ver cambios](CHANGELOG.md#190) |
 | **1.8.0** | macOS 26 o posterior | Ordenar desde la barra de menús y nuevo diseño: [ver cambios](CHANGELOG.md#180) |

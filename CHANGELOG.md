@@ -2,6 +2,13 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.10.0]
+
+### Added
+- “Edge notes” utility: colored tabs on the right edge of the screen. Move the pointer there to see the names, and click one to write. They have checkboxes, lists and five colors, and can be kept in view.
+- Edge notes can sync with a folder of the Notes app, so you see and edit them on your iPhone. You choose the folder; Brisa only reads that one. It’s off by default, and macOS asks for permission when you turn it on.
+- Notes with lists, checklists or formatting made in the Notes app are read-only in Brisa, so nothing gets lost. If a note changes in both places, both versions are kept.
+
 ## [1.9.1]
 
 ### Changed

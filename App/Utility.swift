@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Las utilidades, en el orden en que se ven en la ventana y en el panel de la barra.
 @MainActor enum Utility: CaseIterable, Identifiable {
-    case awake, scroll, middleClick, gestures, edges, windows
+    case awake, scroll, middleClick, gestures, edges, windows, notes
     nonisolated var id: Self { self }
 
     var icon: BrisaIcon {
@@ -13,6 +13,7 @@ import SwiftUI
         case .gestures: .gestures
         case .edges: .edges
         case .windows: .windows
+        case .notes: .notes
         }
     }
     var name: String {
@@ -23,6 +24,7 @@ import SwiftUI
         case .gestures: String(localized: "Gestos con el ratón")
         case .edges: String(localized: "Bordes del trackpad")
         case .windows: String(localized: "Cambiar de ventana")
+        case .notes: String(localized: "Notas en el borde")
         }
     }
     /// El que cabe en el panel.
@@ -34,6 +36,7 @@ import SwiftUI
         case .gestures: String(localized: "Gestos")
         case .edges: String(localized: "Bordes")
         case .windows: String(localized: "Ventanas")
+        case .notes: String(localized: "Notas")
         }
     }
 
@@ -47,6 +50,7 @@ import SwiftUI
             case .gestures: all.mouseGestures
             case .edges: all.trackpadEdges
             case .windows: all.windowSwitcher
+            case .notes: all.edgeNotes
             }
         }
         nonmutating set {
@@ -58,10 +62,11 @@ import SwiftUI
             case .gestures: all.mouseGestures = newValue
             case .edges: all.trackpadEdges = newValue
             case .windows: all.windowSwitcher = newValue
+            case .notes: all.edgeNotes = newValue
             }
         }
     }
 
     /// Encendida, pero sin el permiso de macOS que necesita: no hace nada.
-    var isBlocked: Bool { self != .awake && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
+    var isBlocked: Bool { self != .awake && self != .notes && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
 }

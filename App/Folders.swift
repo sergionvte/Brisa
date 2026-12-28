@@ -2,7 +2,7 @@ import SwiftUI
 
 /// La carpeta de Brisa: la misma forma para elegir qué ordenar, para los grupos de la propuesta y para contar cómo acabó.
 /// Colores lisos y sin animación: se dibuja una vez.
-private struct FolderBack: Shape {
+struct FolderBack: Shape {
     var drop: CGFloat = 8
     var radius: CGFloat = 12
     /// Ancho de la lengüeta, sobre el total.

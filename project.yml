@@ -8,8 +8,8 @@ settings:
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: U7S7N6VUPM
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.9.1"
-    CURRENT_PROJECT_VERSION: "15"
+    MARKETING_VERSION: "1.10.0"
+    CURRENT_PROJECT_VERSION: "16"
     DEAD_CODE_STRIPPING: YES
     SWIFT_EMIT_LOC_STRINGS: YES
 targets:
@@ -19,7 +19,7 @@ targets:
     sources:
       - Core
       - path: App
-        excludes: ["AppIcon.icon"]
+        excludes: ["AppIcon.icon", "Brisa.entitlements"]
       - path: App/AppIcon.icon
         type: file
         buildPhase: resources
@@ -31,11 +31,13 @@ targets:
         INFOPLIST_KEY_NSDownloadsFolderUsageDescription: Brisa ordena los archivos de Descargas cuando se lo pides.
         INFOPLIST_KEY_NSDesktopFolderUsageDescription: Brisa ordena los archivos del Escritorio cuando se lo pides.
         INFOPLIST_KEY_NSDocumentsFolderUsageDescription: Brisa ordena los archivos de Documentos cuando se lo pides.
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: Brisa guarda tus notas del borde en una carpeta de la app Notas, para que las veas en el iPhone.
         INFOPLIST_KEY_CFBundleDisplayName: Brisa
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_NSHumanReadableCopyright: ""
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ENABLE_HARDENED_RUNTIME: YES
+        CODE_SIGN_ENTITLEMENTS: App/Brisa.entitlements
         ENABLE_APP_SANDBOX: NO
   BrisaTests:
     type: bundle.unit-test

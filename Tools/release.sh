@@ -24,7 +24,7 @@ app=build/release/Build/Products/Release/Brisa.app
 # La firma de desarrollo lleva dentro el correo de la cuenta de Apple; lo que se publica va con firma anónima.
 # Los símbolos de depuración guardan las rutas del equipo donde se compiló.
 strip -S -x "$app/Contents/MacOS/Brisa"
-codesign --force --deep --options runtime --sign - "$app"
+codesign --force --deep --options runtime --entitlements App/Brisa.entitlements --sign - "$app"
 codesign --verify --deep --strict "$app"
 if codesign -dvv "$app" 2>&1 | grep -q "^Authority=" || grep -rqaE "Apple Development: |$HOME/" "$app"; then
   echo "La app contiene datos personales; no se publica."; exit 1

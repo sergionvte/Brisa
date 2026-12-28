@@ -3,6 +3,7 @@ import SwiftUI
 struct UtilitiesView: View {
     @Environment(Utilities.self) private var utilities
     /// Encender una la abre; nada se cierra solo, para que ningún interruptor se mueva bajo el puntero.
+    private let store = NotesStore.shared
     @State private var expanded: Set<Utility> = []
 
     var body: some View {
@@ -40,6 +41,7 @@ struct UtilitiesView: View {
         case .gestures: String(localized: "Pulsa los dos botones y mueve el ratón.")
         case .edges: utilities.edgesAreHorizontal ? String(localized: "Volumen arriba y brillo abajo.") : String(localized: "Volumen a la derecha y brillo a la izquierda.")
         case .windows: String(localized: "Como Alt + Tab en Windows, con todas las ventanas a la vista.")
+        case .notes: String(localized: "Acerca el puntero al borde derecho de la pantalla.")
         }
     }
 
@@ -68,6 +70,15 @@ struct UtilitiesView: View {
                     openPrivacySettings("Privacy_ScreenCapture")
                 }
             }
+        case .notes:
+            if store.isSyncing, case .failed(let failure) = store.status {
+                switch failure {
+                case .notAllowed:
+                    Notice(String(localized: "Para sincronizar, activa Notas dentro de Brisa en Automatización."), action: String(localized: "Abrir Ajustes")) { openPrivacySettings("Privacy_Automation") }
+                case .noFolder: Notice(String(localized: "La carpeta ya no está en Notas. Elige otra."))
+                case .noAnswer: Notice(String(localized: "Notas no ha respondido. Lo que escribas sigue guardado en este Mac."), action: String(localized: "Reintentar")) { store.sync() }
+                }
+            }
         case .awake, .gestures, .edges: EmptyView()
         }
     }
@@ -82,6 +93,7 @@ struct UtilitiesView: View {
 
     @ViewBuilder private func options(_ utility: Utility) -> some View {
         @Bindable var utilities = utilities
+        @Bindable var store = store
         switch utility {
         case .awake:
             HStack(spacing: 12) {
@@ -111,6 +123,19 @@ struct UtilitiesView: View {
             let held = utilities.switcherShortcut.modifierSymbols, key = utilities.switcherShortcut.keyName
             note(String(localized: "Mantén \(held) y pulsa \(key) para avanzar; con Mayúsculas, hacia atrás. Al soltar \(held) vas a la ventana elegida."))
             if utilities.switcherShortcut.replacesSystem { note(String(localized: "Sustituye al ⌘ Tab de macOS mientras está encendido.")) }
+        case .notes:
+            Toggle("Verlas también en el iPhone, con la app Notas", isOn: $store.isSyncing)
+            if store.isSyncing {
+                HStack(spacing: 12) {
+                    Text("Carpeta de Notas").accessibilityHidden(true)
+                    FolderMenu(name: store.folder?.name ?? "Brisa") {
+                        if !store.folders.contains(where: { $0.name == "Brisa" }) { Button("Brisa") { store.choose(nil) } }
+                        ForEach(store.folders, id: \.self) { folder in Button(folder.name) { store.choose(folder) } }
+                    }
+                }
+                .task { await store.loadFolders() }
+                note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. macOS pide permiso para usar Notas la primera vez."))
+            } else { note(String(localized: "Ahora se guardan solo en este Mac.")) }
         }
     }
 

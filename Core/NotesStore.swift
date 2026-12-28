@@ -1,0 +1,254 @@
+import AppKit
+import Observation
+
+/// Las notas del borde: se guardan en este Mac y, si se pide, se mantienen iguales a las de una carpeta de Notas.
+/// Notas solo se abre, escondida, con una nota a la vista o algo por enviar; si la abrió Brisa, la cierra después.
+@MainActor @Observable final class NotesStore {
+    static let shared = NotesStore(file: .applicationSupportDirectory.appending(path: "Brisa/notas.json"))
+
+    enum Status: Equatable { case idle, working, failed(NotesApp.Failure) }
+
+    private(set) var book = NoteBook()
+    private(set) var status = Status.idle
+    var isSyncing: Bool { didSet { if isSyncing != oldValue { syncingChanged() } } }
+    /// Nulo hasta que se crea o encuentra la carpeta propia.
+    private(set) var folder: NotesApp.Folder?
+    private(set) var folders: [NotesApp.Folder] = []
+
+    /// La nota abierta: mientras lo está, se mira de vez en cuando si cambió en el iPhone.
+    private(set) var openID: Note.ID?
+
+    @ObservationIgnored private let file: URL
+    @ObservationIgnored private let defaults = UserDefaults.standard
+    @ObservationIgnored private var isLoaded = false
+    @ObservationIgnored private var saving: Task<Void, Never>?
+    @ObservationIgnored private var sending: Task<Void, Never>?
+    @ObservationIgnored private var watching: Task<Void, Never>?
+    @ObservationIgnored private var closing: Task<Void, Never>?
+    @ObservationIgnored private var current: Task<Void, Never>?
+    @ObservationIgnored private var lastSync = Date.distantPast
+    @ObservationIgnored private var lastActivity = Date.now
+    /// Notas estaba cerrada y la abrió Brisa.
+    @ObservationIgnored private var opened: NSRunningApplication?
+
+    init(file: URL) {
+        self.file = file
+        isSyncing = defaults.bool(forKey: "notesSync")
+        folder = defaults.data(forKey: "notesFolder").flatMap { try? JSONDecoder().decode(NotesApp.Folder.self, from: $0) }
+    }
+
+    // MARK: En este Mac
+
+    func load() {
+        guard !isLoaded else { return }
+        isLoaded = true
+        guard let data = try? Data(contentsOf: file) else { return }
+        if let saved = try? JSONDecoder().decode(NoteBook.self, from: data) { book = saved } else {
+            // No se entiende: se aparta en vez de escribir encima.
+            try? FileManager.default.moveItem(at: file, to: file.deletingPathExtension().appendingPathExtension("\(Int(Date.now.timeIntervalSince1970)).json"))
+        }
+        if isSyncing && book.hasWork { sendSoon(after: 10) }
+    }
+
+    func save() {
+        saving?.cancel()
+        saving = nil
+        guard isLoaded, let data = try? JSONEncoder().encode(book) else { return }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: file, options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+    }
+    private func saveSoon() {
+        guard saving == nil else { return }
+        saving = Task { [weak self] in
+            try? await Task.sleep(for: .milliseconds(600))
+            if !Task.isCancelled { self?.save() }
+        }
+    }
+
+    func add() -> Note.ID {
+        book.dropBlank()
+        return book.add()
+    }
+    func edit(_ id: Note.ID, _ change: (inout Note.Content) -> Void) {
+        guard var content = book[id]?.content else { return }
+        change(&content)
+        book.edit(id, content)
+        lastActivity = .now
+        saveSoon()
+        if isSyncing { sendSoon(after: 2) }
+    }
+    func paint(_ id: Note.ID, _ tint: Note.Tint) {
+        book.paint(id, tint)
+        saveSoon()
+    }
+    func remove(_ id: Note.ID) {
+        book.remove(id)
+        save()
+        if isSyncing { sync() }
+    }
+
+    func opened(_ id: Note.ID) {
+        (openID, lastActivity) = (id, .now)
+        book.dropBlank(except: id)
+        guard isSyncing else { return }
+        sync()
+        watching?.cancel()
+        watching = Task { [weak self] in
+            while !Task.isCancelled {
+                // Cada 10 segundos al principio; con la nota fija y olvidada, cada minuto.
+                let isActive = self.map { Date.now.timeIntervalSince($0.lastActivity) < 120 } ?? false
+                try? await Task.sleep(for: .seconds(isActive ? 10 : 60), tolerance: .seconds(isActive ? 1 : 10))
+                if !Task.isCancelled { self?.sync() }
+            }
+        }
+    }
+    func closed() {
+        openID = nil
+        watching?.cancel()
+        watching = nil
+        book.dropBlank()
+        save()
+        if isSyncing && book.hasWork { sync() }
+        closeNotesSoon()
+    }
+
+    /// Al asomarse al borde: solo si Notas ya está abierta, para no abrirla por pasar cerca.
+    func glanced() {
+        if isSyncing, Self.running != nil, Date.now.timeIntervalSince(lastSync) > 60 { sync() }
+    }
+
+    func stop() {
+        for task in [sending, watching, closing] { task?.cancel() }
+        openID = nil
+        save()
+        closeNotes()
+    }
+
+    // MARK: Con Notas
+
+    private static var running: NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: NotesApp.bundleID).first }
+
+    private func syncingChanged() {
+        defaults.set(isSyncing, forKey: "notesSync")
+        load()
+        status = .idle
+        if isSyncing { sync() } else {
+            for task in [sending, watching] { task?.cancel() }
+            // Siguen aquí y recuerdan su copia: al volver a encenderlo no se duplican.
+            closeNotesSoon()
+        }
+    }
+
+    func choose(_ new: NotesApp.Folder?) {
+        guard new != folder || new == nil else { return }
+        Task {
+            // Antes de irse, que la carpeta de ahora reciba lo que falte.
+            sync()
+            await current?.value
+            book.leaveFolder()
+            remember(new)
+            save()
+            sync()
+        }
+    }
+    private func remember(_ new: NotesApp.Folder?) {
+        folder = new
+        defaults.set(new.flatMap { try? JSONEncoder().encode($0) }, forKey: "notesFolder")
+    }
+
+    func loadFolders() async {
+        guard isSyncing, folders.isEmpty else { return }
+        await openNotes()
+        // Apple no dice cuál es la de las borradas; se reconoce por el nombre.
+        let trash = ["Recently Deleted", "Eliminado", "Eliminadas", "Eliminados", "Eliminadas recientemente", "Eliminados recientemente"]
+        if let all = await inBackground(.userInitiated, { try? NotesApp.folders() }) { folders = all.filter { !trash.contains($0.name) } }
+        closeNotesSoon()
+    }
+
+    private func sendSoon(after seconds: Double) {
+        sending?.cancel()
+        sending = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            if !Task.isCancelled { self?.sync() }
+        }
+    }
+
+    /// Nunca dos a la vez: la que llega durante otra espera a que acabe.
+    func sync() {
+        guard isSyncing else { return }
+        guard current == nil else { return sendSoon(after: 1) }
+        status = .working
+        current = Task {
+            await openNotes()
+            do {
+                try await exchange()
+                status = .idle
+            } catch { status = .failed(error as? NotesApp.Failure ?? .noAnswer) }
+            lastSync = .now
+            current = nil
+            save()
+            if openID == nil { closeNotesSoon() }
+        }
+    }
+
+    private func exchange() async throws {
+        let folder: NotesApp.Folder
+        if let known = self.folder { folder = known } else {
+            folder = try await Self.background { try NotesApp.ownFolder(named: "Brisa") }
+            remember(folder)
+        }
+        let listing = try await Self.background { try NotesApp.list(folder.id) }, wanted = book.toRead(listing)
+        let read = try await Self.background { try NotesApp.read(wanted) }
+        guard isSyncing else { return }
+        let before = book
+        var after = book
+        after.merge(listing, read: read) { title in title.isEmpty ? String(localized: "Copia") : String(localized: "\(title) (copia)") }
+        if after != before { book = after }
+
+        let untitled = String(localized: "Nota")
+        for note in book.pending {
+            let content = note.content, link = note.link
+            let remote = try await Self.background {
+                if let link { try NotesApp.update(link, to: content, untitled: untitled) } else { try NotesApp.create(content, in: folder.id, untitled: untitled) }
+            }
+            if let remote { book.sent(note.id, content, as: remote) }
+        }
+        for id in book.deleted {
+            try await Self.background { try NotesApp.delete(id) }
+            book.deletedRemotely(id)
+        }
+    }
+
+    private static func background<Value: Sendable>(_ work: @escaping @Sendable () throws -> Value) async throws -> Value {
+        try await inBackground(.userInitiated) { Result { try work() } }.get()
+    }
+
+    func showInNotes(_ id: Note.ID) {
+        guard let link = book[id]?.link else { return }
+        opened = nil
+        Task { await inBackground(.userInitiated) { try? NotesApp.show(link.id) } }
+    }
+
+    private func openNotes() async {
+        closing?.cancel()
+        guard Self.running == nil, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: NotesApp.bundleID) else { return }
+        let options = NSWorkspace.OpenConfiguration()
+        (options.activates, options.hides, options.addsToRecentItems) = (false, true, false)
+        opened = try? await NSWorkspace.shared.openApplication(at: url, configuration: options)
+    }
+    /// Se le da un minuto para que iCloud termine de llevarse los cambios.
+    private func closeNotesSoon() {
+        closing?.cancel()
+        guard opened != nil else { return }
+        closing = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(60), tolerance: .seconds(10))
+            if !Task.isCancelled { self?.closeNotes() }
+        }
+    }
+    /// Solo si la abrió Brisa y sigue escondida: si se ve, es que alguien la está usando.
+    private func closeNotes() {
+        if let opened, !opened.isTerminated, opened.isHidden { opened.terminate() }
+        opened = nil
+    }
+}
