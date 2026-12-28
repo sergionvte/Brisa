@@ -197,7 +197,6 @@ extension Note {
             note.orderOut(nil)
             note.contentView = nil
             note.motion = nil
-            SpareMemory.giveBack()
         }
     }
 

@@ -11,7 +11,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ### Changed
 - Buttons give way when pressed, and the pages of the menu bar panel slide in and out. With Reduce Motion on, they only fade.
-- Brisa gives back to macOS the memory it no longer needs after closing the panel, a note or the window, and doesn’t prepare the main window until you open it.
 
 ## [1.9.1]
 

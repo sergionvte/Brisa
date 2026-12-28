@@ -312,6 +312,8 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 | Ventana cerrada después de usarla | Sin actividad apreciable | entre 45 y 48 MB |
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
+| «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en las cifras de arriba |
+| Sincronizar una nota con el iPhone | unos 0,02 s de un núcleo cada vez, cada 10 segundos con la nota en uso | la app Notas ocupa unos 77 MB más mientras está abierta |
 | Panel de la barra abierto, al segundo | menos del 1 % de un núcleo | unos 40 MB |
 | Panel «Cambiar de ventana» abierto, con 4 ventanas | unas 0,15 s de un núcleo por apertura | unos 9 MB más; al cerrarlo solo quedan las miniaturas, menos de 1 MB por ventana |
 
