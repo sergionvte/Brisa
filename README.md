@@ -9,7 +9,7 @@
 <p align="center">English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
-  <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can recover and the disk, memory and processor rings">
+  <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can recover and the folders to organize and the memory, processor and disk status">
 </p>
 
 Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It doesn’t connect to the internet, doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
@@ -35,15 +35,15 @@ Brisa is for anyone who wants a lighter Mac without having to know about compute
 
 | Section | What it’s for |
 |---|---|
-| **Home** | How much you can recover, with its preview one click away, and live disk, memory and processor. |
+| **Home** | How much you can recover, with its preview one click away; three folders to organize, and live memory, processor and disk. |
 | **Clean → Mac** | Caches, temporary files, logs, Xcode leftovers, simulators and Trash, in two groups: “Ready to clean” and “Review first”. |
 | **Clean → Projects** (optional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` and their equivalents in other languages. |
 | **Organize** | Sorts files by type or projects by technology, and can be undone. |
-| **Apps → Open** | Apps by memory use; highlights the ones you haven’t used for 30 minutes. |
+| **Apps → Open** | First the ones you haven’t used for over 30 minutes, then the rest by memory use. |
 | **Apps → Installed** | Uninstalls an app together with the leftovers it leaves behind. |
 | **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, change volume and brightness from the trackpad edges, and switch windows like Alt + Tab. |
 
-It also has a **menu bar** panel, six color themes and a light, dark or automatic appearance. It’s available in English and Spanish and follows your Mac’s language; to change it for Brisa only, go to **System Settings → General → Language & Region → Applications**.
+It also has a **menu bar** panel to organize a folder, quit apps and turn on utilities without opening the window; six color themes and a light, dark or automatic appearance. It’s available in English and Spanish and follows your Mac’s language; to change it for Brisa only, go to **System Settings → General → Language & Region → Applications**.
 
 The developer features (Projects, simulators, Xcode leftovers and project sorting) appear only if Brisa sees that you use the Mac for that. Turn them on or off in **Settings → Developer options**.
 
@@ -100,7 +100,15 @@ Full Disk Access is granted in **System Settings → Privacy & Security → Full
 
 ### Window, Dock and menu bar
 
-<img src="docs/imagenes/barra.png" width="300" alt="Menu bar panel, in Spanish, with memory, processor, disk and the apps that use the most">
+<img src="docs/imagenes/menubar.png" width="300" alt="Menu bar panel with the memory status, three folders to organize, what can be cleaned and the utilities">
+
+From the panel you can:
+
+- **Organize Downloads, Desktop or Documents.** You see the proposal, confirm it and, if you don’t like the result, undo it. You can close the panel halfway: when you open it again, it’s where you left it.
+- **See which apps are worth quitting**, in “See apps” or by clicking the memory figure. The list doesn’t move while the pointer is over it, and it tells you if an app is still open.
+- **Turn utilities on and off.** The ones that are on have a ring.
+
+About the window:
 
 - While the window is open, Brisa appears in the Dock.
 - When you close it, Brisa leaves the Dock and stays in the menu bar.
@@ -185,7 +193,9 @@ Removing a `.git` deletes **all the local commits** of that project; the files s
 
 **Projects by technology** detects Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift and Fullstack. None is selected, because moving a project can break saved paths and virtual environments. Projects with Git worktrees aren’t moved.
 
-- It never overwrites: if the name exists, it adds a number.
+- You can start from Home, Organize or the menu bar. All three share the same history and never organize two things at once.
+- It never overwrites: if the name exists, it adds a number and tells you first.
+- Files locked in Finder are skipped, and the proposal says so.
 - **Undo** reverts the last organization. The 20 most recent are kept.
 - It doesn’t accept your whole home folder, `~/Library`, hidden folders or Git repositories. iCloud Drive is fine.
 
@@ -277,14 +287,14 @@ The script runs the tests, builds, verifies the signature and creates the `.zip`
 |---|---|---|
 | Started with the Mac, nothing opened yet | No noticeable activity | about 19 MB |
 | Window closed after using it | No noticeable activity | between 45 and 48 MB |
-| Window open in Home | less than 1% of one core | between 45 and 56 MB |
+| Window open in Home or in Apps → Open | between 0.5% and 1.1% of one core | between 45 and 57 MB |
 | Window open in Utilities or Settings | up to 0.1% of one core | between 45 and 56 MB |
-| Menu bar panel open, updating every second | 0.7% of one core | about 28 MB |
+| Menu bar panel open, updating every second | less than 1% of one core | about 40 MB |
 | “Switch windows” panel open, with 4 windows | about 0.15 s of one core each time it opens | about 9 MB more, released when it closes |
 
 Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it possible:
 
-- **Nothing in view, nothing running.** `Monitor` only has a timer while Home, Apps → Open or the panel are visible. If memory runs low, macOS sends a notification.
+- **Nothing in view, nothing running.** `Monitor` only has a timer while Home, Apps → Open or the panel are visible. The list of apps, the most expensive part, is only read while it’s shown. If memory runs low, macOS sends a notification.
 - **No large images.** The background is a tiny stretched image, and the cards don’t use gradient borders, which took up to 20 MB each.
 - **Closing the window releases the interface** within a few seconds.
 - **The meters are Core Animation layers**, animated by the window server and not by the app.

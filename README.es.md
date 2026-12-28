@@ -9,7 +9,7 @@
 <p align="center"><a href="README.md">English</a> · Español</p>
 
 <p align="center">
-  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede recuperar y los anillos de disco, memoria y procesador">
+  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede recuperar y las carpetas para ordenar y el estado de la memoria, el procesador y el disco">
 </p>
 
 Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet, no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
@@ -35,15 +35,15 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 
 | Sección | Para qué sirve |
 |---|---|
-| **Inicio** | Cuánto puedes recuperar, con su vista previa a un clic, y el disco, la memoria y el procesador en vivo. |
+| **Inicio** | Cuánto puedes recuperar, con su vista previa a un clic; tres carpetas para ordenar, y la memoria, el procesador y el disco en vivo. |
 | **Limpiar → Mac** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en dos grupos: «Listo para limpiar» y «Revísalo antes». |
 | **Limpiar → Proyectos** (opcional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
-| **Apps → Abiertas** | Apps por consumo de memoria; destaca las que llevas 30 minutos sin usar. |
+| **Apps → Abiertas** | Primero las que llevas más de 30 minutos sin usar y después las demás, por consumo de memoria. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
 | **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, cambiar volumen y brillo desde los bordes del trackpad y cambiar de ventana como con Alt + Tab. |
 
-También tiene un panel en la **barra de menús**, seis temas de color y aspecto claro, oscuro o automático. Está en español e inglés y sigue el idioma del Mac; para cambiarlo solo en Brisa, ve a **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
+También tiene un panel en la **barra de menús** para ordenar una carpeta, cerrar apps y encender utilidades sin abrir la ventana; seis temas de color y aspecto claro, oscuro o automático. Está en español e inglés y sigue el idioma del Mac; para cambiarlo solo en Brisa, ve a **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
 Lo de programar (Proyectos, simuladores, restos de Xcode y proyectos) aparece solo si Brisa ve que usas el Mac para eso. Se activa o se quita en **Ajustes → Opciones para programar**.
 
@@ -100,7 +100,15 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 
 ### Ventana, Dock y barra de menús
 
-<img src="docs/imagenes/barra.png" width="300" alt="Panel de la barra de menús con memoria, procesador, disco y las apps que más gastan">
+<img src="docs/imagenes/barra.png" width="300" alt="Panel de la barra de menús con el estado de la memoria, tres carpetas para ordenar, lo que se puede limpiar y las utilidades">
+
+Desde el panel puedes:
+
+- **Ordenar Descargas, Escritorio o Documentos.** Ves la propuesta, la confirmas y, si no te convence, la deshaces. Puedes cerrar el panel a la mitad: al volver a abrirlo sigue donde estaba.
+- **Ver qué apps conviene cerrar**, en «Ver apps» o pulsando la medida de memoria. La lista no se mueve mientras tienes el puntero encima y avisa si una app sigue abierta.
+- **Encender y apagar utilidades.** Las encendidas llevan un aro.
+
+Sobre la ventana:
 
 - Con la ventana abierta, Brisa aparece en el Dock.
 - Al cerrarla sale del Dock y se queda en la barra de menús.
@@ -185,7 +193,9 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 
 **Proyectos por tecnología** detecta Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift y Fullstack. No hay ninguno marcado, porque mover un proyecto puede romper rutas guardadas y entornos virtuales. Los que tienen *worktrees* de Git no se mueven.
 
-- Nunca sobrescribe: si el nombre existe, añade un número.
+- Se puede empezar desde Inicio, desde Organizar o desde la barra de menús. Las tres comparten el mismo historial y nunca ordenan dos cosas a la vez.
+- Nunca sobrescribe: si el nombre existe, añade un número y lo dice antes.
+- Los archivos bloqueados en Finder se saltan, y la propuesta lo avisa.
 - **Deshacer** revierte la última organización. Se guardan las 20 más recientes.
 - No acepta tu carpeta personal entera, `~/Library`, carpetas ocultas ni repositorios de Git. iCloud Drive sí.
 
@@ -292,14 +302,14 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 |---|---|---|
 | Arrancada con el Mac, sin haber abierto nada | Sin actividad apreciable | unos 19 MB |
 | Ventana cerrada después de usarla | Sin actividad apreciable | entre 45 y 48 MB |
-| Ventana abierta en Inicio | menos del 1 % de un núcleo | entre 45 y 56 MB |
+| Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
-| Panel de la barra abierto, al segundo | 0,7 % de un núcleo | unos 28 MB |
+| Panel de la barra abierto, al segundo | menos del 1 % de un núcleo | unos 40 MB |
 | Panel «Cambiar de ventana» abierto, con 4 ventanas | unas 0,15 s de un núcleo por apertura | unos 9 MB más, que se sueltan al cerrarlo |
 
 Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace posible:
 
-- **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ven Inicio, Apps → Abiertas o el panel. Si falta memoria, avisa macOS.
+- **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ven Inicio, Apps → Abiertas o el panel. La lista de apps, que es lo más caro, solo se lee cuando se enseña. Si falta memoria, avisa macOS.
 - **Sin imágenes grandes.** El fondo es una imagen diminuta estirada y las tarjetas no usan bordes degradados, que ocupaban hasta 20 MB cada uno.
 - **Al cerrar la ventana se suelta la interfaz** a los pocos segundos.
 - **Los medidores son capas de Core Animation**, que anima el servidor gráfico y no la app.
@@ -314,7 +324,7 @@ Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace po
 | Ruta | Contenido |
 |---|---|
 | `Core/` | Lógica sin interfaz: seguridad, búsqueda, limpieza, organizador, procesos y medidores |
-| `App/` | Interfaz SwiftUI, barra de menús, temas e icono |
+| `App/` | Interfaz SwiftUI, barra de menús, temas, icono y traducciones |
 | `Tests/` | Tests de `Core`, con carpetas temporales |
 | `Tools/` | `test.sh`, `install.sh` y `release.sh` |
 | `docs/` | Diseño, plan e imágenes |

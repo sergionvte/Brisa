@@ -2,6 +2,28 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.8.0]
+
+### Added
+- Organize Downloads, Desktop or Documents from the menu bar: see the proposal, confirm it and undo it without opening the window. Home has the same three folders.
+- When organizing, files locked in Finder are announced and skipped. Before, they were listed as ready and then failed.
+- The archived versions of your apps, in “Xcode leftovers”, now carry a warning: Xcode can’t recreate them.
+- If a folder can’t be read because a permission is missing, Brisa says so and takes you to the right place in System Settings.
+
+### Changed
+- New design for the menu bar panel and the whole app: the status first, then what you can do, then the detail.
+- The menu bar panel shows whole names, with a page of its own for the apps that use the most memory. The memory and processor charts are now in Home.
+- Apps → Open puts the apps you haven’t used for over 30 minutes first.
+- In Clean, “Review first” is always open, with its warnings in view. Nothing in it is selected, as before.
+- In Projects, the Git history has its own block, with its warning always visible.
+- In Utilities, each one is a row that opens to show its options. “Reverse scrolling” is no longer repeated in Settings.
+- The list of apps is only read while it’s shown, so the menu bar panel does less work.
+
+### Fixed
+- In the menu bar panel, the list of apps no longer moves while the pointer is over it, so you don’t quit the wrong one, and it tells you if an app is still open.
+- Undoing now says which files are no longer where Brisa left them.
+- When nothing could be moved, no empty folders are left behind.
+
 ## [1.7.0]
 
 ### Added
