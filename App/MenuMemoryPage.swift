@@ -33,13 +33,14 @@ struct MenuMemoryPage: View {
         if !items.isEmpty {
             Text(title).lettering(.caption).foregroundStyle(Palette.muted).accessibilityAddTraits(.isHeader)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 8).padding(.top, 8).padding(.bottom, 2)
-            ForEach(items) { MenuAppRow(item: $0).holds($0, in: shown) }
+            ForEach(items) { MenuAppRow(item: $0, shown: shown) }
         }
     }
 }
 
 private struct MenuAppRow: View {
     let item: AppItem
+    let shown: ShownApps
 
     var body: some View {
         HStack(spacing: 10) {
@@ -53,8 +54,8 @@ private struct MenuAppRow: View {
                 .lineLimit(1)
                 if item.isStubborn { Text("Sigue abierta. Quizá te pide que guardes.").lettering(.caption).fixedSize(horizontal: false, vertical: true) }
             }
-            .accessibilityElement(children: .combine)
-            QuitButton(item: item).fixedSize()
+            .accessibilityElement(children: .combine).spoken(item, in: shown)
+            QuitButton(item: item).fixedSize().holds(item, in: shown)
         }
         // Alto fijo, también con el aviso: las de debajo no se mueven.
         .padding(.horizontal, 8).frame(height: 52)

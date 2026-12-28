@@ -305,7 +305,6 @@ struct PillStyle: ButtonStyle {
 extension ButtonStyle where Self == PillStyle {
     static var pill: PillStyle { PillStyle() }
     static var primaryPill: PillStyle { PillStyle(kind: .primary) }
-    static var dangerPill: PillStyle { PillStyle(kind: .danger) }
     static var inlinePill: PillStyle { PillStyle(kind: .inline) }
 }
 
@@ -519,7 +518,6 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
     let title: String
     var value: String?
     var isMeasuring = false
-    var isCaution = false
     var isMuted = false
     @Binding var isExpanded: Bool
     @ViewBuilder let checkbox: Checkbox
@@ -532,7 +530,6 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
             Button { withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { isExpanded.toggle() } } label: {
                 HStack(spacing: 12) {
                     lead
-                    if isCaution { CautionIcon() }
                     Text(title).lettering(.strong).lineLimit(1)
                     Spacer(minLength: 0)
                     if isMeasuring { ProgressView().controlSize(.mini) } else if let value {
@@ -551,8 +548,8 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
     }
 }
 extension DisclosureRow where Lead == EmptyView {
-    init(title: String, value: String? = nil, isMeasuring: Bool = false, isCaution: Bool = false, isExpanded: Binding<Bool>, @ViewBuilder checkbox: () -> Checkbox) {
-        self.init(title: title, value: value, isMeasuring: isMeasuring, isCaution: isCaution, isExpanded: isExpanded, checkbox: checkbox) { EmptyView() }
+    init(title: String, value: String? = nil, isMeasuring: Bool = false, isExpanded: Binding<Bool>, @ViewBuilder checkbox: () -> Checkbox) {
+        self.init(title: title, value: value, isMeasuring: isMeasuring, isExpanded: isExpanded, checkbox: checkbox) { EmptyView() }
     }
 }
 extension DisclosureRow where Checkbox == EmptyView {
@@ -561,8 +558,8 @@ extension DisclosureRow where Checkbox == EmptyView {
     }
 }
 extension DisclosureRow where Checkbox == EmptyView, Lead == EmptyView {
-    init(title: String, value: String? = nil, isCaution: Bool = false, isMuted: Bool = false, isExpanded: Binding<Bool>) {
-        self.init(title: title, value: value, isCaution: isCaution, isMuted: isMuted, isExpanded: isExpanded, checkbox: { EmptyView() }, lead: { EmptyView() })
+    init(title: String, value: String? = nil, isMuted: Bool = false, isExpanded: Binding<Bool>) {
+        self.init(title: title, value: value, isMuted: isMuted, isExpanded: isExpanded, checkbox: { EmptyView() }, lead: { EmptyView() })
     }
 }
 

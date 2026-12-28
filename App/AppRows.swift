@@ -52,10 +52,10 @@ struct HeldApps<Content: View>: View {
 }
 
 extension View {
-    /// La fila de una app: mientras tenga el foco, la lista no se mueve.
-    func holds(_ item: AppItem, in shown: ShownApps) -> some View {
-        focused(shown.focused, equals: item.id).accessibilityFocused(shown.spoken, equals: item.id)
-    }
+    /// El botón de una app: mientras tenga el foco, la lista no se mueve.
+    func holds(_ item: AppItem, in shown: ShownApps) -> some View { focused(shown.focused, equals: item.id).spoken(item, in: shown) }
+    /// Lo mismo cuando VoiceOver está en su nombre.
+    func spoken(_ item: AppItem, in shown: ShownApps) -> some View { accessibilityFocused(shown.spoken, equals: item.id) }
 }
 
 /// «Cerrar», igual en la ventana y en el panel.

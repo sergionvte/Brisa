@@ -28,7 +28,7 @@ struct MemoryView: View {
     }
 
     private func list(_ items: [AppItem], _ shown: ShownApps) -> some View {
-        LazyVStack(spacing: 0) { ForEach(items) { item in AppRow(item: item) { forcing = item.app }.holds(item, in: shown) } }.rowsCard()
+        LazyVStack(spacing: 0) { ForEach(items) { item in AppRow(item: item, shown: shown) { forcing = item.app } } }.rowsCard()
     }
 }
 
@@ -74,6 +74,7 @@ private struct MemoryHeader: View {
 
 private struct AppRow: View {
     let item: AppItem
+    let shown: ShownApps
     let force: () -> Void
 
     var body: some View {
@@ -84,6 +85,7 @@ private struct AppRow: View {
                 Text(app.name).lettering(.strong).lineLimit(1)
                 if item.isStubborn { CautionLine(text: String(localized: "Sigue abierta. Quizá te pide que guardes.")) }
             }
+            .accessibilityElement(children: .combine).spoken(item, in: shown)
             Spacer(minLength: 0)
             if !item.isClosed { Text(app.bytes.asMemory).monospacedDigit().foregroundStyle(Palette.muted) }
             Group {
@@ -93,7 +95,7 @@ private struct AppRow: View {
                     Button("Forzar…", action: force).buttonStyle(.pill).fixedSize().accessibilityLabel("Forzar el cierre de \(app.name)")
                 } else { QuitButton(item: item).fixedSize() }
             }
-            .frame(width: 84, alignment: app.isProtected ? .center : .trailing)
+            .holds(item, in: shown).frame(width: 84, alignment: app.isProtected ? .center : .trailing)
         }
         .row(minHeight: 48)
     }
