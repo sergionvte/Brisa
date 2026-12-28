@@ -81,10 +81,11 @@ enum NotesApp {
             """).first.flatMap(remote)
     }
 
-    /// Va a «Eliminado», donde Notas la guarda 30 días.
-    static func delete(_ id: String) throws {
+    /// Va a «Eliminado», donde Notas la guarda 30 días. Solo si sigue en la carpeta: borrar una que ya está allí la elimina para siempre.
+    static func delete(_ id: String, from folder: String) throws {
         _ = try run("""
-            if exists note id \(literal(id)) then delete note id \(literal(id))
+            if not (exists folder id \(literal(folder))) then return ""
+            if (id of notes of folder id \(literal(folder))) contains \(literal(id)) then delete note id \(literal(id))
             return ""
             """)
     }

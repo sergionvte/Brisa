@@ -27,6 +27,7 @@ import Observation
     @ObservationIgnored private var closing: Task<Void, Never>?
     @ObservationIgnored private var current: Task<Void, Never>?
     @ObservationIgnored private var lastSync = Date.distantPast
+    @ObservationIgnored private var failures = 0
     @ObservationIgnored private var lastActivity = Date.now
     /// Notas estaba cerrada y la abrió Brisa. Se apunta por si Brisa se reinicia antes de cerrarla.
     @ObservationIgnored private var opened: NSRunningApplication? {
@@ -138,9 +139,9 @@ import Observation
         closeNotesSoon()
     }
 
-    /// Al asomarse al borde: solo si Notas ya está abierta, para no abrirla por pasar cerca.
+    /// Al asomarse al borde: solo si Notas ya está abierta o falta algo por llevarle, para no abrirla por pasar cerca.
     func glanced() {
-        if isSyncing, Self.running != nil, Date.now.timeIntervalSince(lastSync) > 60 { sync() }
+        if isSyncing, Self.running != nil || book.hasWork && status != .failed(.notAllowed), Date.now.timeIntervalSince(lastSync) > 60 { sync() }
     }
 
     func stop() {
@@ -209,10 +210,16 @@ import Observation
             do {
                 try await exchange()
                 status = .idle
-            } catch { status = .failed(error as? NotesApp.Failure ?? .noAnswer) }
+                failures = 0
+            } catch {
+                status = .failed(error as? NotesApp.Failure ?? .noAnswer)
+                failures += 1
+            }
             lastSync = .now
             current = nil
             save()
+            // Notas no contestó y queda algo por llevar: tres intentos más, cada vez más separados.
+            if status == .failed(.noAnswer), book.hasWork, failures <= 3 { sendSoon(after: [15, 60, 300][failures - 1]) }
             if openID == nil { closeNotesSoon() }
         }
     }
@@ -240,7 +247,7 @@ import Observation
             if let remote { book.sent(note.id, content, as: remote) }
         }
         for id in book.deleted {
-            try await Self.background { try NotesApp.delete(id) }
+            try await Self.background { try NotesApp.delete(id, from: folder.id) }
             book.deletedRemotely(id)
         }
     }
