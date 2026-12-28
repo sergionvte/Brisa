@@ -3721,6 +3721,16 @@
         }
       }
     },
+    "Vibrar un poco a cada paso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vibrate slightly at each step"
+          }
+        }
+      }
+    },
     "Videos": {
       "localizations": {
         "en": {

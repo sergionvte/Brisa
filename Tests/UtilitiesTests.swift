@@ -397,6 +397,22 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(keys.withLock { $0 }, [.soundUp, .soundDown, .brightnessUp, .brightnessDown])
     }
 
+    func testVibratesOncePerStepAndOnlyWhileSliding() {
+        let keys = Mutex(0), ticks = Mutex(0)
+        let control = EdgeControl(canStart: { true }, press: { _ in keys.withLock { $0 += 1 } }, hold: { _ in }, vibrate: { ticks.withLock { $0 += 1 } })
+        func send(x: Double, _ ys: [Double]) -> [Int] {
+            keys.withLock { $0 = 0 }
+            ticks.withLock { $0 = 0 }
+            for y in ys { control.touchesChanged([.init(id: 1, x: x, y: y)]) }
+            control.touchesChanged([])
+            return [keys.withLock { $0 }, ticks.withLock { $0 }]
+        }
+        XCTAssertEqual(send(x: 0.99, [0.2, 0.22]), [0, 0], "Un roce no vibra")
+        XCTAssertEqual(send(x: 0.5, [0.2, 0.6]), [0, 0], "Fuera del borde no vibra")
+        XCTAssertEqual(send(x: 0.99, [0.2, 0.3, 0.31, 0.36]), [2, 2], "Una vez por paso, no por movimiento")
+        XCTAssertEqual(send(x: 0.99, [0.2, 0.3, 0.52]), [5, 2], "Varios pasos de golpe vibran una vez")
+    }
+
     func testASecondFingerStopsTheSlideUntilAllLift() {
         var slide = EdgeSlide()
         func update(_ touches: (Int32, Double)...) -> EdgeSlide.Output { slide.update(touches.map { .init(id: $0.0, x: 0.99, y: $0.1) }) { true } }

@@ -98,11 +98,13 @@ final class EdgeControl: Sendable {
     private let press: @Sendable (Key) -> Void
     /// Con `nil`, vuelve a soltarlo.
     private let hold: @Sendable (CGPoint?) -> Void
+    /// Se nota en el dedo a cada paso; nulo si no se quiere.
+    private let vibrate: (@Sendable () -> Void)?
 
     init(axis: EdgeSlide.Axis = .vertical, canStart: @escaping @Sendable () -> Bool = EdgeControl.isFree, press: @escaping @Sendable (Key) -> Void = EdgeControl.post,
-         hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer) {
+         hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer, vibrate: (@Sendable () -> Void)? = nil) {
         state = Mutex((slide: EdgeSlide(axis: axis), pointer: .zero))
-        (self.canStart, self.press, self.hold) = (canStart, press, hold)
+        (self.canStart, self.press, self.hold, self.vibrate) = (canStart, press, hold, vibrate)
     }
 
     func touchesChanged(_ touches: [EdgeSlide.Touch]) {
@@ -120,6 +122,8 @@ final class EdgeControl: Sendable {
                 hold(pointer)
                 let key: Key = edge == .right || edge == .top ? (steps > 0 ? .soundUp : .soundDown) : (steps > 0 ? .brightnessUp : .brightnessDown)
                 for _ in 0..<abs(steps) { press(key) }
+                // Una sola vez aunque un deslizamiento rápido junte varios pasos.
+                if steps != 0 { vibrate?() }
             }
         }
     }
@@ -135,6 +139,11 @@ final class EdgeControl: Sendable {
     /// algo se corta a medias se suelta solo.
     static func holdPointer(at point: CGPoint?) {
         if let point { CGWarpMouseCursorPosition(point) } else { CGAssociateMouseAndMouseCursorPosition(1) }
+    }
+
+    /// La vibración corta de macOS. Solo la hacen los trackpads Force Touch; en los demás no pasa nada.
+    static func tick() {
+        DispatchQueue.main.async { NSHapticFeedbackManager.defaultPerformer.perform(.levelChange, performanceTime: .now) }
     }
 
     static func post(_ key: Key) {

@@ -209,13 +209,13 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
 | **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
 | **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, uno por gesto, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
-| **Bordes del trackpad** | Un dedo que sube o baja por el borde derecho cambia el volumen; por el izquierdo, el brillo. Un interruptor los pasa al borde de arriba (volumen) y al de abajo (brillo), deslizando a los lados. Con el indicador de macOS | Descarta en el primer contacto los dedos que no empiezan en el borde |
+| **Bordes del trackpad** | Un dedo que sube o baja por el borde derecho cambia el volumen; por el izquierdo, el brillo. Un interruptor los pasa al borde de arriba (volumen) y al de abajo (brillo), deslizando a los lados. A cada paso se nota una vibración corta, que se puede quitar. Con el indicador de macOS | Descarta en el primer contacto los dedos que no empiezan en el borde |
 | **Cambiar de ventana** | Mantén ⌘ y pulsa Tab para ver todas las ventanas en miniatura, de la más reciente a la más antigua; al soltar ⌘ vas a la elegida. Incluye las de otros escritorios, las que están a pantalla completa y las minimizadas. El atajo se puede cambiar | macOS avisa al pulsar el atajo; Brisa no vigila el teclado |
 
 - El desplazamiento, el clic central, los gestos y cambiar de ventana necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
 - El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
 - Los vídeos en pausa de Safari a pantalla completa responden al clic sin encender nada. La capa de Texto en vivo los tapa y se queda con los clics; Brisa separa unos puntos el momento de soltar para que lleguen a la página. Solo ocurre con esa capa puesta, y la consulta se hace mientras pulsas, sin retrasar el clic.
-- Los bordes del trackpad solo cuentan con un dedo que se apoya en los últimos 4 mm y se mueve unos 6 mm a lo largo del borde. No responden si acabas de escribir (Brisa mira cuánto hace de la última tecla, no cuál fue), si pulsas o si hay otro dedo. El puntero se queda quieto durante el gesto. No funciona en el borde del Magic Mouse.
+- Los bordes del trackpad solo cuentan con un dedo que se apoya en los últimos 4 mm y se mueve unos 6 mm a lo largo del borde. No responden si acabas de escribir (Brisa mira cuánto hace de la última tecla, no cuál fue), si pulsas o si hay otro dedo. El puntero se queda quieto durante el gesto. No funciona en el borde del Magic Mouse. La vibración necesita un trackpad Force Touch; en los demás, todo funciona igual pero sin vibrar.
 - Al cambiar de ventana, un toque rápido vuelve a la anterior sin que se vea el panel. Con el panel abierto: Mayúsculas va hacia atrás, las flechas se mueven, Intro o Espacio eligen, Esc cancela y Suprimir cierra la ventana. También se puede elegir o cerrar con el ratón.
 - El atajo puede ser cualquier tecla con ⌘, ⌥ o ⌃. Con ⌘ Tab, Brisa sustituye al cambio de apps de macOS y se lo devuelve al apagar la utilidad o al salir. Si Brisa se cerrara de golpe, vuelve al abrirla de nuevo o al iniciar sesión otra vez.
 - Para ver las ventanas de todos los escritorios y saltar a ellas, Brisa usa funciones de macOS que Apple no documenta: una versión futura podría cambiarlas.
@@ -243,6 +243,8 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.9.0** | macOS 26 o posterior | Vibración al usar los bordes del trackpad: [ver cambios](CHANGELOG.md#190) |
+| **1.8.0** | macOS 26 o posterior | Ordenar desde la barra de menús y nuevo diseño: [ver cambios](CHANGELOG.md#180) |
 | **1.7.0** | macOS 26 o posterior | Cambiar de ventana como con Alt + Tab, con el atajo que elijas: [ver cambios](CHANGELOG.md#170) |
 | **1.6.0** | macOS 26 o posterior | Volumen y brillo también desde los bordes de arriba y abajo: [ver cambios](CHANGELOG.md#160) |
 | **1.5.0** | macOS 26 o posterior | Brisa también en inglés: [ver cambios](CHANGELOG.md#150) |

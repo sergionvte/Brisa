@@ -103,6 +103,7 @@ struct UtilitiesView: View {
             note(utilities.buttonsMakeMiddleClick ? String(localized: "Si no mueves el ratón, es un clic central.") : String(localized: "Si no mueves el ratón, no pasa nada."))
         case .edges:
             Toggle("Usar los bordes de arriba y abajo", isOn: $utilities.edgesAreHorizontal)
+            Toggle("Vibrar un poco a cada paso", isOn: $utilities.edgesVibrate)
             note(utilities.edgesAreHorizontal ? String(localized: "Desliza un dedo a la derecha o a la izquierda, justo por el borde. El puntero no se mueve mientras tanto.")
                 : String(localized: "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto."))
         case .windows:

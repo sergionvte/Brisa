@@ -49,6 +49,8 @@ final class InputTap: @unchecked Sendable {
         var pausedVideos = false
         /// Volumen y brillo en los bordes del trackpad. Lo hace `EdgeControl`; aquí no cambia ningún evento.
         var edges: EdgeSlide.Axis?
+        /// Una vibración corta a cada paso de los bordes.
+        var edgesVibrate = false
         var usesButtons: Bool { buttonChord || buttonGestures }
         var isEmpty: Bool { !reversesAny && !threeFingers && !usesButtons && !pausedVideos && edges == nil }
     }

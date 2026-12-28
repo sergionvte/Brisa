@@ -2,6 +2,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.9.0]
+
+### Added
+- “Trackpad edges” now vibrates slightly at each volume or brightness step, so you feel it without looking. You can turn it off in Utilities → Trackpad edges. It needs a Force Touch trackpad.
+
 ## [1.8.0]
 
 ### Added

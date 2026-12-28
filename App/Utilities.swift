@@ -41,6 +41,8 @@ final class Utilities {
     var trackpadEdges: Bool { didSet { save(trackpadEdges, "trackpadEdges") } }
     /// Los bordes de arriba y abajo en lugar de los laterales.
     var edgesAreHorizontal: Bool { didSet { save(edgesAreHorizontal, "edgesAreHorizontal") } }
+    /// Una vibración corta en el trackpad a cada paso.
+    var edgesVibrate: Bool { didSet { save(edgesVibrate, "edgesVibrate") } }
     var windowSwitcher: Bool {
         didSet {
             save(windowSwitcher, "windowSwitcher")
@@ -89,7 +91,8 @@ final class Utilities {
     private var options: InputTap.Options {
         .init(reversesMouse: reversesWheel && reversesMouse, reversesTrackpad: reversesWheel && reversesTrackpad,
               threeFingers: middleClick && middleWithFingers, buttonChord: buttonsMakeMiddleClick,
-              buttonGestures: mouseGestures, edges: trackpadEdges ? (edgesAreHorizontal ? .horizontal : .vertical) : nil)
+              buttonGestures: mouseGestures, edges: trackpadEdges ? (edgesAreHorizontal ? .horizontal : .vertical) : nil,
+              edgesVibrate: trackpadEdges && edgesVibrate)
     }
 
     @ObservationIgnored private let defaults = UserDefaults.standard
@@ -110,6 +113,7 @@ final class Utilities {
         mouseGestures = defaults.bool(forKey: "mouseGestures")
         trackpadEdges = defaults.bool(forKey: "trackpadEdges")
         edgesAreHorizontal = defaults.bool(forKey: "edgesAreHorizontal")
+        edgesVibrate = defaults.object(forKey: "edgesVibrate") as? Bool ?? true
         windowSwitcher = defaults.bool(forKey: "windowSwitcher")
         if let key = defaults.object(forKey: "switcherKey") as? Int {
             switcherShortcut = SwitchShortcut(keyCode: UInt16(clamping: key), modifiers: .init(rawValue: UInt(defaults.integer(forKey: "switcherModifiers"))),
@@ -187,7 +191,7 @@ final class Utilities {
                 tapOptions = wanted
                 if wanted.threeFingers || wanted.edges != nil {
                     var touches: Trackpad.TouchHandler?, fingers: Trackpad.Handler?
-                    if let axis = wanted.edges { touches = EdgeControl(axis: axis).touchesChanged }
+                    if let axis = wanted.edges { touches = EdgeControl(axis: axis, vibrate: wanted.edgesVibrate ? EdgeControl.tick : nil).touchesChanged }
                     if wanted.threeFingers { fingers = { new.trackpadChanged(fingers: $0, center: $1) } }
                     failed = !trackpad.start(fingers, touches: touches)
                 }
