@@ -17,24 +17,31 @@ final class InterfaceTests: XCTestCase {
         XCTAssertFalse(split.ready.contains { $0.category.isPermanent })
     }
 
-    func testFrozenOrderKeepsPlacesAndAppendsNew() {
-        struct Row: Identifiable, Equatable { let id: Int; var value = 0 }
-        let rows = keepingOrder([Row(id: 9), Row(id: 3, value: 7), Row(id: 1)], [1, 2, 3])
-        XCTAssertEqual(rows, [Row(id: 1), Row(id: 3, value: 7), Row(id: 9)])
-        XCTAssertEqual(keepingOrder([Row(id: 2), Row(id: 1)], []).map(\.id), [2, 1])
+    func testAppGroupsPutUnusedFirstAndAlwaysShowTheHeaviest() {
+        func app(_ id: Int, idle: Bool = false) -> AppGroups<Int>.Item { .init(id: id, isIdle: idle) }
+        // Llegan de más a menos memoria.
+        let mixed = [app(1), app(2, idle: true), app(3), app(4), app(5, idle: true), app(6)]
+        XCTAssertEqual(AppGroups(mixed, limit: 5).idle, [2, 5])
+        XCTAssertEqual(AppGroups(mixed, limit: 5).rest, [1, 3, 4])
+        XCTAssertEqual(AppGroups(mixed).idle, [2, 5])
+        XCTAssertEqual(AppGroups(mixed).rest, [1, 3, 4, 6])
+        let manyIdle = (1...9).map { app($0, idle: $0 != 9) }
+        XCTAssertEqual(AppGroups(manyIdle, limit: 5).idle, [1, 2, 3])
+        XCTAssertEqual(AppGroups(manyIdle, limit: 5).rest, [9])
+        XCTAssertEqual(AppGroups(manyIdle).idle.count, 8)
+        XCTAssertEqual(AppGroups(manyIdle.dropLast()).rest, [])
+        XCTAssertEqual(AppGroups([app(1), app(2)], limit: 5).rest, [1, 2])
+        XCTAssertTrue(AppGroups<Int>([]).isEmpty)
     }
 
-    func testMenuAppsPutUnusedFirstAndAlwaysShowTheHeaviest() {
-        func app(_ id: Int, idle: Bool = false) -> MenuApps<Int>.Item { .init(id: id, isIdle: idle) }
-        // Llegan de más a menos memoria.
-        let some = MenuApps([app(1), app(2, idle: true), app(3), app(4), app(5, idle: true), app(6)])
-        XCTAssertEqual(some.idle, [2, 5])
-        XCTAssertEqual(some.heaviest, [1, 3, 4])
-        let manyIdle = MenuApps((1...9).map { app($0, idle: $0 != 9) })
-        XCTAssertEqual(manyIdle.idle, [1, 2, 3])
-        XCTAssertEqual(manyIdle.heaviest, [9])
-        XCTAssertEqual(MenuApps([app(1), app(2)]).heaviest, [1, 2])
-        XCTAssertTrue(MenuApps<Int>([]).isEmpty)
+    func testFrozenAppsKeepTheirPlaceAndNewOnesGoLast() {
+        var groups = AppGroups([.init(id: 1, isIdle: true), .init(id: 2, isIdle: false), .init(id: 3, isIdle: false)])
+        // La 2 se cerró, la 3 ocupa ahora más y la 9 acaba de abrirse.
+        groups.append([9, 3, 1])
+        XCTAssertEqual(groups.idle, [1])
+        XCTAssertEqual(groups.rest, [2, 3, 9])
+        groups.append([8, 9])
+        XCTAssertEqual(groups.rest, [2, 3, 9, 8])
     }
 
     func testCleanupPreviewTexts() {

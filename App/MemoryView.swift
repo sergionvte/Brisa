@@ -3,124 +3,98 @@ import SwiftUI
 struct MemoryView: View {
     @Environment(Monitor.self) private var monitor
     @State private var forcing: AppUsage?
-    /// Con el puntero o el foco en la lista el orden se congela, para que ninguna app se mueva justo al ir a cerrarla.
-    @State private var frozen: [AppUsage.ID]?
-    @State private var isPointing = false
-    @FocusState private var focused: AppUsage.ID?
-
-    private var apps: [AppUsage] { frozen.map { keepingOrder(monitor.apps, $0) } ?? monitor.apps }
 
     var body: some View {
-        let apps = apps
         Page {
             MemoryHeader()
         } content: {
-            Group {
-                if apps.isEmpty {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Mirando tus apps…").foregroundStyle(Palette.muted)
-                    }
-                    .row()
-                } else {
-                    LazyVStack(spacing: 0) {
-                        ForEach(apps) { app in
-                            AppRow(app: app, isStubborn: monitor.stubborn.contains(app.id), focus: $focused) { forcing = app }
+            HeldApps { shown in
+                VStack(alignment: .leading, spacing: 24) {
+                    if !shown.isReady { LoadingApps().row().rowsCard() } else {
+                        if !shown.idle.isEmpty { Block(String(localized: "Sin usar hace más de 30 min")) { list(shown.idle, shown) } }
+                        // Sin el primer bloque son todas: el título sobraría.
+                        if shown.idle.isEmpty { list(shown.rest, shown) } else if !shown.rest.isEmpty {
+                            Block(String(localized: "El resto, por memoria")) { list(shown.rest, shown) }
                         }
                     }
                 }
             }
-            .rowsCard()
-            .onHover { isPointing = $0 }
         }
-        .onChange(of: isPointing || focused != nil) { _, isFrozen in frozen = isFrozen ? apps.map(\.id) : nil }
-        // Las nuevas se quedan en el sitio en que aparecieron.
-        .onChange(of: monitor.apps.map(\.id)) { if frozen != nil { frozen = self.apps.map(\.id) } }
         .confirmationDialog("¿Forzar el cierre de \(forcing?.name ?? "")?", isPresented: Binding { forcing != nil } set: { if !$0 { forcing = nil } },
                             presenting: forcing) { app in
             Button("Forzar cierre", role: .destructive) { monitor.forceQuit(app) }
             Button("Cancelar", role: .cancel) {}
         } message: { _ in Text("Perderás lo que no hayas guardado en esa app.") }
     }
+
+    private func list(_ items: [AppItem], _ shown: ShownApps) -> some View {
+        LazyVStack(spacing: 0) { ForEach(items) { item in AppRow(item: item) { forcing = item.app }.holds(item, in: shown) } }.rowsCard()
+    }
 }
 
 /// Aparte de la lista: la cifra cambia más a menudo.
 private struct MemoryHeader: View {
     @Environment(Monitor.self) private var monitor
-    @State private var showsBreakdown = false
+    @Environment(\.theme) private var theme
+    @State private var showsHelp = false
 
     var body: some View {
-        let memory = monitor.memory, isTight = monitor.pressure != .normal
-        VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                if isTight { CautionIcon(size: 20) }
-                Text(monitor.pressure.headline).headline(.title)
+        let memory = monitor.memory, isTight = monitor.pressure.isTight, used = portion(memory.used.asMemory, of: memory.total.asMemory)
+        VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                HStack(spacing: 10) {
+                    if isTight { CautionIcon(size: 20) }
+                    Text(monitor.pressure.headline).headline(.title)
+                }
+                Text(isTight ? "\(used) en uso. Cierra lo que no uses." : "\(used) en uso").monospacedDigit().foregroundStyle(Palette.soft)
             }
-            HStack(spacing: 4) {
-                let used = portion(memory.used.asMemory, of: memory.total.asMemory)
-                Text(isTight ? "\(used) en uso. Cierra lo que no uses." : "\(used) en uso").monospacedDigit()
-                Button("Reparto de la memoria", systemImage: "info.circle") { showsBreakdown.toggle() }
-                    .buttonStyle(IconStyle()).help("Reparto de la memoria")
-                    .popover(isPresented: $showsBreakdown, arrowEdge: .bottom) { MemoryBreakdown().themed() }
+            HStack(spacing: 24) {
+                part(String(localized: "Apps"), memory.app)
+                part(String(localized: "Sistema"), memory.wired)
+                part(String(localized: "Comprimida"), memory.compressed)
+                Button("Reparto de la memoria", systemImage: "info.circle") { showsHelp.toggle() }
+                    .buttonStyle(IconStyle()).help("Reparto de la memoria").padding(.leading, -8)
+                    .popover(isPresented: $showsHelp, arrowEdge: .bottom) {
+                        Text("La cifra de cada app incluye sus procesos auxiliares. En Safari no incluye las pestañas, que macOS cuenta aparte.")
+                            .fixedSize(horizontal: false, vertical: true).padding(16).frame(width: 280).presentationBackground(theme.card).themed()
+                    }
             }
-            .foregroundStyle(Palette.soft)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
-}
 
-private struct MemoryBreakdown: View {
-    @Environment(Monitor.self) private var monitor
-    @Environment(\.theme) private var theme
-
-    var body: some View {
-        let memory = monitor.memory
-        VStack(alignment: .leading, spacing: 8) {
-            line(String(localized: "Apps"), memory.app)
-            line(String(localized: "Sistema"), memory.wired)
-            line(String(localized: "Comprimida"), memory.compressed)
-            Text("La cifra de cada app incluye sus procesos auxiliares. En Safari no incluye las pestañas, que macOS cuenta aparte.")
-                .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).padding(.top, 4)
-        }
-        .padding(16).frame(width: 280).presentationBackground(theme.card)
-    }
-
-    private func line(_ name: String, _ bytes: UInt64) -> some View {
-        HStack {
-            Text(name)
-            Spacer()
-            Text(bytes.asMemory).monospacedDigit().foregroundStyle(Palette.muted)
+    private func part(_ name: String, _ bytes: UInt64) -> some View {
+        HStack(spacing: 5) {
+            Text(name).foregroundStyle(Palette.soft)
+            Text(bytes.asMemory).fontWeight(.semibold).monospacedDigit()
         }
         .accessibilityElement(children: .combine)
     }
 }
 
 private struct AppRow: View {
-    let app: AppUsage
-    let isStubborn: Bool
-    let focus: FocusState<AppUsage.ID?>.Binding
+    let item: AppItem
     let force: () -> Void
 
     var body: some View {
+        let app = item.app
         HStack(spacing: 12) {
             Image(nsImage: app.icon).resizable().frame(width: 28, height: 28).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 2) {
                 Text(app.name).lettering(.strong).lineLimit(1)
-                if app.isIdle { Text("Sin usar hace más de 30 min").lettering(.caption).foregroundStyle(Palette.muted) }
+                if item.isStubborn { CautionLine(text: String(localized: "Sigue abierta. Quizá te pide que guardes.")) }
             }
             Spacer(minLength: 0)
-            Text(app.bytes.asMemory).monospacedDigit().foregroundStyle(Palette.muted)
+            if !item.isClosed { Text(app.bytes.asMemory).monospacedDigit().foregroundStyle(Palette.muted) }
             Group {
                 if app.isProtected {
                     Image(systemName: "lock.fill").foregroundStyle(Palette.muted).help("Brisa no cierra esta app").accessibilityLabel("Brisa no cierra esta app")
-                } else if isStubborn {
-                    Button("Forzar…", action: force).help("Sigue abierta: quizá te está pidiendo que guardes").accessibilityLabel("Forzar el cierre de \(app.name)")
-                } else {
-                    Button("Cerrar") { Monitor.shared.quit(app) }.accessibilityLabel("Cerrar \(app.name)")
-                }
+                } else if item.isStubborn {
+                    Button("Forzar…", action: force).buttonStyle(.pill).fixedSize().accessibilityLabel("Forzar el cierre de \(app.name)")
+                } else { QuitButton(item: item).fixedSize() }
             }
-            .buttonStyle(.inlinePill).focused(focus, equals: app.id).frame(width: 84)
+            .frame(width: 84, alignment: app.isProtected ? .center : .trailing)
         }
-        .row(minHeight: 52)
+        .row(minHeight: 48)
     }
 }

@@ -241,13 +241,14 @@ struct BlockTitle: View {
     var isOverRows = false
     /// En el panel de la barra.
     var isSmall = false
+    @Environment(\.isOnCard) private var isOnCard
 
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 8) {
             if isCaution { CautionIcon(size: 15) }
             Text(title).lettering(isSmall ? .strong : .section)
             Spacer(minLength: 0)
-            if let value { Text(value).font(.system(size: isSmall ? 11 : 13)).monospacedDigit().foregroundStyle(Palette.soft).padding(.trailing, isOverRows ? 44 : 0) }
+            if let value { Text(value).font(.system(size: isSmall ? 11 : 13)).monospacedDigit().foregroundStyle(isOnCard ? Palette.muted : Palette.soft).padding(.trailing, isOverRows ? 44 : 0) }
         }
         .lineLimit(1).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
@@ -576,6 +577,8 @@ struct ItemRow: View {
     var url: URL?
     /// Sin casilla la fila está bloqueada y lleva un candado.
     var isOn: Binding<Bool>?
+    /// Bajo su grupo; cero si no lo tiene.
+    var indent: CGFloat = 28
     @State private var isHovering = false
     @FocusState private var isFinderFocused: Bool
 
@@ -599,7 +602,7 @@ struct ItemRow: View {
             }
             .frame(width: 28)
         }
-        .padding(.leading, 28).row(minHeight: detail == nil ? 36 : 46)
+        .padding(.leading, indent).row(minHeight: detail == nil ? 36 : 46)
         .onHover { isHovering = $0 }
         .contextMenu { if let url { Button("Mostrar en Finder") { reveal(url) } } }
         .accessibilityActions { if let url { Button("Mostrar en Finder") { reveal(url) } } }

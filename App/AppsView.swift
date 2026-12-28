@@ -15,9 +15,9 @@ struct AppsView: View {
     var body: some View {
         let apps = apps, chosen = apps.first { $0.id == chosenID }
         ScrollViewReader { scroller in
-            Page {
+            Page(spacing: 20) {
                 if model.installed.isEmpty { PageHeader(title: String(localized: "Buscando apps…"), isBusy: true) } else {
-                    PageHeader(title: counted(model.installed.count, String(localized: "app instalada"), String(localized: "apps instaladas")))
+                    PageHeader(title: counted(model.installed.count, String(localized: "app instalada"), String(localized: "apps instaladas")), line: String(localized: "Elige una app para desinstalarla"))
                 }
             } content: {
                 if apps.isEmpty && !search.isEmpty {
@@ -40,7 +40,7 @@ struct AppsView: View {
         .safeAreaInset(edge: .bottom) {
             // No depende de la búsqueda: así no salta mientras se escribe.
             if model.installed.contains(where: canChoose) {
-                ActionBar(summary: chosen.map { $0.bytes > 0 ? "\($0.name), \($0.bytes.asSize)" : $0.name } ?? String(localized: "Elige una app para desinstalarla"),
+                ActionBar(summary: chosen.map { $0.bytes > 0 ? "\($0.name), \($0.bytes.asSize)" : $0.name } ?? String(localized: "Ninguna elegida"),
                           isEnabled: chosen != nil) { uninstalling = chosen }
             }
         }
@@ -68,7 +68,7 @@ struct AppsView: View {
             if app.bytes > 0 { Text(app.bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
             Image(systemName: "checkmark").font(.system(size: 13, weight: .semibold)).opacity(isChosen ? 1 : 0).accessibilityHidden(true)
         }
-        .row(isChosen: isChosen)
+        .row(minHeight: 48, isChosen: isChosen)
         if canChoose(app) {
             content
                 .overlay { if isChosen { KeyboardRing(isFocused: isListFocused, radius: 10) } }
@@ -129,23 +129,24 @@ private struct UninstallSheet: View {
                         if app.bytes > 0 { Text(app.bytes.asSize).monospacedDigit().foregroundStyle(Palette.muted) }
                     }
                     .padding(.trailing, 28).row()
+                    BlockTitle(title: String(localized: "Restos")).padding(.horizontal, 8).padding(.top, 16).padding(.bottom, 4)
                     if let leftovers {
-                        if leftovers.isEmpty { Text("No se han encontrado restos.").foregroundStyle(Palette.muted).row() }
+                        if leftovers.isEmpty { Text("No se han encontrado restos.").foregroundStyle(Palette.muted).row(minHeight: 36) }
                         ForEach(leftovers) { item in
                             ItemRow(name: item.url.deletingLastPathComponent().lastPathComponent + "/" + item.url.lastPathComponent,
                                     detail: item.mayHoldData ? String(localized: "Puede tener datos tuyos") : nil, isCaution: item.mayHoldData,
-                                    bytes: item.bytes, url: item.url, isOn: $selection.has(item.id))
+                                    bytes: item.bytes, url: item.url, isOn: $selection.has(item.id), indent: 0)
                         }
                     } else {
                         HStack(spacing: 8) {
                             ProgressView().controlSize(.small)
                             Text("Buscando restos…").foregroundStyle(Palette.muted)
                         }
-                        .row()
+                        .row(minHeight: 36)
                     }
                 }
             }
-            .scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity).disabled(isWorking)
+            .scrollBounceBehavior(.basedOnSize).frame(maxHeight: .infinity).padding(.horizontal, -8).disabled(isWorking)
             if let problem { Notice(problem) }
             SheetButtons(action: String(localized: "Mover a la papelera"), isDisabled: leftovers == nil || isWorking || problem != nil) {
                 isWorking = true

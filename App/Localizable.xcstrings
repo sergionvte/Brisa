@@ -1301,6 +1301,16 @@
         }
       }
     },
+    "El resto, por memoria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything else, by memory"
+          }
+        }
+      }
+    },
     "El simulador está encendido.": {
       "localizations": {
         "en": {
@@ -2191,6 +2201,16 @@
         }
       }
     },
+    "Ninguna elegida": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None selected"
+          }
+        }
+      }
+    },
     "No hace falta cerrar nada.": {
       "localizations": {
         "en": {
@@ -2791,6 +2811,16 @@
         }
       }
     },
+    "Restos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Leftovers"
+          }
+        }
+      }
+    },
     "Restos de Xcode": {
       "localizations": {
         "en": {
@@ -3197,16 +3227,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Still open. It may be asking you to save."
-          }
-        }
-      }
-    },
-    "Sigue abierta: quizá te está pidiendo que guardes": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Still open: it may be asking you to save"
           }
         }
       }
