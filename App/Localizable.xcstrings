@@ -11,12 +11,32 @@
         }
       }
     },
+    "%@ Memoria": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Memory"
+          }
+        }
+      }
+    },
     "%@ No se sobrescribe nada y se puede deshacer.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "%@ Nothing is overwritten and you can undo it."
+          }
+        }
+      }
+    },
+    "%@ Procesador": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Processor"
           }
         }
       }
@@ -1231,12 +1251,12 @@
         }
       }
     },
-    "Disco": {
+    "Disco ocupado: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Disk"
+            "value": "Disk used: %@"
           }
         }
       }

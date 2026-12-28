@@ -11,12 +11,16 @@ struct OverviewView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 32) {
                 Hero(preview: { Task { preview = await model.preview(model.split.ready) } }, choose: openClean)
+                Folders { folder in
+                    folder.chooseInWindow()
+                    section = .organize
+                }
                 StatusCard {
                     appsTab = .open
                     section = .apps
                 }
             }
-            .pageWidth().padding(.top, 24).padding(.bottom, 24)
+            .pageWidth().padding(.top, 16).padding(.bottom, 24)
         }
         .scrollBounceBehavior(.basedOnSize)
         .refreshButton(isDisabled: model.isWorking) { Task { await model.scan() } }
@@ -37,7 +41,7 @@ private struct Hero: View {
     let choose: (Bool) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
+        VStack(alignment: .leading, spacing: 20) {
             if let report = model.report { result(report) } else if !model.hasScanned {
                 titles(String(localized: "Mirando tu Mac…"), String(localized: "Solo mira, no toca nada."))
                 ProgressView().controlSize(.small).frame(height: 36)
@@ -55,7 +59,7 @@ private struct Hero: View {
 
     @ViewBuilder private func result(_ report: CleanupReport) -> some View {
         titles(report.title, report.line)
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             Button("Hecho") { model.dismissReport() }.buttonStyle(.primaryPill)
             if !report.failures.isEmpty { link(String(localized: "\(report.failures.count) sin limpiar")) { choose(false) } }
         }
@@ -65,7 +69,7 @@ private struct Hero: View {
         let isWorthIt = model.isWorthCleaning, others = model.split.review.bytes
         titles(isWorthIt ? String(localized: "Puedes recuperar \(model.suggestedBytes.asSize)") : String(localized: "Tu Mac está al día"),
                isWorthIt ? String(localized: "Son archivos que tu Mac ya no necesita.") : String(localized: "No hay nada importante que limpiar."))
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 8) {
                 if isWorthIt { Button("Vista previa", action: preview).buttonStyle(.primaryPill).disabled(model.isWorking) }
                 Button(isWorthIt ? String(localized: "Elegir qué limpiar") : String(localized: "Ver detalles")) { choose(false) }.buttonStyle(.pill)
@@ -88,69 +92,106 @@ private struct Hero: View {
     }
 }
 
-/// Disco, memoria y procesador. Cada medidor es una vista aparte: al cambiar un número solo se redibuja él.
+private struct Folders: View {
+    let open: (KnownFolder) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            FoldersTitle()
+            HStack(spacing: 12) { ForEach(KnownFolder.quick) { folder in FolderButton(folder: folder, size: .home) { open(folder) } } }
+                .disabled(OrganizerStore.shared.isWorking)
+        }
+    }
+}
+
+/// Memoria, procesador y disco. Cada medidor es una vista aparte: al cambiar un número solo se redibuja él.
 private struct StatusCard: View {
     let showApps: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                Text("Estado").lettering(.section).accessibilityAddTraits(.isHeader)
-                Spacer()
-                Button("Ver apps", action: showApps).buttonStyle(.pill)
-            }
-            HStack(spacing: 16) {
-                DiskRing()
-                MemoryRing()
-                CPURing()
-            }
-        }
-        // Fijo: medir el contenido en cada lectura gasta procesador.
-        .frame(height: 188, alignment: .top).card()
-    }
-}
-
-private struct DiskRing: View {
-    @Environment(Monitor.self) private var monitor
-    var body: some View { Dial(title: String(localized: "Disco"), value: monitor.disk.fraction, detail: String(localized: "\(monitor.disk.free.asSize) libres")) }
-}
-
-private struct MemoryRing: View {
-    @Environment(Monitor.self) private var monitor
-    var body: some View {
-        let isTight = monitor.pressure != .normal
-        Dial(title: String(localized: "Memoria"), value: monitor.memory.fraction, detail: isTight ? monitor.pressure.title : nil, isCaution: isTight)
-    }
-}
-
-private struct CPURing: View {
-    @Environment(Monitor.self) private var monitor
-    var body: some View { Dial(title: String(localized: "Procesador"), value: monitor.cpu) }
-}
-
-private struct Dial: View {
-    @Environment(\.theme) private var theme
-    let title: String
-    let value: Double
-    var detail: String?
-    var isCaution = false
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Ring(value: value, color: theme.accent, track: theme.track).frame(width: 96, height: 96)
-                .overlay { Text(value.asPercent).lettering(.section) }
-            VStack(spacing: 4) {
-                Text(title).lettering(.strong)
-                // El hueco se reserva siempre: la tarjeta no cambia al cambiar la memoria.
-                HStack(spacing: 4) {
-                    if isCaution { CautionIcon() }
-                    Text(detail ?? " ").monospacedDigit().foregroundStyle(isCaution ? Palette.ink : Palette.muted)
+        Block(String(localized: "Estado")) {
+            VStack(alignment: .leading, spacing: 16) {
+                HStack(spacing: 8) {
+                    PressureLine()
+                    Spacer(minLength: 0)
+                    Button("Ver apps", action: showApps).buttonStyle(.pill)
                 }
-                .lineLimit(1)
+                HStack(alignment: .top, spacing: 24) {
+                    MemoryMeter()
+                    CPUMeter()
+                    DiskMeter()
+                }
+            }
+            // Fijo: medir el contenido en cada lectura gasta procesador.
+            .frame(height: 118, alignment: .top).card()
+        }
+    }
+}
+
+private struct PressureLine: View {
+    @Environment(Monitor.self) private var monitor
+    var body: some View {
+        let pressure = monitor.pressure
+        HStack(spacing: 8) {
+            if pressure.isTight { CautionIcon(size: 15) }
+            Text(pressure.headline).lettering(.strong)
+            Text(pressure.advice).foregroundStyle(Palette.muted)
+        }
+        .lineLimit(1).accessibilityElement(children: .combine)
+    }
+}
+
+private struct MemoryMeter: View {
+    @Environment(Monitor.self) private var monitor
+    @Environment(\.theme) private var theme
+    var body: some View {
+        let value = monitor.memory.fraction.asPercent
+        Meter(title: Text("\(figure(value)) Memoria"), spoken: "\(String(localized: "Memoria")), \(value), \(monitor.pressure.title.uncapitalized)") {
+            Sparkline(values: monitor.memoryHistory, color: theme.accent)
+        }
+    }
+}
+
+private struct CPUMeter: View {
+    @Environment(Monitor.self) private var monitor
+    @Environment(\.theme) private var theme
+    var body: some View {
+        let value = monitor.cpu.asPercent
+        Meter(title: Text("\(figure(value)) Procesador"), spoken: "\(String(localized: "Procesador")), \(value)") {
+            Sparkline(values: monitor.cpuHistory, color: theme.accent)
+        }
+    }
+}
+
+private struct DiskMeter: View {
+    @Environment(Monitor.self) private var monitor
+    @Environment(\.theme) private var theme
+    var body: some View {
+        let free = monitor.disk.free.asSize, used = String(localized: "Disco ocupado: \(monitor.disk.fraction.asPercent)")
+        Meter(title: Text("\(figure(free)) libres"), spoken: "\(String(localized: "\(free) libres")), \(used.uncapitalized)") {
+            VStack(alignment: .leading, spacing: 8) {
+                GeometryReader { proxy in Capsule().fill(theme.accent).frame(width: max(10, proxy.size.width * min(max(monitor.disk.fraction, 0), 1))) }
+                    .frame(height: 10).background(theme.track, in: .capsule).contrastBorder(Capsule())
+                Text(used).lettering(.caption).foregroundStyle(Palette.muted)
             }
         }
-        .frame(maxWidth: .infinity).frame(height: 144, alignment: .top)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel([title, value.asPercent, detail?.uncapitalized].compactMap(\.self).joined(separator: ", "))
+    }
+}
+
+private func figure(_ text: String) -> Text { Text(text).font(.system(size: 17, weight: .semibold)).foregroundStyle(Palette.ink) }
+
+/// La cifra, qué es y su dibujo. VoiceOver lo lee entero de una vez.
+private struct Meter<Chart: View>: View {
+    let title: Text
+    let spoken: String
+    @ViewBuilder let chart: Chart
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            title.monospacedDigit().foregroundStyle(Palette.muted).lineLimit(1).frame(height: 22)
+            chart.frame(height: 40, alignment: .bottom)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .accessibilityElement(children: .ignore).accessibilityLabel(spoken)
     }
 }

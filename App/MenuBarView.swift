@@ -98,7 +98,7 @@ private struct Status: View {
         PressureHeading(pressure: monitor.pressure)
             .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50, alignment: .topLeading)
             .overlay(alignment: .bottomTrailing) {
-                if monitor.pressure != .normal { Button("Ver apps") { MenuPanel.shared.showsApps = true }.buttonStyle(.pill) }
+                if monitor.pressure.isTight { Button("Ver apps") { MenuPanel.shared.showsApps = true }.buttonStyle(.pill) }
             }
             .overlay(alignment: .topTrailing) {
                 Menu("Más opciones", systemImage: "ellipsis") {
@@ -115,8 +115,7 @@ private struct Status: View {
 struct PressureHeading: View {
     let pressure: MemorySnapshot.Pressure
     var body: some View {
-        let isTight = pressure != .normal
-        MenuHeading(title: pressure.headline, line: isTight ? String(localized: "Cierra lo que no uses.") : String(localized: "No hace falta cerrar nada."), isCaution: isTight)
+        MenuHeading(title: pressure.headline, line: pressure.advice, isCaution: pressure.isTight)
     }
 }
 

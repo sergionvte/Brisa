@@ -84,6 +84,8 @@ extension MemorySnapshot.Pressure {
         }
     }
     var headline: String { String(localized: "La memoria \(title.uncapitalized)") }
+    var isTight: Bool { self != .normal }
+    var advice: String { isTight ? String(localized: "Cierra lo que no uses.") : String(localized: "No hace falta cerrar nada.") }
     var symbol: String {
         switch self {
         case .normal: "checkmark.circle.fill"
