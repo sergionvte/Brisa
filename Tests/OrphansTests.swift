@@ -69,6 +69,6 @@ final class OrphansTests: XCTestCase {
         XCTAssertNil(items[1].blockedReason)
         XCTAssertTrue(items[1].detail.contains("no consta ningún uso"))
         XCTAssertTrue(items[1].detail.contains("1 simulador"))
-        XCTAssertTrue(items.allSatisfy { !$0.isSuggested && $0.category.isPermanent })
+        XCTAssertTrue(items.allSatisfy { !$0.isSuggested && $0.fate == .lost })
     }
 }

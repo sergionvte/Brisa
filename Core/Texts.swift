@@ -17,7 +17,7 @@ func portion(_ part: String, of total: String) -> String {
 struct PreviewText: Equatable, Sendable {
     struct Row: Sendable {
         let bytes: Int64
-        var isPermanent = false
+        var fate = CleanupFate.trashed
         let isSkipped: Bool
     }
 
@@ -30,16 +30,16 @@ struct PreviewText: Equatable, Sendable {
 
     static func cleanup(_ rows: [Row]) -> PreviewText {
         let active = rows.filter { !$0.isSkipped }, shown = active.isEmpty ? rows : active
-        let trash = shown.filter { !$0.isPermanent }, permanent = shown.filter(\.isPermanent)
-        let action = permanent.isEmpty ? String(localized: "Mover a la papelera") : trash.isEmpty ? String(localized: "Borrar para siempre") : String(localized: "Limpiar y borrar")
+        func total(_ fates: CleanupFate...) -> String { shown.filter { fates.contains($0.fate) }.reduce(0) { $0 + $1.bytes }.asSize }
+        let has = Set(shown.map(\.fate)), freed = total(.freed, .lost), trashed = total(.trashed)
+        let action = has.contains(.lost) ? String(localized: "Borrar para siempre") : has.contains(.freed) ? String(localized: "Liberar \(freed)") : String(localized: "Mover a la papelera")
         guard !active.isEmpty else { return impossible(action) }
-        func total(_ rows: [Row]) -> String { rows.reduce(0) { $0 + $1.bytes }.asSize }
-        var parts: [String] = []
-        if !trash.isEmpty { parts.append(String(localized: "\(total(trash)) irán a la papelera")) }
-        if !permanent.isEmpty { parts.append(String(localized: "\(total(permanent)) se borrarán para siempre")) }
-        let recovery = permanent.isEmpty ? String(localized: "Podrás recuperarlo hasta que vacíes la papelera.")
-            : trash.isEmpty ? String(localized: "No se podrá recuperar.") : String(localized: "Solo podrás recuperar lo que va a la papelera.")
-        return .init(title: parts.joined(separator: String(localized: " y ")), line: "\(opening) \(recovery)", action: action)
+        guard has != [.trashed] else {
+            return .init(title: String(localized: "\(trashed) irán a la papelera"), line: String(localized: "Podrás recuperarlo hasta que vacíes la papelera."), action: action)
+        }
+        var lines = [has.contains(.lost) ? String(localized: "No se podrá recuperar.") : String(localized: "Tu Mac ya no lo necesita. Se borra al momento, sin pasar por la papelera.")]
+        if has.contains(.trashed) { lines.append(String(localized: "Otros \(trashed) irán a la papelera.")) }
+        return .init(title: String(localized: "Vas a liberar \(freed)"), line: lines.joined(separator: " "), action: action)
     }
 
     /// `folders`: la carpeta de destino de cada elemento que se movería.
@@ -54,11 +54,12 @@ struct PreviewText: Equatable, Sendable {
 
 extension CleanupReport {
     var title: String {
-        var parts: [String] = []
-        if trashedBytes > 0 { parts.append(String(localized: "\(trashedBytes.asSize) en la papelera")) }
-        if freedBytes > 0 { parts.append(String(localized: "\(freedBytes.asSize) borrados")) }
-        guard parts.isEmpty else { return parts.joined(separator: String(localized: " y ")) }
+        if freedBytes > 0 { return String(localized: "Has liberado \(freedBytes.asSize)") }
+        if trashedBytes > 0 { return String(localized: "\(trashedBytes.asSize) en la papelera") }
         return failures.isEmpty ? String(localized: "Limpieza terminada") : String(localized: "No se ha podido limpiar")
     }
-    var line: String? { trashedBytes > 0 ? String(localized: "Seguirán ocupando disco hasta que la vacíes.") : nil }
+    var line: String? {
+        guard trashedBytes > 0 else { return nil }
+        return freedBytes > 0 ? String(localized: "Otros \(trashedBytes.asSize) están en la papelera y ocuparán disco hasta que la vacíes.") : String(localized: "Seguirán ocupando disco hasta que la vacíes.")
+    }
 }

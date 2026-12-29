@@ -170,8 +170,8 @@ private struct CleanRow: View {
             Spacer(minLength: 0)
             if isWorthIt {
                 Button("Revisar") {
-                    UserDefaults.standard.set(CleanTab.system.rawValue, forKey: "cleanTab")
-                    open(.clean)
+                    model.opensPreview = true
+                    open(.home)
                 }
                 .buttonStyle(.pill).fixedSize().help("Se abre en Brisa").accessibilityLabel("Revisar \(model.suggestedBytes.asSize)")
             }

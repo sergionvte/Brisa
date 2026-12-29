@@ -80,8 +80,14 @@ struct Cleaner: Sendable {
                     if let reason = CleanupScanner.blockedReason(folder: url.lastPathComponent, category: item.category, running: running) {
                         throw BrisaError(reason)
                     }
-                    try operations.trash(url)
-                    report.trashedBytes += item.bytes
+                    if item.fate == .freed {
+                        guard policy.allowsFreeing(url) else { throw BrisaError.notAllowed }
+                        try operations.delete(url)
+                        report.freedBytes += item.bytes
+                    } else {
+                        try operations.trash(url)
+                        report.trashedBytes += item.bytes
+                    }
                 }
             } catch {
                 report.failures.append(.init(name: item.name, message: error.localizedDescription))

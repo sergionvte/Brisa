@@ -2,6 +2,16 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.17.0]
+
+### Changed
+- Freeing up space takes two clicks: “Free up space” in Home and confirm. Caches, logs and Xcode leftovers are now deleted right away instead of going to the Trash, so the space is free as soon as it finishes. The Return key never confirms it.
+- The preview is shorter: how much you’ll free up and one row per kind of file, with the detail a click away. The sheet fits what it shows.
+- Home shows the disk in a ring, with what you can free up in a lighter shade. When there’s little to clean but a lot to review, it offers that instead.
+- In Clean, each row says what it is in one line, and warnings no longer fill it with color.
+- Temporary files are no longer selected for you, and still go to the Trash. Empty ones, which macOS services and apps keep reserved, aren’t listed anymore.
+- “Review” in the menu bar panel opens the preview directly.
+
 ## [1.16.1]
 
 ### Fixed

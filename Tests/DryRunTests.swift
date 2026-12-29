@@ -26,8 +26,8 @@ final class DryRunTests: XCTestCase {
         }
         let report = cleaner.run([item("Library/Caches/com.foo.app", .caches), item("Library/Caches/com.bar.app", .caches), item(".Trash/b", .trash)],
                                  running: [RunningApp(bundleID: "com.bar.app", name: "Bar")])
-        XCTAssertEqual(report.trashedBytes, 1)
-        XCTAssertEqual(report.freedBytes, 1)
+        XCTAssertEqual(report.trashedBytes, 0)
+        XCTAssertEqual(report.freedBytes, 2)
         XCTAssertEqual(report.failures.map(\.name), ["Library/Caches/com.bar.app"])
 
         let finder = DevFolders(home: home)

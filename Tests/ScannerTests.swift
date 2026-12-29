@@ -43,15 +43,19 @@ final class ScannerTests: XCTestCase {
 
     func testOnlyOldTemporaryFilesAreOffered() throws {
         let tmp = home.appending(path: "tmp")
-        try write("tmp/viejo/a"); try write("tmp/mixto/viejo"); try write("tmp/mixto/nuevo"); try write("tmp/nuevo")
+        try write("tmp/viejo/a"); try write("tmp/mixto/viejo"); try write("tmp/mixto/nuevo"); try write("tmp/nuevo"); try write("tmp/studentd/a", bytes: 0)
         let old = [FileAttributeKey.modificationDate: Date.now.addingTimeInterval(-4 * 86_400)]
-        for path in ["viejo/a", "viejo", "mixto/viejo", "mixto"] {
+        for path in ["studentd/a", "studentd", "viejo/a", "viejo", "mixto/viejo", "mixto"] {
             try fm.setAttributes(old, ofItemAtPath: tmp.appending(path: path).path)
         }
         let policy = SafetyPolicy(home: home, temporaryRoots: [tmp])
         let items = CleanupScanner(policy: policy, simulators: { [] }).scan(running: [])
+        // Lo vacío no se enseña: suele ser de un servicio de macOS.
+        XCTAssertTrue(policy.allowsTemporary(tmp.appending(path: "studentd")))
         XCTAssertEqual(items.map(\.name), ["viejo"])
         XCTAssertEqual(items.first?.category, .temporary)
+        XCTAssertEqual(items.first?.isSuggested, false)
+        XCTAssertEqual(items.first?.fate, .trashed)
 
         // Si se vuelve a usar entre el análisis y la limpieza, se salva.
         try write("tmp/viejo/reciente")

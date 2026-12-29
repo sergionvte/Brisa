@@ -29,7 +29,7 @@ struct CleanupView: View {
                         BlockTitle(title: String(localized: "Revísalo antes"), value: split.review.bytes.asSize, isCaution: true, isOverRows: true)
                             .accessibilityFocused($isReviewFocused)
                         LazyVStack(spacing: 0) {
-                            CategoryRows(items: split.review, selection: $model.selection, expanded: $expandedReview, showsWarnings: true)
+                            CategoryRows(items: split.review, selection: $model.selection, expanded: $expandedReview, isReview: true)
                             if !split.blocked.isEmpty { blockedRows(split.blocked) }
                         }
                         .rowsCard()
@@ -51,7 +51,7 @@ struct CleanupView: View {
         .safeAreaInset(edge: .bottom) {
             if model.hasScanned && hasChoices {
                 ActionBar(summary: model.selection.isEmpty ? String(localized: "Marca lo que quieras limpiar") : String(localized: "\(model.selectedItems.bytes.asSize) marcados"),
-                          isWorking: model.isWorking, isEnabled: !model.selection.isEmpty) {
+                          isWorking: model.isWorking, isEnabled: !model.selection.isEmpty, title: String(localized: "Liberar espacio")) {
                     Task { preview = await model.preview(model.selectedItems) }
                 }
             }
@@ -88,26 +88,18 @@ private struct CategoryRows: View {
     let items: [CleanupItem]
     @Binding var selection: Set<CleanupItem.ID>
     @Binding var expanded: Set<CleanupCategory>
-    var showsWarnings = false
+    var isReview = false
 
     var body: some View {
         let groups = Dictionary(grouping: items, by: \.category)
         ForEach(CleanupCategory.allCases.filter { groups[$0] != nil }) { category in
             let items = groups[category] ?? []
-            DisclosureRow(title: category.title, value: items.bytes.asSize, isExpanded: $expanded.has(category)) {
+            DisclosureRow(title: category.title, value: items.bytes.asSize, note: category.note(isReview: isReview), isExpanded: $expanded.has(category)) {
                 GroupCheckbox(title: String(localized: "Marcar \(category.title)"), ids: Set(items.map(\.id)), selection: $selection)
             } lead: {
                 Glyph(icon: category.icon, size: 28)
             }
-            // A la vista sin desplegar: se lee antes de marcar.
-            if showsWarnings, let warning = category.loss ?? category.caution {
-                Notice(warning, isDanger: category.loss != nil).inRow()
-            }
             if expanded.contains(category) {
-                if !showsWarnings || category.loss == nil {
-                    Text(category.note).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 36).padding(.trailing, 8).padding(.bottom, 4)
-                }
                 ForEach(items) { ItemRow(name: $0.name, detail: $0.detail, bytes: $0.bytes, url: $0.url, isOn: $selection.has($0.id)) }
             }
         }

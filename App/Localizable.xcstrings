@@ -11,6 +11,16 @@
         }
       }
     },
+    "%@ (copia)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (copy)"
+          }
+        }
+      }
+    },
     "%@ Memoria": {
       "localizations": {
         "en": {
@@ -57,16 +67,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "%@ to %@."
-          }
-        }
-      }
-    },
-    "%@ borrados": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ deleted"
           }
         }
       }
@@ -231,16 +231,6 @@
         }
       }
     },
-    "%@ se borrarán para siempre": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ will be deleted forever"
-          }
-        }
-      }
-    },
     "%lld archivos con cambios": {
       "localizations": {
         "en": {
@@ -371,6 +361,26 @@
         }
       }
     },
+    "Abajo derecha": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom right"
+          }
+        }
+      }
+    },
+    "Abajo izquierda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom left"
+          }
+        }
+      }
+    },
     "Abiertas": {
       "localizations": {
         "en": {
@@ -387,6 +397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens links in another tab or closes tabs."
+          }
+        }
+      }
+    },
+    "Abrir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open"
           }
         }
       }
@@ -421,6 +441,36 @@
         }
       }
     },
+    "Abrir en Notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open in Notes"
+          }
+        }
+      }
+    },
+    "Acerca el puntero al borde derecho de la pantalla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the right edge of the screen."
+          }
+        }
+      }
+    },
+    "Acerca el puntero al borde izquierdo de la pantalla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the left edge of the screen."
+          }
+        }
+      }
+    },
     "Activa Brisa en Accesibilidad para usar estas opciones. No lee lo que escribes.": {
       "localizations": {
         "en": {
@@ -451,6 +501,16 @@
         }
       }
     },
+    "Actualizar Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Brisa"
+          }
+        }
+      }
+    },
     "Actívala en Acceso total al disco y vuelve a abrirla.": {
       "localizations": {
         "en": {
@@ -471,12 +531,42 @@
         }
       }
     },
+    "Adelantar o retroceder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip forward or back"
+          }
+        }
+      }
+    },
+    "Adelantar va de 5 en 5 segundos y mueve lo que salga en «Ahora suena». Con Música o Spotify, macOS puede pedir permiso la primera vez. Otras apps pueden no permitirlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipping moves 5 seconds per step, in whatever “Now Playing” shows. With Music or Spotify, macOS may ask for permission the first time. Other apps may not allow it."
+          }
+        }
+      }
+    },
     "Ahora no se puede hacer": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "This can’t be done right now"
+          }
+        }
+      }
+    },
+    "Ahora se guardan solo en este Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They’re currently kept only on this Mac."
           }
         }
       }
@@ -507,6 +597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It still sleeps when you close the lid."
+          }
+        }
+      }
+    },
+    "Al deslizar recorres las ventanas; al levantar el dedo vas a la elegida.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide to go through your windows; lift your finger to go to the one you picked."
           }
         }
       }
@@ -591,6 +691,26 @@
         }
       }
     },
+    "Arriba derecha": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top right"
+          }
+        }
+      }
+    },
+    "Arriba izquierda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top left"
+          }
+        }
+      }
+    },
     "Aspecto": {
       "localizations": {
         "en": {
@@ -651,6 +771,16 @@
         }
       }
     },
+    "Azul": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blue"
+          }
+        }
+      }
+    },
     "Añade ⌘, ⌥ o ⌃: es la tecla que se mantiene mientras eliges.": {
       "localizations": {
         "en": {
@@ -681,6 +811,26 @@
         }
       }
     },
+    "Bloquear el teclado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock the keyboard"
+          }
+        }
+      }
+    },
+    "Bloquear la pantalla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock the screen"
+          }
+        }
+      }
+    },
     "Bordes": {
       "localizations": {
         "en": {
@@ -701,6 +851,26 @@
         }
       }
     },
+    "Bordes: desliza un dedo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edges: slide a finger"
+          }
+        }
+      }
+    },
+    "Borrar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
     "Borrar para siempre": {
       "localizations": {
         "en": {
@@ -711,12 +881,42 @@
         }
       }
     },
+    "Borrar…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete…"
+          }
+        }
+      }
+    },
     "Bosque": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Forest"
+          }
+        }
+      }
+    },
+    "Brillo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brightness"
+          }
+        }
+      }
+    },
+    "Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa"
           }
         }
       }
@@ -801,6 +1001,16 @@
         }
       }
     },
+    "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa only reads that folder: its 30 most recent notes. You don’t need to keep Notes open: Brisa opens it hidden for a moment and closes it. macOS asks for permission the first time."
+          }
+        }
+      }
+    },
     "Brisa ya está ordenando.": {
       "localizations": {
         "en": {
@@ -851,6 +1061,36 @@
         }
       }
     },
+    "Buscando…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        }
+      }
+    },
+    "Buscar actualizaciones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for updates"
+          }
+        }
+      }
+    },
+    "Buscar actualizaciones…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check for Updates…"
+          }
+        }
+      }
+    },
     "Buscar app": {
       "localizations": {
         "en": {
@@ -891,6 +1131,36 @@
         }
       }
     },
+    "Cachés: sirven para ir más rápido y vuelven a crearse solos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Caches: they make things faster and are created again on their own."
+          }
+        }
+      }
+    },
+    "Cambiar de canción": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change track"
+          }
+        }
+      }
+    },
+    "Cambiar de escritorio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch desktops"
+          }
+        }
+      }
+    },
     "Cambiar de ventana": {
       "localizations": {
         "en": {
@@ -921,12 +1191,52 @@
         }
       }
     },
+    "Canción anterior": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous track"
+          }
+        }
+      }
+    },
+    "Canción siguiente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next track"
+          }
+        }
+      }
+    },
+    "Carpeta de Notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes folder"
+          }
+        }
+      }
+    },
     "Carpeta: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Folder: %@"
+          }
+        }
+      }
+    },
+    "Casilla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checkbox"
           }
         }
       }
@@ -1021,6 +1331,16 @@
         }
       }
     },
+    "Color": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Color"
+          }
+        }
+      }
+    },
     "Como Alt + Tab en Windows, con todas las ventanas a la vista.": {
       "localizations": {
         "en": {
@@ -1071,32 +1391,12 @@
         }
       }
     },
-    "Cuidado: puede haber datos tuyos, como partidas guardadas o bases de datos. Revisa cada uno.": {
+    "Copia": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Careful: there may be data of yours, such as saved games or databases. Review each one."
-          }
-        }
-      }
-    },
-    "Cuidado: son versiones archivadas de tus apps y Xcode no puede volver a crearlas.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Careful: these are archived versions of your apps, and Xcode can’t recreate them."
-          }
-        }
-      }
-    },
-    "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Careful: its simulators will stop working until you download the system again in Xcode."
+            "value": "Copy"
           }
         }
       }
@@ -1141,12 +1441,32 @@
         }
       }
     },
-    "Datos de apps que ya no encuentro en tu Mac.": {
+    "De abajo": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Data from apps that are no longer on your Mac."
+            "value": "Bottom"
+          }
+        }
+      }
+    },
+    "De arriba": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top"
+          }
+        }
+      }
+    },
+    "Dejar a la vista": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep in view"
           }
         }
       }
@@ -1167,6 +1487,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Inside %@. Nothing is overwritten."
+          }
+        }
+      }
+    },
+    "Derecho": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
           }
         }
       }
@@ -1251,6 +1581,26 @@
         }
       }
     },
+    "Desliza justo por el borde. El puntero no se mueve mientras tanto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide right along the edge. The pointer stays still meanwhile."
+          }
+        }
+      }
+    },
+    "Desliza por un borde o toca dos veces una esquina.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide along an edge or tap a corner twice."
+          }
+        }
+      }
+    },
     "Despierto": {
       "localizations": {
         "en": {
@@ -1301,6 +1651,16 @@
         }
       }
     },
+    "El botón de encendido y Touch ID siguen funcionando: no los mantengas pulsados.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power button and Touch ID still work: don’t hold them down."
+          }
+        }
+      }
+    },
     "El resto, por memoria": {
       "localizations": {
         "en": {
@@ -1341,12 +1701,12 @@
         }
       }
     },
-    "Elegir qué limpiar": {
+    "Elegir qué borrar": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Choose what to clean"
+            "value": "Choose what to delete"
           }
         }
       }
@@ -1401,6 +1761,16 @@
         }
       }
     },
+    "En Notas, al día": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In Notes, up to date"
+          }
+        }
+      }
+    },
     "Encendido": {
       "localizations": {
         "en": {
@@ -1447,6 +1817,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "I understand that I’ll lose work that isn’t pushed anywhere in: %@"
+          }
+        }
+      }
+    },
+    "Enviando a Notas…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sending to Notes…"
           }
         }
       }
@@ -1501,6 +1881,16 @@
         }
       }
     },
+    "Esquinas: toca dos veces": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corners: tap twice"
+          }
+        }
+      }
+    },
     "Estado": {
       "localizations": {
         "en": {
@@ -1547,6 +1937,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Needs access"
+          }
+        }
+      }
+    },
+    "Falta permiso para usar Notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permission to use Notes is missing"
           }
         }
       }
@@ -1661,6 +2061,16 @@
         }
       }
     },
+    "Has liberado %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You freed up %@"
+          }
+        }
+      }
+    },
     "Hasta %@": {
       "localizations": {
         "en": {
@@ -1701,12 +2111,12 @@
         }
       }
     },
-    "Hay otros %@ que conviene revisar antes": {
+    "Hay otros %@ que puedes revisar": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Another %@ should be reviewed first"
+            "value": "There’s another %@ you can review"
           }
         }
       }
@@ -1811,6 +2221,16 @@
         }
       }
     },
+    "Instalando la versión %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing version %@…"
+          }
+        }
+      }
+    },
     "Invertir": {
       "localizations": {
         "en": {
@@ -1837,6 +2257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Go"
+          }
+        }
+      }
+    },
+    "Izquierdo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
           }
         }
       }
@@ -1871,6 +2301,16 @@
         }
       }
     },
+    "La carpeta ya no está en Notas. Elige otra.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The folder is no longer in Notes. Choose another one."
+          }
+        }
+      }
+    },
     "La cifra de cada app incluye sus procesos auxiliares. En Safari no incluye las pestañas, que macOS cuenta aparte.": {
       "localizations": {
         "en": {
@@ -1897,6 +2337,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "The wheel or the trackpad, the other way around."
+          }
+        }
+      }
+    },
+    "La versión %@ está lista. Brisa se cerrará y se volverá a abrir.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is ready. Brisa will quit and open again."
+          }
+        }
+      }
+    },
+    "La versión %@ ya se puede descargar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is ready to download."
+          }
+        }
+      }
+    },
+    "Lado de la pantalla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side of the screen"
           }
         }
       }
@@ -1931,6 +2401,26 @@
         }
       }
     },
+    "Liberar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free up %@"
+          }
+        }
+      }
+    },
+    "Liberar espacio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Free up space"
+          }
+        }
+      }
+    },
     "Limpiar": {
       "localizations": {
         "en": {
@@ -1951,16 +2441,6 @@
         }
       }
     },
-    "Limpiar y borrar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Clean and delete"
-          }
-        }
-      }
-    },
     "Limpieza terminada": {
       "localizations": {
         "en": {
@@ -1971,12 +2451,32 @@
         }
       }
     },
+    "Lista": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "List"
+          }
+        }
+      }
+    },
     "Listo para limpiar": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Ready to clean"
+          }
+        }
+      }
+    },
+    "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taps in a corner you’re using don’t click. Pressing still does."
           }
         }
       }
@@ -2141,6 +2641,16 @@
         }
       }
     },
+    "Mission Control": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mission Control"
+          }
+        }
+      }
+    },
     "Mostrar en Finder": {
       "localizations": {
         "en": {
@@ -2191,12 +2701,32 @@
         }
       }
     },
+    "Más…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More…"
+          }
+        }
+      }
+    },
     "Nada que quitar": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Nothing to remove"
+          }
+        }
+      }
+    },
+    "Nadie los ha tocado en 3 días. Van a la papelera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody has touched them in 3 days. They go to the Trash."
           }
         }
       }
@@ -2217,6 +2747,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "None on"
+          }
+        }
+      }
+    },
+    "No del todo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not fully"
+          }
+        }
+      }
+    },
+    "No encuentro la carpeta de Notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t find the Notes folder"
           }
         }
       }
@@ -2287,6 +2837,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Its technology wasn’t recognized."
+          }
+        }
+      }
+    },
+    "No se ha podido consultar. Prueba otra vez en un rato.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t check. Try again in a while."
+          }
+        }
+      }
+    },
+    "No se ha podido instalar. Tu versión sigue como estaba.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t install it. Your version hasn’t changed."
           }
         }
       }
@@ -2401,12 +2971,102 @@
         }
       }
     },
+    "Nota": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note"
+          }
+        }
+      }
+    },
+    "Nota nueva": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New note"
+          }
+        }
+      }
+    },
+    "Notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes"
+          }
+        }
+      }
+    },
+    "Notas en el borde": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edge notes"
+          }
+        }
+      }
+    },
+    "Notas la guarda 30 días.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes keeps it for 30 days."
+          }
+        }
+      }
+    },
+    "Notas no ha respondido. Lo que escribas sigue guardado en este Mac.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes didn’t respond. What you write is still saved on this Mac."
+          }
+        }
+      }
+    },
+    "Notas no responde": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes isn’t responding"
+          }
+        }
+      }
+    },
     "Notas que dejan las apps sobre su funcionamiento.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Notes that apps leave about how they’re running."
+          }
+        }
+      }
+    },
+    "Nueva": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
+          }
+        }
+      }
+    },
+    "Ocultarlas cuando haya una app a pantalla completa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide them when an app is in full screen"
           }
         }
       }
@@ -2561,6 +3221,26 @@
         }
       }
     },
+    "Otros %@ están en la papelera y ocuparán disco hasta que la vacíes.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another %@ is in the Trash and will take up space until you empty it."
+          }
+        }
+      }
+    },
+    "Otros %@ irán a la papelera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Another %@ will go to the Trash."
+          }
+        }
+      }
+    },
     "Papelera": {
       "localizations": {
         "en": {
@@ -2571,12 +3251,62 @@
         }
       }
     },
+    "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To unlock it, turn off this switch or click “Keyboard” in the menu bar panel."
+          }
+        }
+      }
+    },
+    "Para limpiarlo sin escribir nada. El ratón sigue funcionando.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So you can clean it without typing anything. The mouse keeps working."
+          }
+        }
+      }
+    },
+    "Para sincronizar, activa Notas dentro de Brisa en Automatización.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To sync, turn on Notes under Brisa in Automation."
+          }
+        }
+      }
+    },
     "Para ver miniaturas en lugar de iconos, activa Brisa en Grabación de pantalla y vuelve a abrirla.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "To see previews instead of icons, turn on Brisa in Screen Recording and open it again."
+          }
+        }
+      }
+    },
+    "Pausar o reanudar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause or resume"
+          }
+        }
+      }
+    },
+    "Pendiente de enviar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Waiting to be sent"
           }
         }
       }
@@ -2607,6 +3337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Little to clean"
+          }
+        }
+      }
+    },
+    "Podrás actualizar cuando Brisa termine lo que está haciendo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can update when Brisa finishes what it’s doing."
           }
         }
       }
@@ -2681,6 +3421,16 @@
         }
       }
     },
+    "Puede haber datos tuyos, como partidas guardadas. Revisa cada uno.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There may be data of yours, such as saved games. Check each one."
+          }
+        }
+      }
+    },
     "Puede tener datos tuyos": {
       "localizations": {
         "en": {
@@ -2701,12 +3451,22 @@
         }
       }
     },
-    "Puedes recuperar %@": {
+    "Puedes liberar %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You can recover %@"
+            "value": "You can free up %@"
+          }
+        }
+      }
+    },
+    "Puedes liberar hasta %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can free up to %@"
           }
         }
       }
@@ -2901,6 +3661,16 @@
         }
       }
     },
+    "Rosa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pink"
+          }
+        }
+      }
+    },
     "Salir de Brisa": {
       "localizations": {
         "en": {
@@ -2921,6 +3691,16 @@
         }
       }
     },
+    "Se abre en el navegador": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens in your browser"
+          }
+        }
+      }
+    },
     "Se borran del todo, con las apps y datos que tengan dentro.": {
       "localizations": {
         "en": {
@@ -2937,6 +3717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Deleted forever"
+          }
+        }
+      }
+    },
+    "Se guarda en Notas al escribir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved to Notes as you type"
           }
         }
       }
@@ -3161,16 +3951,6 @@
         }
       }
     },
-    "Se usaron un momento y nadie los ha tocado en 3 días.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "They were used briefly and nothing has touched them in 3 days."
-          }
-        }
-      }
-    },
     "Se vacía del todo y no se puede recuperar.": {
       "localizations": {
         "en": {
@@ -3261,6 +4041,16 @@
         }
       }
     },
+    "Silenciar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute"
+          }
+        }
+      }
+    },
     "Simuladores": {
       "localizations": {
         "en": {
@@ -3341,6 +4131,16 @@
         }
       }
     },
+    "Solo en este Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only on this Mac"
+          }
+        }
+      }
+    },
     "Solo hay historial de Git": {
       "localizations": {
         "en": {
@@ -3361,12 +4161,22 @@
         }
       }
     },
-    "Solo podrás recuperar lo que va a la papelera.": {
+    "Solo se conecta a GitHub cuando lo pulsas.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "You’ll only be able to recover what goes to the Trash."
+            "value": "It only connects to GitHub when you click."
+          }
+        }
+      }
+    },
+    "Soltar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unpin"
           }
         }
       }
@@ -3391,6 +4201,16 @@
         }
       }
     },
+    "Sus simuladores no funcionarán hasta que los descargues otra vez en Xcode.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Their simulators won’t work until you download them again in Xcode."
+          }
+        }
+      }
+    },
     "Sustituye al ⌘ Tab de macOS mientras está encendido.": {
       "localizations": {
         "en": {
@@ -3401,12 +4221,12 @@
         }
       }
     },
-    "También llamados cachés. Sirven para ir más rápido y vuelven a crearse solos.": {
+    "También se desbloquea solo al bloquear la pantalla, al dormirse el Mac y al salir de Brisa.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Also called caches. They make things faster and are recreated automatically."
+            "value": "It also unlocks by itself when the screen locks, the Mac goes to sleep or you quit Brisa."
           }
         }
       }
@@ -3421,12 +4241,42 @@
         }
       }
     },
+    "Teclado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard"
+          }
+        }
+      }
+    },
+    "Teclado bloqueado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard locked"
+          }
+        }
+      }
+    },
     "Tema": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Theme"
+          }
+        }
+      }
+    },
+    "Texto de la nota": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note text"
           }
         }
       }
@@ -3441,12 +4291,32 @@
         }
       }
     },
+    "Tiene fotos, listas, casillas o formato de Notas. Aquí solo se lee el texto, para no estropearla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It has photos, lists, checklists or formatting from Notes. Here you can only read the text, so nothing gets lost."
+          }
+        }
+      }
+    },
     "Tiene un simulador encendido.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "One of its simulators is running."
+          }
+        }
+      }
+    },
+    "Tienes la última versión.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You have the latest version."
           }
         }
       }
@@ -3551,6 +4421,16 @@
         }
       }
     },
+    "Tu Mac ya no lo necesita. Se borra al momento, sin pasar por la papelera.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your Mac no longer needs it. It’s deleted right away, without going through the Trash."
+          }
+        }
+      }
+    },
     "Tus archivos siguen donde estaban.": {
       "localizations": {
         "en": {
@@ -3561,12 +4441,42 @@
         }
       }
     },
+    "Título": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Title"
+          }
+        }
+      }
+    },
     "Tú decides": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "You decide"
+          }
+        }
+      }
+    },
+    "Tú eliges qué se borra.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You choose what gets deleted."
+          }
+        }
+      }
+    },
+    "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An open app protects what you type in it, and keys still work there. Click another window before cleaning."
           }
         }
       }
@@ -3611,6 +4521,26 @@
         }
       }
     },
+    "Vas a liberar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You’ll free up %@"
+          }
+        }
+      }
+    },
+    "Ventana anterior": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous window"
+          }
+        }
+      }
+    },
     "Ventanas": {
       "localizations": {
         "en": {
@@ -3627,6 +4557,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "See apps"
+          }
+        }
+      }
+    },
+    "Ver descarga": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View download"
           }
         }
       }
@@ -3661,6 +4601,36 @@
         }
       }
     },
+    "Verde": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Green"
+          }
+        }
+      }
+    },
+    "Verlas también en el iPhone, con la app Notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See them on your iPhone too, with the Notes app"
+          }
+        }
+      }
+    },
+    "Versiones archivadas de tus apps: Xcode no puede volver a crearlas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived versions of your apps: Xcode can’t create them again."
+          }
+        }
+      }
+    },
     "Versiones archivadas: sirven para leer los fallos de lo ya publicado": {
       "localizations": {
         "en": {
@@ -3671,12 +4641,12 @@
         }
       }
     },
-    "Versiones de iOS y watchOS que descargó Xcode.": {
+    "Versión %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "iOS and watchOS versions downloaded by Xcode."
+            "value": "Version %@"
           }
         }
       }
@@ -3711,6 +4681,16 @@
         }
       }
     },
+    "Violeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Violet"
+          }
+        }
+      }
+    },
     "Vista previa": {
       "localizations": {
         "en": {
@@ -3737,6 +4717,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preview: nothing has been touched yet. The app and whatever you select will go to the Trash."
+          }
+        }
+      }
+    },
+    "Volumen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
           }
         }
       }
@@ -3771,12 +4761,12 @@
         }
       }
     },
-    "Xcode los regenera al compilar, salvo las versiones archivadas.": {
+    "Xcode los vuelve a crear al compilar.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xcode regenerates them when you build, except archived versions."
+            "value": "Xcode creates them again when it builds."
           }
         }
       }
@@ -3987,6 +4977,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "on"
+          }
+        }
+      }
+    },
+    "libres": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "free"
           }
         }
       }
@@ -4211,436 +5211,6 @@
         }
       }
     },
-    "último uso el %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "last used on %@"
-          }
-        }
-      }
-    },
-    "%@ (copia)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ (copy)"
-          }
-        }
-      }
-    },
-    "Abrir": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open"
-          }
-        }
-      }
-    },
-    "Abrir en Notas": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Open in Notes"
-          }
-        }
-      }
-    },
-    "Acerca el puntero al borde derecho de la pantalla.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move the pointer to the right edge of the screen."
-          }
-        }
-      }
-    },
-    "Ahora se guardan solo en este Mac.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "They’re currently kept only on this Mac."
-          }
-        }
-      }
-    },
-    "Azul": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Blue"
-          }
-        }
-      }
-    },
-    "Borrar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete"
-          }
-        }
-      }
-    },
-    "Borrar…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Delete…"
-          }
-        }
-      }
-    },
-    "Brisa": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brisa"
-          }
-        }
-      }
-    },
-    "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brisa only reads that folder: its 30 most recent notes. You don’t need to keep Notes open: Brisa opens it hidden for a moment and closes it. macOS asks for permission the first time."
-          }
-        }
-      }
-    },
-    "Carpeta de Notas": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notes folder"
-          }
-        }
-      }
-    },
-    "Casilla": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checkbox"
-          }
-        }
-      }
-    },
-    "Color": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Color"
-          }
-        }
-      }
-    },
-    "Copia": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy"
-          }
-        }
-      }
-    },
-    "Dejar a la vista": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keep in view"
-          }
-        }
-      }
-    },
-    "En Notas, al día": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "In Notes, up to date"
-          }
-        }
-      }
-    },
-    "Enviando a Notas…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Sending to Notes…"
-          }
-        }
-      }
-    },
-    "Falta permiso para usar Notas": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Permission to use Notes is missing"
-          }
-        }
-      }
-    },
-    "La carpeta ya no está en Notas. Elige otra.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The folder is no longer in Notes. Choose another one."
-          }
-        }
-      }
-    },
-    "Lista": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "List"
-          }
-        }
-      }
-    },
-    "Más…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More…"
-          }
-        }
-      }
-    },
-    "No encuentro la carpeta de Notas": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Can’t find the Notes folder"
-          }
-        }
-      }
-    },
-    "Nota": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Note"
-          }
-        }
-      }
-    },
-    "Nota nueva": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New note"
-          }
-        }
-      }
-    },
-    "Notas": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notes"
-          }
-        }
-      }
-    },
-    "Notas en el borde": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edge notes"
-          }
-        }
-      }
-    },
-    "Notas la guarda 30 días.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notes keeps it for 30 days."
-          }
-        }
-      }
-    },
-    "Notas no ha respondido. Lo que escribas sigue guardado en este Mac.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notes didn’t respond. What you write is still saved on this Mac."
-          }
-        }
-      }
-    },
-    "Notas no responde": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Notes isn’t responding"
-          }
-        }
-      }
-    },
-    "Nueva": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "New"
-          }
-        }
-      }
-    },
-    "Para sincronizar, activa Notas dentro de Brisa en Automatización.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To sync, turn on Notes under Brisa in Automation."
-          }
-        }
-      }
-    },
-    "Pendiente de enviar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Waiting to be sent"
-          }
-        }
-      }
-    },
-    "Rosa": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pink"
-          }
-        }
-      }
-    },
-    "Se guarda en Notas al escribir": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Saved to Notes as you type"
-          }
-        }
-      }
-    },
-    "Solo en este Mac": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Only on this Mac"
-          }
-        }
-      }
-    },
-    "Soltar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unpin"
-          }
-        }
-      }
-    },
-    "Texto de la nota": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Note text"
-          }
-        }
-      }
-    },
-    "Tiene fotos, listas, casillas o formato de Notas. Aquí solo se lee el texto, para no estropearla.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It has photos, lists, checklists or formatting from Notes. Here you can only read the text, so nothing gets lost."
-          }
-        }
-      }
-    },
-    "Título": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Title"
-          }
-        }
-      }
-    },
-    "Verde": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Green"
-          }
-        }
-      }
-    },
-    "Verlas también en el iPhone, con la app Notas": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See them on your iPhone too, with the Notes app"
-          }
-        }
-      }
-    },
-    "Violeta": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Violet"
-          }
-        }
-      }
-    },
     "Ámbar": {
       "localizations": {
         "en": {
@@ -4651,542 +5221,12 @@
         }
       }
     },
-    "Buscar actualizaciones": {
+    "último uso el %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Check for updates"
-          }
-        }
-      }
-    },
-    "Buscar actualizaciones…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Check for Updates…"
-          }
-        }
-      }
-    },
-    "Buscando…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Checking…"
-          }
-        }
-      }
-    },
-    "Solo se conecta a GitHub cuando lo pulsas.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It only connects to GitHub when you click."
-          }
-        }
-      }
-    },
-    "Tienes la última versión.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You have the latest version."
-          }
-        }
-      }
-    },
-    "La versión %@ ya se puede descargar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ is ready to download."
-          }
-        }
-      }
-    },
-    "No se ha podido consultar. Prueba otra vez en un rato.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn’t check. Try again in a while."
-          }
-        }
-      }
-    },
-    "Versión %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@"
-          }
-        }
-      }
-    },
-    "Ver descarga": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "View download"
-          }
-        }
-      }
-    },
-    "Se abre en el navegador": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Opens in your browser"
-          }
-        }
-      }
-    },
-    "Podrás actualizar cuando Brisa termine lo que está haciendo.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can update when Brisa finishes what it’s doing."
-          }
-        }
-      }
-    },
-    "La versión %@ está lista. Brisa se cerrará y se volverá a abrir.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Version %@ is ready. Brisa will quit and open again."
-          }
-        }
-      }
-    },
-    "Instalando la versión %@…": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Installing version %@…"
-          }
-        }
-      }
-    },
-    "No se ha podido instalar. Tu versión sigue como estaba.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Couldn’t install it. Your version hasn’t changed."
-          }
-        }
-      }
-    },
-    "Actualizar Brisa": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Update Brisa"
-          }
-        }
-      }
-    },
-    "Bloquear el teclado": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lock the keyboard"
-          }
-        }
-      }
-    },
-    "Teclado": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keyboard"
-          }
-        }
-      }
-    },
-    "Teclado bloqueado": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Keyboard locked"
-          }
-        }
-      }
-    },
-    "No del todo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Not fully"
-          }
-        }
-      }
-    },
-    "Para limpiarlo sin escribir nada. El ratón sigue funcionando.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "So you can clean it without typing anything. The mouse keeps working."
-          }
-        }
-      }
-    },
-    "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "An open app protects what you type in it, and keys still work there. Click another window before cleaning."
-          }
-        }
-      }
-    },
-    "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To unlock it, turn off this switch or click “Keyboard” in the menu bar panel."
-          }
-        }
-      }
-    },
-    "También se desbloquea solo al bloquear la pantalla, al dormirse el Mac y al salir de Brisa.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It also unlocks by itself when the screen locks, the Mac goes to sleep or you quit Brisa."
-          }
-        }
-      }
-    },
-    "El botón de encendido y Touch ID siguen funcionando: no los mantengas pulsados.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The power button and Touch ID still work: don’t hold them down."
-          }
-        }
-      }
-    },
-    "Izquierdo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Left"
-          }
-        }
-      }
-    },
-    "Derecho": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Right"
-          }
-        }
-      }
-    },
-    "De arriba": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top"
-          }
-        }
-      }
-    },
-    "De abajo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bottom"
-          }
-        }
-      }
-    },
-    "Arriba izquierda": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top left"
-          }
-        }
-      }
-    },
-    "Arriba derecha": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Top right"
-          }
-        }
-      }
-    },
-    "Abajo izquierda": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bottom left"
-          }
-        }
-      }
-    },
-    "Abajo derecha": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bottom right"
-          }
-        }
-      }
-    },
-    "Volumen": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volume"
-          }
-        }
-      }
-    },
-    "Brillo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brightness"
-          }
-        }
-      }
-    },
-    "Adelantar o retroceder": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skip forward or back"
-          }
-        }
-      }
-    },
-    "Cambiar de canción": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Change track"
-          }
-        }
-      }
-    },
-    "Cambiar de escritorio": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Switch desktops"
-          }
-        }
-      }
-    },
-    "Pausar o reanudar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pause or resume"
-          }
-        }
-      }
-    },
-    "Canción siguiente": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Next track"
-          }
-        }
-      }
-    },
-    "Canción anterior": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous track"
-          }
-        }
-      }
-    },
-    "Silenciar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mute"
-          }
-        }
-      }
-    },
-    "Ventana anterior": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Previous window"
-          }
-        }
-      }
-    },
-    "Mission Control": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Mission Control"
-          }
-        }
-      }
-    },
-    "Bloquear la pantalla": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lock the screen"
-          }
-        }
-      }
-    },
-    "Bordes: desliza un dedo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Edges: slide a finger"
-          }
-        }
-      }
-    },
-    "Esquinas: toca dos veces": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Corners: tap twice"
-          }
-        }
-      }
-    },
-    "Desliza por un borde o toca dos veces una esquina.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide along an edge or tap a corner twice."
-          }
-        }
-      }
-    },
-    "Desliza justo por el borde. El puntero no se mueve mientras tanto.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide right along the edge. The pointer stays still meanwhile."
-          }
-        }
-      }
-    },
-    "Al deslizar recorres las ventanas; al levantar el dedo vas a la elegida.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide to go through your windows; lift your finger to go to the one you picked."
-          }
-        }
-      }
-    },
-    "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Taps in a corner you’re using don’t click. Pressing still does."
-          }
-        }
-      }
-    },
-    "Adelantar va de 5 en 5 segundos y mueve lo que salga en «Ahora suena». Con Música o Spotify, macOS puede pedir permiso la primera vez. Otras apps pueden no permitirlo.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Skipping moves 5 seconds per step, in whatever “Now Playing” shows. With Music or Spotify, macOS may ask for permission the first time. Other apps may not allow it."
-          }
-        }
-      }
-    },
-    "Ocultarlas cuando haya una app a pantalla completa": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hide them when an app is in full screen"
-          }
-        }
-      }
-    },
-    "Acerca el puntero al borde izquierdo de la pantalla.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move the pointer to the left edge of the screen."
-          }
-        }
-      }
-    },
-    "Lado de la pantalla": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Side of the screen"
+            "value": "last used on %@"
           }
         }
       }

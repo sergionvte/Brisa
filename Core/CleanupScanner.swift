@@ -21,7 +21,7 @@ struct CleanupScanner: Sendable {
                 let bytes = Self.size(of: url)
                 guard bytes >= Self.minimumBytes else { continue }
                 let name = url.lastPathComponent
-                let isArchive = root.hasSuffix("Archives")
+                let isArchive = root == SafetyPolicy.archivesRoot
                 items.append(CleanupItem(
                     name: name, detail: isArchive ? String(localized: "Versiones archivadas: sirven para leer los fallos de lo ya publicado") : "~/" + root, bytes: bytes, category: category, target: .file(url),
                     blockedReason: Self.blockedReason(folder: name, category: category, running: running),
@@ -38,7 +38,10 @@ struct CleanupScanner: Sendable {
         }
         for root in policy.temporaryRoots {
             for url in Self.children(of: root) where policy.allowsTemporary(url) {
-                items.append(CleanupItem(name: url.lastPathComponent, detail: String(localized: "Más de 3 días sin usarse"), bytes: Self.size(of: url),
+                // Casi todo son carpetas vacías que macOS y las apps tienen reservadas: no dan espacio y no hay por qué tocarlas.
+                let bytes = Self.size(of: url)
+                guard bytes >= Self.minimumBytes else { continue }
+                items.append(CleanupItem(name: url.lastPathComponent, detail: String(localized: "Más de 3 días sin usarse"), bytes: bytes,
                                          category: .temporary, target: .file(url)))
             }
         }

@@ -3,9 +3,16 @@ import Foundation
 enum CleanupCategory: String, CaseIterable, Identifiable, Sendable {
     case caches, temporary, logs, xcode, simulators, runtimes, orphans, trash
     var id: Self { self }
+}
 
-    /// Lo que se borra sin pasar por la papelera.
-    var isPermanent: Bool { self == .simulators || self == .runtimes || self == .trash }
+/// Qué pasa con lo que se limpia.
+enum CleanupFate: Sendable {
+    /// Se borra al momento: las apps lo vuelven a crear o ya no le sirve a nadie.
+    case freed
+    /// Va a la papelera: ocupa disco hasta vaciarla.
+    case trashed
+    /// Se borra para siempre y puede ser algo tuyo.
+    case lost
 }
 
 struct CleanupItem: Identifiable, Hashable, Sendable {
@@ -25,8 +32,15 @@ struct CleanupItem: Identifiable, Hashable, Sendable {
     var needsThought = false
 
     var id: Target { target }
-    /// Lo permanente nunca viene marcado de antemano.
-    var isSuggested: Bool { blockedReason == nil && !needsThought && !category.isPermanent }
+    var fate: CleanupFate {
+        switch category {
+        case .simulators, .runtimes, .trash: .lost
+        case .caches, .logs, .xcode: needsThought ? .trashed : .freed
+        case .temporary, .orphans: .trashed
+        }
+    }
+    /// Solo viene marcado lo que se libera sin riesgo: así la cifra de Inicio es la que se recupera.
+    var isSuggested: Bool { blockedReason == nil && !needsThought && fate == .freed }
 }
 
 struct RunningApp: Hashable, Sendable {

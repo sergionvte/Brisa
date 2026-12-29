@@ -103,10 +103,10 @@ struct DevelopView: View {
         let group = DevFolders.gitGroup
         return Block(group, value: size(items), isCaution: true, isOverRows: true) {
             LazyVStack(spacing: 0) {
-                DisclosureRow(title: counted(items.count, String(localized: "proyecto"), String(localized: "proyectos")), value: total(items).asSize, isMeasuring: isMeasuring(items), isExpanded: $expanded.has(group)) {
+                DisclosureRow(title: counted(items.count, String(localized: "proyecto"), String(localized: "proyectos")), value: total(items).asSize, isMeasuring: isMeasuring(items),
+                              note: RowNote(String(localized: "Si quitas un .git, pierdes el historial de ese proyecto. Los archivos se quedan."), .danger), isExpanded: $expanded.has(group)) {
                     checkbox(group, items)
                 }
-                Notice(String(localized: "Si quitas un .git, pierdes el historial de ese proyecto. Los archivos se quedan."), isDanger: true).inRow()
                 if expanded.contains(group) { ForEach(bySize(items), content: itemRow) }
             }
             .rowsCard()

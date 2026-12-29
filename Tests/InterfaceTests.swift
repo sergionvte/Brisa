@@ -14,7 +14,7 @@ final class InterfaceTests: XCTestCase {
         XCTAssertEqual(split.review.map(\.name), ["d", "e", "g"])
         XCTAssertEqual(split.blocked.map(\.name), ["b", "f"])
         XCTAssertEqual(split.ready.bytes + split.review.bytes + split.blocked.bytes, items.bytes)
-        XCTAssertFalse(split.ready.contains { $0.category.isPermanent })
+        XCTAssertFalse(split.ready.contains { $0.fate != .freed })
     }
 
     func testAppGroupsPutUnusedFirstAndAlwaysShowTheHeaviest() {
@@ -45,28 +45,30 @@ final class InterfaceTests: XCTestCase {
     }
 
     func testCleanupPreviewTexts() {
-        func row(_ megabytes: Int64, permanent: Bool = false, skipped: Bool = false) -> PreviewText.Row {
-            .init(bytes: megabytes * 1_000_000, isPermanent: permanent, isSkipped: skipped)
+        func row(_ megabytes: Int64, _ fate: CleanupFate = .trashed, skipped: Bool = false) -> PreviewText.Row {
+            .init(bytes: megabytes * 1_000_000, fate: fate, isSkipped: skipped)
         }
-        let five = Int64(5_000_000).asSize, nine = Int64(9_000_000).asSize
+        let five = Int64(5_000_000).asSize, nine = Int64(9_000_000).asSize, fourteen = Int64(14_000_000).asSize
         let trash = PreviewText.cleanup([row(2), row(3)])
-        XCTAssertEqual(trash.title, "\(five) irán a la papelera")
-        XCTAssertEqual(trash.action, "Mover a la papelera")
-        XCTAssertTrue(trash.line.hasSuffix("Podrás recuperarlo hasta que vacíes la papelera."))
+        XCTAssertEqual(trash, .init(title: "\(five) irán a la papelera", line: "Podrás recuperarlo hasta que vacíes la papelera.", action: "Mover a la papelera"))
 
-        let permanent = PreviewText.cleanup([row(9, permanent: true)])
-        XCTAssertEqual(permanent.title, "\(nine) se borrarán para siempre")
-        XCTAssertEqual(permanent.action, "Borrar para siempre")
-        XCTAssertTrue(permanent.line.hasSuffix("No se podrá recuperar."))
+        let freed = PreviewText.cleanup([row(9, .freed), row(700, .freed, skipped: true)])
+        XCTAssertEqual(freed.title, "Vas a liberar \(nine)")
+        XCTAssertEqual(freed.action, "Liberar \(nine)")
+        XCTAssertFalse(freed.line.contains("Otros"))
 
-        let mixed = PreviewText.cleanup([row(5), row(9, permanent: true), row(700, skipped: true)])
-        XCTAssertEqual(mixed.title, "\(five) irán a la papelera y \(nine) se borrarán para siempre")
-        XCTAssertEqual(mixed.action, "Limpiar y borrar")
+        // Lo que va a la papelera no cuenta como espacio liberado.
+        let mixed = PreviewText.cleanup([row(5), row(9, .freed)])
+        XCTAssertEqual(mixed.title, freed.title)
+        XCTAssertTrue(mixed.line.hasSuffix("Otros \(five) irán a la papelera."))
+
+        let lost = PreviewText.cleanup([row(5, .freed), row(9, .lost)])
+        XCTAssertEqual(lost, .init(title: "Vas a liberar \(fourteen)", line: "No se podrá recuperar.", action: "Borrar para siempre"))
 
         // Si lo irreversible se va a saltar, no se anuncia.
-        XCTAssertEqual(PreviewText.cleanup([row(5), row(9, permanent: true, skipped: true)]), .cleanup([row(5)]))
+        XCTAssertEqual(PreviewText.cleanup([row(5), row(9, .lost, skipped: true)]), .cleanup([row(5)]))
 
-        let impossible = PreviewText.cleanup([row(9, permanent: true, skipped: true)])
+        let impossible = PreviewText.cleanup([row(9, .lost, skipped: true)])
         XCTAssertEqual(impossible.title, "Ahora no se puede hacer")
         XCTAssertEqual(impossible.action, "Borrar para siempre")
     }
@@ -82,9 +84,10 @@ final class InterfaceTests: XCTestCase {
         let trashed = Int64(5_000_000), freed = Int64(9_000_000), failure = CleanupReport.Failure(name: "a", message: "b")
         XCTAssertEqual(CleanupReport(trashedBytes: trashed).title, "\(trashed.asSize) en la papelera")
         XCTAssertNotNil(CleanupReport(trashedBytes: trashed).line)
-        XCTAssertEqual(CleanupReport(freedBytes: freed, failures: [failure]).title, "\(freed.asSize) borrados")
+        XCTAssertEqual(CleanupReport(freedBytes: freed, failures: [failure]).title, "Has liberado \(freed.asSize)")
         XCTAssertNil(CleanupReport(freedBytes: freed).line)
-        XCTAssertEqual(CleanupReport(trashedBytes: trashed, freedBytes: freed).title, "\(trashed.asSize) en la papelera y \(freed.asSize) borrados")
+        XCTAssertEqual(CleanupReport(trashedBytes: trashed, freedBytes: freed).title, "Has liberado \(freed.asSize)")
+        XCTAssertEqual(CleanupReport(trashedBytes: trashed, freedBytes: freed).line?.contains(trashed.asSize), true)
         XCTAssertEqual(CleanupReport(failures: [failure]).title, "No se ha podido limpiar")
     }
 

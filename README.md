@@ -9,7 +9,7 @@
 <p align="center">English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
-  <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can recover and the folders to organize and the memory, processor and disk status">
+  <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can free up, the disk, the folders to organize and the memory and processor status">
 </p>
 
 Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It only connects to the internet when you ask it to check for updates or install one (if you sync your notes, the Notes app does that), doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
@@ -35,7 +35,7 @@ Brisa is for anyone who wants a lighter Mac without having to know about compute
 
 | Section | What it’s for |
 |---|---|
-| **Home** | How much you can recover, with its preview one click away; three folders to organize, and live memory, processor and disk. |
+| **Home** | How much you can free up, with its preview one click away; the disk in a ring, three folders to organize, and live memory and processor. |
 | **Clean → Mac** | Caches, temporary files, logs, Xcode leftovers, simulators and Trash, in two groups: “Ready to clean” and “Review first”. |
 | **Clean → Projects** (optional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` and their equivalents in other languages. |
 | **Organize** | Sorts files by type or projects by technology, and can be undone. |
@@ -93,12 +93,12 @@ Full Disk Access is granted in **System Settings → Privacy & Security → Full
 
 ## Usage
 
-1. Click **Preview** in Home to clean what’s safe, or choose a task in the sidebar.
+1. Click **Free up space** in Home to clean what’s safe, or choose a task in the sidebar.
 2. Select what you want. What’s safe is already selected in Clean → Mac; in Projects nothing is selected.
-3. Click **Preview**. It’s a dry run: it does the same checks as the real action, without moving anything, and says what would be skipped and why.
+3. Click **Free up space** (**Preview** in the other sections) and look at the preview. It’s a dry run: it does the same checks as the real action, without moving anything, and says what would be skipped and why.
 4. Confirm. If something is irreversible or deletes a Git history, you have to accept a warning first.
 
-**Moving to the Trash doesn’t free up space** until you empty it, from Finder or from Clean → Mac → Review first → Trash.
+**What’s safe is deleted right away**, without going through the Trash, so the space is free when it finishes. What goes to the Trash keeps taking up space until you empty it, from Finder or from Clean → Mac → Review first → Trash.
 
 ### Window, Dock and menu bar
 
@@ -132,10 +132,10 @@ About the window:
 
 | Category | Where | Selected? | Destination |
 |---|---|---|---|
-| Caches | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Yes | Trash |
-| Temporary files | `/private/tmp`, `/private/var/tmp` and the user’s temporary folder; only yours and untouched for 3 days | Yes | Trash |
-| Logs | `~/Library/Logs`, crash reports | Yes | Trash |
-| Xcode leftovers | `DerivedData`, `iOS DeviceSupport` | Yes | Trash |
+| Caches | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Yes | **Permanent**; apps create them again |
+| Temporary files | `/private/tmp`, `/private/var/tmp` and the user’s temporary folder; only yours, untouched for 3 days and over 100 KB | **No** | Trash |
+| Logs | `~/Library/Logs`, crash reports | Yes | **Permanent** |
+| Xcode leftovers | `DerivedData`, `iOS DeviceSupport` | Yes | **Permanent**; Xcode creates them again |
 | Xcode archived versions | `Archives` | **No**: they’re needed to read crashes of what you’ve already released | Trash |
 | Simulators | The ones that are shut down, with their apps and data | **No** | **Permanent** |
 | Simulator systems | Versions of iOS, watchOS and others downloaded by Xcode; they usually count as “System Data” | **No**, with a warning | **Permanent**; download them again in Xcode |
@@ -241,7 +241,7 @@ Turn them on in the Utilities section or from the menu bar. Each one has its own
 - **Allowlist.** Only items directly inside known folders are removed; everything else is rejected.
 - **No shortcuts.** Paths are resolved before acting, so a symbolic link can’t redirect a deletion.
 - **Double check.** What was seen in the search is verified again when acting.
-- **Trash first.** Only simulators, their systems and emptying the Trash are permanent.
+- **Trash first for anything that could be yours.** Only what apps create again, logs, simulators, their systems and emptying the Trash are permanent, and pressing Return never confirms it.
 - **System processes locked.** Closing an app is a normal quit, which lets you save. Forcing it is separate and asks for confirmation.
 - **Leftovers that may contain your data** appear unselected when uninstalling.
 - **No telemetry.** Brisa only connects to GitHub, and only when you click: to ask for the number of the latest version and, if you choose to update, to download it. It sends no data about you or your Mac, though GitHub sees your IP address, as with any website.
@@ -366,7 +366,7 @@ Any action that moves or deletes must go through `FileOperations`, so the previe
 Partly. macOS mixes caches, simulator systems, containers and app data there; Brisa covers the ones that can be identified safely. What appears as “macOS” is the system itself and isn’t touched.
 
 **I’ve cleaned and I still have the same space.**
-You still need to empty the Trash.
+Some of what you selected went to the Trash: empty it. macOS can also take a while to update the figure.
 
 **Why is a cache locked?**
 Its app is open. Close it and scan again.

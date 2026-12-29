@@ -3,10 +3,11 @@ import Foundation
 /// Lista blanca de lo que Brisa puede retirar: solo hijos directos de carpetas conocidas.
 /// La carpeta padre se resuelve, así que un enlace simbólico no puede desviar un borrado.
 struct SafetyPolicy: Sendable {
+    static let archivesRoot = "Library/Developer/Xcode/Archives"
     static let cleanupRoots = [
         "Library/Caches", "Library/Logs",
         "Library/Developer/Xcode/DerivedData", "Library/Developer/Xcode/iOS DeviceSupport",
-        "Library/Developer/Xcode/Archives", ".cache",
+        archivesRoot, ".cache",
     ]
     /// Carpetas sueltas dentro de otras que no se pueden limpiar enteras.
     static let singleFolders = [".npm": "_cacache", "Library/Application Support": "CrashReporter"]
@@ -37,6 +38,11 @@ struct SafetyPolicy: Sendable {
         if Self.singleFolders.contains(where: { $0.value == name && isDirectChild(url, of: home, $0.key) }) { return true }
         guard !Self.isApple(name) || Self.allowedApple.contains(name.lowercased()) else { return false }
         return Self.cleanupRoots.contains { isDirectChild(url, of: home, $0) }
+    }
+
+    /// Lo que se borra sin pasar por la papelera: nunca las versiones archivadas de Xcode, que no se pueden volver a crear.
+    func allowsFreeing(_ url: URL) -> Bool {
+        allowsTrash(url) && !isDirectChild(url, of: home, Self.archivesRoot)
     }
 
     /// Solo temporales tuyos que llevan días sin tocarse.

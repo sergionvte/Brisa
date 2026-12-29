@@ -14,6 +14,8 @@ final class AppModel {
     var selection: Set<CleanupItem.ID> = []
     /// Inicio lo pide para que Limpiar baje hasta «Revísalo antes».
     var opensReview = false
+    /// El panel de la barra lo pide para que Inicio enseñe la vista previa nada más abrirse.
+    var opensPreview = false
 
     private(set) var installed: [InstalledApp] = []
 
@@ -88,20 +90,27 @@ final class AppModel {
         let planned = Array(zip(chosen, problems))
         // Solo se ejecuta lo que se anuncia: lo que sale como «se saltará» no se intenta después.
         let approved = planned.filter { $0.1 == nil }.map(\.0)
-        func rows(permanent: Bool) -> [Preview.Row] {
-            planned.filter { $0.0.category.isPermanent == permanent }.map { item, problem in
+        func rows(_ fate: CleanupFate) -> [Preview.Row] {
+            planned.filter { $0.0.fate == fate }.map { item, problem in
                 Preview.Row(name: item.name, detail: item.detail == item.category.title ? item.detail : "\(item.category.title), \(item.detail)", bytes: item.bytes, problem: problem)
             }
         }
-        let permanent = approved.count { $0.category.isPermanent }
-        let warning: Preview.Warning? = if permanent > 0 {
-            .init(text: permanent == 1 ? String(localized: "Entiendo que ese elemento no se podrá recuperar") : String(localized: "Entiendo que \(permanent) elementos no se podrán recuperar"), isDanger: true)
+        // Lo que se libera, resumido por tipo: el detalle está a un clic.
+        let freed = CleanupCategory.allCases.map { category in
+            Preview.Group(title: category.title, mark: .category(category.icon), rows: planned.filter { $0.0.fate == .freed && $0.0.category == category }.map { item, problem in
+                Preview.Row(name: item.name, bytes: item.bytes, problem: problem)
+            })
+        }
+        let lost = approved.count { $0.fate == .lost }
+        let warning: Preview.Warning? = if lost > 0 {
+            .init(text: lost == 1 ? String(localized: "Entiendo que ese elemento no se podrá recuperar") : String(localized: "Entiendo que \(lost) elementos no se podrán recuperar"), isDanger: true)
         } else if approved.contains(where: { $0.category == .orphans }) {
             .init(text: String(localized: "He comprobado que no necesito los datos de esas apps"), isDanger: false)
         } else { nil }
-        return Preview(text: .cleanup(planned.map { .init(bytes: $0.0.bytes, isPermanent: $0.0.category.isPermanent, isSkipped: $0.1 != nil) }), groups: [
-            .init(title: String(localized: "Se borran para siempre"), mark: .loss, rows: rows(permanent: true)),
-            .init(title: String(localized: "Van a la papelera"), mark: .trash, rows: rows(permanent: false)),
+        return Preview(text: .cleanup(planned.map { .init(bytes: $0.0.bytes, fate: $0.0.fate, isSkipped: $0.1 != nil) }), groups: [
+            .init(title: String(localized: "Se borran para siempre"), mark: .loss, rows: rows(.lost)),
+        ] + freed + [
+            .init(title: String(localized: "Van a la papelera"), mark: .trash, rows: rows(.trashed)),
         ], warning: warning) { Task { await self.clean(approved) } }
     }
 

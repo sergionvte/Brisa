@@ -36,32 +36,29 @@ extension CleanupCategory {
         case .trash: .trash
         }
     }
-    var note: String {
+    /// Una línea bajo el nombre: se lee antes de marcar nada. En «Revísalo antes», de Xcode solo entran las versiones archivadas.
+    func note(isReview: Bool) -> RowNote {
         switch self {
-        case .caches: String(localized: "También llamados cachés. Sirven para ir más rápido y vuelven a crearse solos.")
-        case .temporary: String(localized: "Se usaron un momento y nadie los ha tocado en 3 días.")
-        case .logs: String(localized: "Notas que dejan las apps sobre su funcionamiento.")
-        case .xcode: String(localized: "Xcode los regenera al compilar, salvo las versiones archivadas.")
-        case .simulators: String(localized: "Se borran del todo, con las apps y datos que tengan dentro.")
-        case .runtimes: String(localized: "Versiones de iOS y watchOS que descargó Xcode.")
-        case .orphans: String(localized: "Datos de apps que ya no encuentro en tu Mac.")
-        case .trash: String(localized: "Se vacía del todo y no se puede recuperar.")
+        case .caches: .init(String(localized: "Cachés: sirven para ir más rápido y vuelven a crearse solos."))
+        case .temporary: .init(String(localized: "Nadie los ha tocado en 3 días. Van a la papelera."))
+        case .logs: .init(String(localized: "Notas que dejan las apps sobre su funcionamiento."))
+        case .xcode: isReview ? .init(String(localized: "Versiones archivadas de tus apps: Xcode no puede volver a crearlas."), .caution) : .init(String(localized: "Xcode los vuelve a crear al compilar."))
+        case .simulators: .init(String(localized: "Se borran del todo, con las apps y datos que tengan dentro."), .danger)
+        case .runtimes: .init(String(localized: "Sus simuladores no funcionarán hasta que los descargues otra vez en Xcode."), .caution)
+        case .orphans: .init(String(localized: "Puede haber datos tuyos, como partidas guardadas. Revisa cada uno."), .caution)
+        case .trash: .init(String(localized: "Se vacía del todo y no se puede recuperar."), .danger)
         }
     }
     /// Solo le interesan a quien programa.
     var isForDevelopers: Bool { self == .xcode || self == .simulators || self == .runtimes }
-    /// Lo que se pierde sin remedio; se lee antes de marcar nada.
-    var loss: String? { self == .simulators || self == .trash ? note : nil }
-    /// Aviso visible antes de marcar nada.
-    var caution: String? {
-        switch self {
-        // En «Revísalo antes» solo entran las versiones archivadas; lo demás de Xcode se regenera.
-        case .xcode: String(localized: "Cuidado: son versiones archivadas de tus apps y Xcode no puede volver a crearlas.")
-        case .runtimes: String(localized: "Cuidado: sus simuladores dejarán de funcionar hasta que vuelvas a descargar el sistema en Xcode.")
-        case .orphans: String(localized: "Cuidado: puede haber datos tuyos, como partidas guardadas o bases de datos. Revisa cada uno.")
-        default: nil
-        }
-    }
+}
+
+/// Lo que se dice bajo el nombre de una fila que se despliega. El color va solo en el icono: el texto se lee igual.
+struct RowNote {
+    enum Tone { case plain, caution, danger }
+    let text: String
+    let tone: Tone
+    init(_ text: String, _ tone: Tone = .plain) { (self.text, self.tone) = (text, tone) }
 }
 
 extension MemorySnapshot.Pressure {
@@ -138,8 +135,8 @@ extension View {
     func row(minHeight: CGFloat = 44, isChosen: Bool = false) -> some View { modifier(RowSurface(minHeight: minHeight, isChosen: isChosen)) }
     /// Aviso debajo de su fila, alineado con el nombre.
     func inRow(leading: CGFloat = 36) -> some View { padding(.leading, leading).padding(.trailing, 8).padding(.bottom, 8) }
-    /// Hoja común: fondo de tarjeta, también en su borde.
-    func sheetSurface() -> some View { modifier(SheetSurface()) }
+    /// Hoja común: fondo de tarjeta, también en su borde. Sin alto, el de su contenido.
+    func sheetSurface(height: CGFloat? = 560) -> some View { modifier(SheetSurface(height: height)) }
     /// Borde que solo aparece con «Aumentar contraste».
     func contrastBorder(_ shape: some InsettableShape) -> some View { modifier(ContrastBorder(shape: shape)) }
     /// «Actualizar», igual en todas las pantallas que lo tienen.
@@ -168,8 +165,9 @@ private struct CardSurface: ViewModifier {
 
 private struct SheetSurface: ViewModifier {
     @Environment(\.theme) private var theme
+    let height: CGFloat?
     func body(content: Content) -> some View {
-        content.padding(24).frame(width: 580, height: 560, alignment: .topLeading)
+        content.padding(24).frame(width: 580, height: height, alignment: .topLeading)
             .environment(\.isOnCard, true).presentationBackground(theme.card)
     }
 }
@@ -445,17 +443,19 @@ struct Glyph: View {
 /// Triángulo de lo que pide atención. El texto que lo acompaña va siempre en tinta.
 struct CautionIcon: View {
     var size: CGFloat = 13
+    var isDanger = false
     var body: some View {
-        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: size)).foregroundStyle(Palette.cautionIcon).accessibilityLabel("Atención")
+        Image(systemName: "exclamationmark.triangle.fill").font(.system(size: size)).foregroundStyle(isDanger ? Palette.danger : Palette.cautionIcon).accessibilityLabel("Atención")
     }
 }
 
 /// Advertencia bajo el nombre de una fila.
 struct CautionLine: View {
     let text: String
+    var isDanger = false
     var body: some View {
         HStack(alignment: .firstTextBaseline, spacing: 4) {
-            CautionIcon(size: 11)
+            CautionIcon(size: 11, isDanger: isDanger)
             Text(text).lettering(.caption).foregroundStyle(Palette.ink).fixedSize(horizontal: false, vertical: true)
         }
     }
@@ -535,6 +535,7 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
     var value: String?
     var isMeasuring = false
     var isMuted = false
+    var note: RowNote?
     @Binding var isExpanded: Bool
     @ViewBuilder let checkbox: Checkbox
     /// Delante del nombre: un icono o una carpetita.
@@ -546,7 +547,13 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
             Button { withAnimation(reduceMotion ? nil : .snappy(duration: 0.2)) { isExpanded.toggle() } } label: {
                 HStack(spacing: 12) {
                     lead
-                    Text(title).lettering(.strong).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title).lettering(.strong).lineLimit(1)
+                        if let note {
+                            if note.tone == .plain { Text(note.text).lettering(.caption).foregroundStyle(Palette.muted) } else { CautionLine(text: note.text, isDanger: note.tone == .danger) }
+                        }
+                    }
+                    .multilineTextAlignment(.leading).padding(.vertical, note == nil ? 0 : 8)
                     Spacer(minLength: 0)
                     if isMeasuring { ProgressView().controlSize(.mini) } else if let value {
                         Text(value).monospacedDigit().foregroundStyle(Palette.muted)
@@ -564,8 +571,8 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
     }
 }
 extension DisclosureRow where Lead == EmptyView {
-    init(title: String, value: String? = nil, isMeasuring: Bool = false, isExpanded: Binding<Bool>, @ViewBuilder checkbox: () -> Checkbox) {
-        self.init(title: title, value: value, isMeasuring: isMeasuring, isExpanded: isExpanded, checkbox: checkbox) { EmptyView() }
+    init(title: String, value: String? = nil, isMeasuring: Bool = false, note: RowNote? = nil, isExpanded: Binding<Bool>, @ViewBuilder checkbox: () -> Checkbox) {
+        self.init(title: title, value: value, isMeasuring: isMeasuring, note: note, isExpanded: isExpanded, checkbox: checkbox) { EmptyView() }
     }
 }
 extension DisclosureRow where Checkbox == EmptyView {
@@ -645,6 +652,7 @@ struct ActionBar: View {
     let summary: String
     var isWorking = false
     let isEnabled: Bool
+    var title = String(localized: "Vista previa")
     let action: () -> Void
 
     var body: some View {
@@ -652,7 +660,7 @@ struct ActionBar: View {
             Text(summary).lettering(.strong).lineLimit(1).truncationMode(.middle)
             Spacer(minLength: 0)
             if isWorking { ProgressView().controlSize(.small) }
-            Button("Vista previa", action: action).buttonStyle(.primaryPill).disabled(!isEnabled || isWorking)
+            Button(title, action: action).buttonStyle(.primaryPill).disabled(!isEnabled || isWorking)
         }
         .padding(.leading, 20).padding(.trailing, 8).frame(height: 52)
         .background(theme.chip, in: .capsule)

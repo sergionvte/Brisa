@@ -9,7 +9,7 @@
 <p align="center"><a href="README.md">English</a> · Español</p>
 
 <p align="center">
-  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede recuperar y las carpetas para ordenar y el estado de la memoria, el procesador y el disco">
+  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede liberar, el disco, las carpetas para ordenar y el estado de la memoria y el procesador">
 </p>
 
 Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. Solo se conecta a internet cuando le pides que busque actualizaciones o instale una (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
@@ -35,7 +35,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 
 | Sección | Para qué sirve |
 |---|---|
-| **Inicio** | Cuánto puedes recuperar, con su vista previa a un clic; tres carpetas para ordenar, y la memoria, el procesador y el disco en vivo. |
+| **Inicio** | Cuánto puedes liberar, con su vista previa a un clic; el disco en un anillo, tres carpetas para ordenar, y la memoria y el procesador en vivo. |
 | **Limpiar → Mac** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en dos grupos: «Listo para limpiar» y «Revísalo antes». |
 | **Limpiar → Proyectos** (opcional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
@@ -93,12 +93,12 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 
 ## Uso
 
-1. Pulsa **Vista previa** en Inicio para limpiar lo seguro, o elige una tarea en la barra lateral.
+1. Pulsa **Liberar espacio** en Inicio para limpiar lo seguro, o elige una tarea en la barra lateral.
 2. Marca lo que quieras. Lo seguro ya viene marcado en Limpiar → Mac; en Proyectos no hay nada marcado.
-3. Pulsa **Vista previa**. Es un simulacro: hace las mismas comprobaciones que la acción real, sin mover nada, y dice qué se saltaría y por qué.
+3. Pulsa **Liberar espacio** (**Vista previa** en las demás secciones) y mira la vista previa. Es un simulacro: hace las mismas comprobaciones que la acción real, sin mover nada, y dice qué se saltaría y por qué.
 4. Confirma. Si algo es irreversible o borra un historial de Git, antes hay que aceptar un aviso.
 
-**Mover a la papelera no libera espacio** hasta que la vacías, desde Finder o desde Limpiar → Mac → Revísalo antes → Papelera.
+**Lo seguro se borra al momento**, sin pasar por la papelera, así que al terminar el espacio ya está libre. Lo que va a la papelera sigue ocupando hasta que la vacías, desde Finder o desde Limpiar → Mac → Revísalo antes → Papelera.
 
 ### Ventana, Dock y barra de menús
 
@@ -132,10 +132,10 @@ Sobre la ventana:
 
 | Categoría | Dónde | ¿Marcado? | Destino |
 |---|---|---|---|
-| Cachés | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Sí | Papelera |
-| Temporales | `/private/tmp`, `/private/var/tmp` y la carpeta temporal del usuario; solo lo tuyo que nadie ha tocado en 3 días | Sí | Papelera |
-| Registros | `~/Library/Logs`, informes de fallos | Sí | Papelera |
-| Restos de Xcode | `DerivedData`, `iOS DeviceSupport` | Sí | Papelera |
+| Cachés | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Sí | **Definitivo**; las apps las vuelven a crear |
+| Temporales | `/private/tmp`, `/private/var/tmp` y la carpeta temporal del usuario; solo lo tuyo que nadie ha tocado en 3 días y pasa de 100 KB | **No** | Papelera |
+| Registros | `~/Library/Logs`, informes de fallos | Sí | **Definitivo** |
+| Restos de Xcode | `DerivedData`, `iOS DeviceSupport` | Sí | **Definitivo**; Xcode los vuelve a crear |
 | Versiones archivadas de Xcode | `Archives` | **No**: sirven para leer los fallos de lo ya publicado | Papelera |
 | Simuladores | Los apagados, con sus apps y datos | **No** | **Definitivo** |
 | Sistemas de simulador | Versiones de iOS, watchOS y demás que descargó Xcode; suelen contar como «Datos del sistema» | **No**, con aviso | **Definitivo**; se vuelven a descargar en Xcode |
@@ -241,7 +241,7 @@ Se activan en la sección Utilidades o desde la barra de menús. Cada una tiene 
 - **Lista blanca.** Solo se retiran elementos que están directamente en carpetas conocidas; todo lo demás se rechaza.
 - **Sin atajos.** Las rutas se resuelven antes de actuar, así que un enlace simbólico no puede desviar un borrado.
 - **Doble comprobación.** Lo que se vio en la búsqueda se verifica otra vez al actuar.
-- **Papelera primero.** Solo son definitivos los simuladores, sus sistemas y vaciar la papelera.
+- **Papelera primero para lo que pueda ser tuyo.** Solo son definitivos lo que las apps vuelven a crear, los registros, los simuladores, sus sistemas y vaciar la papelera, y la tecla Intro nunca lo confirma.
 - **Procesos del sistema bloqueados.** Cerrar una app es un cierre normal, que te deja guardar. Forzarlo es aparte y pide confirmación.
 - **Restos con posibles datos tuyos** aparecen sin marcar al desinstalar.
 - **Sin telemetría.** Brisa solo se conecta a GitHub, y solo cuando lo pulsas: para preguntar el número de la última versión y, si decides actualizar, para descargarla. No envía datos tuyos ni de tu Mac, aunque GitHub ve tu dirección IP, como cualquier web.
@@ -392,7 +392,7 @@ Toda acción que mueva o borre debe pasar por `FileOperations`, para que la vist
 En parte. Ahí macOS mezcla cachés, sistemas de simulador, contenedores y datos de apps; Brisa cubre los que se pueden identificar con seguridad. Lo que aparece como «macOS» es el propio sistema y no se toca.
 
 **He limpiado y sigo con el mismo espacio.**
-Falta vaciar la papelera.
+Parte de lo que marcaste fue a la papelera: vacíala. macOS también puede tardar un poco en actualizar la cifra.
 
 **¿Por qué una caché sale bloqueada?**
 Su app está abierta. Ciérrala y analiza de nuevo.
