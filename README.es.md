@@ -12,7 +12,7 @@
   <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede recuperar y las carpetas para ordenar y el estado de la memoria, el procesador y el disco">
 </p>
 
-Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. No se conecta a internet (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
+Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. Solo se conecta a internet cuando le pides que busque actualizaciones (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
 
 ## Contenido
 
@@ -239,7 +239,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - **Papelera primero.** Solo son definitivos los simuladores, sus sistemas y vaciar la papelera.
 - **Procesos del sistema bloqueados.** Cerrar una app es un cierre normal, que te deja guardar. Forzarlo es aparte y pide confirmación.
 - **Restos con posibles datos tuyos** aparecen sin marcar al desinstalar.
-- **Sin red ni telemetría.** Brisa no hace ninguna conexión.
+- **Sin telemetría.** Brisa hace una sola conexión, y solo cuando pulsas «Buscar actualizaciones»: pregunta a GitHub el número de la última versión. No envía datos tuyos ni de tu Mac, aunque GitHub ve tu dirección IP, como cualquier web.
 
 ## Releases
 
@@ -247,6 +247,8 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.11.0** | macOS 26 o posterior | Buscar actualizaciones: [ver cambios](CHANGELOG.md#1110) |
+| **1.10.1** | macOS 26 o posterior | Lo que borras en Notas desaparece antes del borde: [ver cambios](CHANGELOG.md#1101) |
 | **1.10.0** | macOS 26 o posterior | Notas en el borde de la pantalla, también en el iPhone: [ver cambios](CHANGELOG.md#1100) |
 | **1.9.1** | macOS 26 o posterior | Miniaturas al momento al cambiar de ventana: [ver cambios](CHANGELOG.md#191) |
 | **1.9.0** | macOS 26 o posterior | Vibración al usar los bordes del trackpad: [ver cambios](CHANGELOG.md#190) |
@@ -262,6 +264,10 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 | **1.2.0** | macOS 26 o posterior | Utilidades: [ver cambios](CHANGELOG.md#120) |
 | **1.1.0** | macOS 26 o posterior | Rediseño, bienvenida, iconos propios y menos consumo: [ver cambios](CHANGELOG.md#110) |
 | **1.0.0** | macOS 26 o posterior | Primera versión: [ver cambios](CHANGELOG.md#100) |
+
+### Buscar actualizaciones
+
+Pulsa **Buscar actualizaciones** en Ajustes, o elígelo en el menú Brisa o en el menú ⋯ del panel de la barra. Si hay una versión nueva, **Ver descarga** abre su página en GitHub. Brisa nunca busca por su cuenta, y no descarga ni instala nada: ciérrala y cambia la app por la nueva, como se explica a continuación.
 
 ### Descargar e instalar
 

@@ -112,6 +112,10 @@ private struct Status: View {
             .overlay(alignment: .topTrailing) {
                 Menu("Más opciones", systemImage: "ellipsis") {
                     Button("Ajustes…") { open(.settings) }
+                    Button("Buscar actualizaciones…") {
+                        open(.settings)
+                        Updates.shared.check()
+                    }
                     Button("Salir de Brisa") { NSApp.terminate(nil) }
                 }
                 .menuStyle(.button).buttonStyle(IconStyle()).menuIndicator(.hidden).fixedSize().help("Más opciones").offset(y: -5)

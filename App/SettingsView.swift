@@ -27,6 +27,7 @@ struct SettingsView: View {
                     SettingRow(String(localized: "Opciones para programar"), String(localized: "Simuladores, restos de Xcode, dependencias y proyectos.")) {
                         Toggle("Opciones para programar", isOn: $isDeveloper).labelsHidden().toggleStyle(.switch)
                     }
+                    UpdatesRow()
                 }
                 .rowsCard()
             }

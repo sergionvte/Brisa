@@ -16,6 +16,12 @@ struct BrisaApp: App {
             CommandGroup(replacing: .appSettings) {
                 Button("Ajustes…") { AppDelegate.open(.settings) }.keyboardShortcut(",")
             }
+            CommandGroup(after: .appInfo) {
+                Button("Buscar actualizaciones…") {
+                    AppDelegate.open(.settings)
+                    Updates.shared.check()
+                }
+            }
             CommandGroup(replacing: .help) {
                 Button("Bienvenida a Brisa") {
                     UserDefaults.standard.set(false, forKey: "welcomed")

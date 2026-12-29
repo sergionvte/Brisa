@@ -12,7 +12,7 @@
   <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can recover and the folders to organize and the memory, processor and disk status">
 </p>
 
-Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It doesn’t connect to the internet (if you sync your notes, the Notes app does that), doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
+Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It only connects to the internet when you ask it to check for updates (if you sync your notes, the Notes app does that), doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
 
 ## Contents
 
@@ -239,11 +239,15 @@ Turn them on in the Utilities section or from the menu bar.
 - **Trash first.** Only simulators, their systems and emptying the Trash are permanent.
 - **System processes locked.** Closing an app is a normal quit, which lets you save. Forcing it is separate and asks for confirmation.
 - **Leftovers that may contain your data** appear unselected when uninstalling.
-- **No network or telemetry.** Brisa makes no connections.
+- **No telemetry.** Brisa makes a single connection, and only when you click “Check for updates”: it asks GitHub for the number of the latest version. It sends no data about you or your Mac, though GitHub sees your IP address, as with any website.
 
 ## Releases
 
 Published versions are in the repository’s **Releases** tab, and the changes in each one in [CHANGELOG.md](CHANGELOG.md).
+
+### Check for updates
+
+Click **Check for updates** in Settings, or choose it from the Brisa menu or the ⋯ menu in the menu bar panel. If there’s a new version, **View download** opens its page on GitHub. Brisa never checks on its own, and doesn’t download or install anything: quit it and replace the app with the new one, as explained below.
 
 ### Download and install
 

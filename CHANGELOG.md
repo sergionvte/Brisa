@@ -2,6 +2,14 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.11.0]
+
+### Added
+- “Check for updates”, in Settings, the Brisa menu and the ⋯ menu of the menu bar panel. It tells you whether there’s a new version and opens its download page.
+
+### Changed
+- Brisa can now connect to the internet, but only when you click “Check for updates”. It asks GitHub for the number of the latest version, sends no data about you or your Mac, and never checks, downloads or installs anything on its own.
+
 ## [1.10.1]
 
 ### Fixed
