@@ -22,6 +22,18 @@ enum Spaces {
         return copySpaces(connection())?.takeRetainedValue() as? [[String: Any]] ?? []
     }
 
+    /// Si en la pantalla principal se ve una app a pantalla completa. Cada una tiene su propio escritorio, de tipo 4.
+    static func isFullScreen() -> Bool {
+        let id = CGDisplayCreateUUIDFromDisplayID(CGMainDisplayID())?.takeRetainedValue()
+        return isFullScreen(displays(), main: id.flatMap { CFUUIDCreateString(nil, $0) as String? })
+    }
+
+    /// Con los mismos escritorios en todas las pantallas solo hay una entrada, y no lleva el identificador de ninguna.
+    static func isFullScreen(_ displays: [[String: Any]], main: String?) -> Bool {
+        let display = displays.first { $0["Display Identifier"] as? String == main } ?? displays.first
+        return (display?["Current Space"] as? [String: Any])?["type"] as? Int == 4
+    }
+
     private static func displayUnderPointer() -> String? {
         var display = CGDirectDisplayID(), found: UInt32 = 0
         guard let position = CGEvent(source: nil)?.location, CGGetDisplaysWithPoint(position, 1, &display, &found) == .success, found > 0,

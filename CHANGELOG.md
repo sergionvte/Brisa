@@ -2,6 +2,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.16.1]
+
+### Fixed
+- Edge notes now do hide over an app in full screen when you turn that option on. In 1.16.0 they usually stayed visible.
+
 ## [1.16.0]
 
 ### Added

@@ -50,12 +50,10 @@ extension Note {
     private var isLeaving = false
     private var observers: [NSObjectProtocol] = []
     /// Que no se vean sobre una app a pantalla completa.
-    var hidesInFullScreen = false {
-        didSet {
-            // macOS solo lo tiene en cuenta en una ventana nueva.
-            if hidesInFullScreen != oldValue { remake {} }
-        }
-    }
+    var hidesInFullScreen = false { didSet { if hidesInFullScreen != oldValue { followSpace() } } }
+    private var isAway = false
+    private var settling: Task<Void, Never>?
+    private var spaces: NSObjectProtocol?
     var isOnLeft: Bool {
         get { model.isOnLeft }
         set { if newValue != isOnLeft { remake { model.isOnLeft = newValue } } }
@@ -80,13 +78,46 @@ extension Note {
         observers = [NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.place() }
         }]
+        // Solo al cambiar de escritorio, y entrar o salir de pantalla completa lo es.
+        spaces = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.activeSpaceDidChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.hidesInFullScreen else { return }
+                self.followSpace()
+                // Por si el aviso llega antes de que acabe la animación.
+                self.settling?.cancel()
+                self.settling = Task {
+                    guard (try? await Task.sleep(for: .milliseconds(600))) != nil else { return }
+                    self.followSpace()
+                }
+            }
+        }
         watchNotes()
+    }
+
+    /// Se quitan sobre una app a pantalla completa y vuelven al salir. `.fullScreenNone` no vale: macOS lo pasa por alto en las ventanas
+    /// que nacen en un escritorio normal.
+    private func followSpace() {
+        let goes = hidesInFullScreen && Spaces.isFullScreen()
+        guard let tabs, goes != isAway else { return }
+        isAway = goes
+        if goes {
+            waiting?.cancel()
+            waiting = nil
+            // Una nota fijada vuelve donde estaba; las demás ya se cierran al irse a otra cosa.
+            if !model.isPinned { close() }
+            reveal(false)
+            note?.orderOut(nil)
+            tabs.orderOut(nil)
+        } else {
+            tabs.orderFrontRegardless()
+            note?.orderFrontRegardless()
+        }
     }
 
     private func showTabs() {
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .floating
-        panel.collectionBehavior = everywhere.union(.stationary)
+        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, false)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
         let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() }).themed()))
@@ -97,7 +128,8 @@ extension Note {
         panel.contentView = view
         tabs = panel
         place()
-        panel.orderFrontRegardless()
+        isAway = hidesInFullScreen && Spaces.isFullScreen()
+        if !isAway { panel.orderFrontRegardless() }
     }
 
     private func removeTabs() {
@@ -110,13 +142,13 @@ extension Note {
         (model.isRevealed, model.hovered) = (false, nil)
     }
 
-    /// Todos los escritorios. De no pasar a los de las apps a pantalla completa se encarga macOS, sin que Brisa vigile nada.
-    private var everywhere: NSWindow.CollectionBehavior { hidesInFullScreen ? [.canJoinAllSpaces, .ignoresCycle, .fullScreenNone] : [.canJoinAllSpaces, .ignoresCycle] }
-
     func stop() {
         close()
         observers.forEach(NotificationCenter.default.removeObserver)
         observers = []
+        settling?.cancel()
+        spaces.map(NSWorkspace.shared.notificationCenter.removeObserver)
+        spaces = nil
         removeTabs()
         store.stop()
     }
@@ -212,7 +244,7 @@ extension Note {
         store.opened(id)
         let size = NoteView.size, panel = NotePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .floating
-        panel.collectionBehavior = everywhere
+        panel.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, true)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
         panel.isMovableByWindowBackground = true

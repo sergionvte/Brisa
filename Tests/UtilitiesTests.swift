@@ -657,4 +657,13 @@ final class UtilitiesTests: XCTestCase {
     func testVideoBarMovesInStepsOfFiveSeconds() {
         XCTAssertEqual([5, -5, 10, -15, 1].map(VideoBar.presses(for:)), [1, 1, 2, 3, 1])
     }
+
+    func testFullScreenIsReadFromTheMainDisplay() {
+        func display(_ id: String, _ type: Int) -> [String: Any] { ["Display Identifier": id, "Current Space": ["type": type]] }
+        XCTAssertTrue(Spaces.isFullScreen([display("A", 4)], main: "A"))
+        XCTAssertFalse(Spaces.isFullScreen([display("A", 0)], main: "A"))
+        XCTAssertFalse(Spaces.isFullScreen([display("B", 4), display("A", 0)], main: "A"))
+        XCTAssertTrue(Spaces.isFullScreen([display("Main", 4)], main: "A"))
+        XCTAssertFalse(Spaces.isFullScreen([], main: "A"))
+    }
 }
