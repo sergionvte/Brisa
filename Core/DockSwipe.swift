@@ -95,3 +95,20 @@ private extension CGEvent {
         return CGEvent(withDataAllocator: nil, data: (bytes + record) as CFData)
     }
 }
+
+extension DockSwipe {
+    private static let queue = DispatchQueue(label: "Brisa: cambiar de escritorio", qos: .userInteractive)
+
+    /// Pasa un escritorio entero, con la misma animación que con los dedos. `direction` es 1 hacia la derecha y -1 hacia la izquierda.
+    static func switchDesktop(_ direction: Int, post: @escaping @Sendable (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) }) {
+        queue.async {
+            let steps = 14, total = Spaces.span() * Double(direction)
+            var swipe = DockSwipe(axis: .horizontal)
+            for step in 1...steps {
+                swipe.advance(by: total / Double(steps), phase: step == 1 ? .began : .changed).forEach(post)
+                usleep(8000)
+            }
+            swipe.end(speed: 0).forEach(post)
+        }
+    }
+}

@@ -21,6 +21,8 @@ import SwiftUI
         /// Pulsaciones que llegaron antes que la lista de ventanas.
         var pending: Int
         var isReleased = false
+        /// Lo lleva un dedo en el trackpad, no una tecla.
+        var isSlide = false
         var isLoaded = false
         /// Donde estaba el puntero: hasta que se mueva, no elige nada.
         let pointer = NSEvent.mouseLocation
@@ -118,6 +120,21 @@ import SwiftUI
 
     // MARK: Con la tecla mantenida
 
+    /// Desde un borde del trackpad: cada paso avanza una ventana, y al levantar el dedo se va a la elegida. No necesita el atajo.
+    func slide(_ step: Int, isFirst: Bool) {
+        if isFirst {
+            end()
+            begin(isSlide: true)
+        }
+        // Se pudo cancelar con Esc sin levantar el dedo.
+        guard session?.isSlide == true else { return }
+        if session?.isLoaded == true { move(step) } else { session?.pending += step }
+    }
+    func endSlide() {
+        guard session?.isSlide == true else { return }
+        if session?.isLoaded == true { commit() } else { session?.isReleased = true }
+    }
+
     private func pressed(_ step: Int) {
         if session == nil { begin() }
         guard session?.isLoaded == true else {
@@ -128,11 +145,11 @@ import SwiftUI
         repeatWhileHeld(step)
     }
 
-    private func begin() {
-        let new = Session(pending: 0)
+    private func begin(isSlide: Bool = false) {
+        let new = Session(pending: 0, isSlide: isSlide)
         session = new
         // Solo se mira si la tecla sigue pulsada, y solo mientras dura el gesto.
-        watch = timer(every: 1 / 60) { [weak self] in self?.checkRelease() }
+        if !isSlide { watch = timer(every: 1 / 60) { [weak self] in self?.checkRelease() } }
         let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         let apps = Dictionary(running.map { ($0.processIdentifier, $0.localizedName ?? "") }) { first, _ in first }
         let own = NSApp.windows.filter { $0.canBecomeMain && $0.isMiniaturized }

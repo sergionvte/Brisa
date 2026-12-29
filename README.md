@@ -41,7 +41,7 @@ Brisa is for anyone who wants a lighter Mac without having to know about compute
 | **Organize** | Sorts files by type or projects by technology, and can be undone. |
 | **Apps → Open** | First the ones you haven’t used for over 30 minutes, then the rest by memory use. |
 | **Apps → Installed** | Uninstalls an app together with the leftovers it leaves behind. |
-| **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, change volume and brightness from the trackpad edges, switch windows like Alt + Tab, keep notes at the edge of the screen, and lock the keyboard to clean it. |
+| **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, control volume, brightness, music and windows from the edges and corners of the trackpad, switch windows like Alt + Tab, keep notes at the edge of the screen, and lock the keyboard to clean it. |
 
 It also has a **menu bar** panel to organize a folder, quit apps and turn on utilities without opening the window; six color themes and a light, dark or automatic appearance. It’s available in English and Spanish and follows your Mac’s language; to change it for Brisa only, go to **System Settings → General → Language & Region → Applications**.
 
@@ -83,9 +83,10 @@ See [Releases](#releases): it includes the steps and a warning about signing.
 |---|---|---|
 | Full Disk Access | Seeing the Trash and some protected caches, such as Safari’s | No; without it, Brisa shows what it can read |
 | Downloads, Desktop and Documents | Organizing those folders; macOS asks the first time | Only if you organize them |
-| Accessibility | Reverse scrolling, middle click, mouse gestures, trackpad edges, switching windows, clicks on paused videos and locking the keyboard. Brisa only receives scrolling, clicks and trackpad touches; never what you type. While the keyboard is locked it does receive the keys, only to discard them: it doesn’t read or store them | Only for that |
+| Accessibility | Reverse scrolling, middle click, mouse gestures, trackpad edges, switching windows, clicks on paused videos and locking the keyboard. Brisa only receives scrolling, clicks and trackpad touches; never what you type. While the keyboard is locked it does receive the keys, only to discard them: it doesn’t read or store them. If YouTube refuses a skip in Safari, it finds the video’s progress bar in Safari’s windows and moves it | Only for that |
 | Screen Recording | The previews in “Switch windows”. Brisa only takes one picture of each window when the panel opens and keeps the latest in memory to show it right away next time; nothing is written to disk or sent | No; without it, the panel shows icons |
 | Automation (Notes) | Syncing “Edge notes” with one folder of the Notes app. Brisa only reads and writes in that folder | Only if you turn on syncing |
+| Automation (Music and Spotify) | Skipping forward or back from a trackpad edge. Brisa only asks whether they’re playing and the position, and changes it | Only if you choose that gesture |
 | Open at login | Starting with the Mac | No |
 
 Full Disk Access is granted in **System Settings → Privacy & Security → Full Disk Access**. You then need to reopen Brisa.
@@ -202,7 +203,7 @@ Removing a `.git` deletes **all the local commits** of that project; the files s
 
 ## Utilities
 
-Turn them on in the Utilities section or from the menu bar.
+Turn them on in the Utilities section or from the menu bar. Each one has its own screen in the sidebar, with its switch and options; a dot marks the ones that are on.
 
 | Utility | What it does | How it saves resources |
 |---|---|---|
@@ -210,7 +211,7 @@ Turn them on in the Utilities section or from the menu bar.
 | **Reverse scrolling** | Changes the direction of the mouse, the trackpad or both, separately. The Magic Mouse goes with the trackpad | Only runs while you scroll |
 | **Middle click** | With three fingers on the trackpad, with the left and right mouse buttons at once, or both ways | Only runs when you click or touch the trackpad |
 | **Mouse gestures** | With the left and right buttons held together, moving the mouse is like swiping with three fingers: sideways switches desktops, one per gesture, up opens Mission Control and down shows the app’s windows. Without moving, it’s a middle click only if that option is selected in “Middle click” | Only runs while the buttons are held |
-| **Trackpad edges** | One finger sliding up or down the right edge changes the volume; the left edge, the brightness. A switch moves them to the top edge (volume) and the bottom edge (brightness), sliding sideways. You feel a short vibration at each step, which can be turned off. With the macOS indicator | Discards at first contact any finger that doesn’t start on the edge |
+| **Trackpad edges** | Slide a finger along an edge, or tap a corner twice, to do what you choose for each one. Edges: volume, brightness, skip forward or back in what’s playing, change track, switch desktops or switch windows. Corners: pause, next or previous track, mute, previous window, Mission Control or lock the screen. Any of them can be off. To start with, the right edge is volume and the left one brightness. You feel a short vibration at each step, which can be turned off | Discards fingers that don’t start on an edge or corner in use at first contact |
 | **Switch windows** | Hold ⌘ and press Tab to see a preview of every window, most recent first; release ⌘ to go to the chosen one. It includes windows on other desktops, in full screen and minimized. You can change the shortcut | macOS reports when the shortcut is pressed; Brisa doesn’t watch the keyboard |
 | **Edge notes** | Thin colored tabs on the right edge of the screen. Move the pointer there to see their names and click one to write, with checkboxes and lists. If you want, they sync with a folder of the Notes app, so you have them on your iPhone | macOS reports when the pointer arrives. Notes doesn’t need to be open: Brisa opens it hidden for a few seconds when you open a note or save changes |
 | **Lock the keyboard** | Turns off every key, including volume and brightness, so you can clean it. The mouse and trackpad keep working, and you unlock it from the same switch, in the window or in the menu bar panel | macOS hands the keys to Brisa, which discards them. If Brisa closes, the keyboard works again |
@@ -219,6 +220,8 @@ Turn them on in the Utilities section or from the menu bar.
 - The two-button click works like `Emulate3Buttons` on Linux: when the first button goes down it waits up to 50 ms for the other. If you release it or start dragging, it stops waiting. A normal click reaches the app as is, without being copied. It only affects the mouse: trackpad clicks pass through untouched. It’s off by default. Mouse gestures wait the same time.
 - Paused videos in full-screen Safari respond to clicks without turning anything on. The Live Text layer covers them and keeps the clicks; Brisa shifts the release by a few points so they reach the page. This only happens while that layer is there, and the check is done while you press, without delaying the click.
 - Trackpad edges only count a finger that rests on the last 4 mm and moves about 6 mm along it. They don’t respond if you’ve just been typing (Brisa looks at how long ago the last key was, not which one), if you press or if there’s another finger. The pointer stays still during the gesture. It doesn’t work on the edge of the Magic Mouse. The vibration needs a Force Touch trackpad; on others, everything works the same without it.
+- Changing track and switching desktops happen once per slide. With windows, you pick by sliding and go to the one you chose when you lift your finger. If a corner is in use, taps there don’t click what’s underneath, but pressing does, and a slide that starts there doesn’t count as an edge.
+- Skipping moves 5 seconds per step. It goes to whatever macOS has in “Now Playing”, through `MediaRemote`, a private Apple framework, and depends on whether the app accepts it. If Music or Spotify don’t, Brisa asks them directly, and macOS asks for the Automation permission the first time. If YouTube in Safari doesn’t, Brisa moves the video’s progress bar, and the video has to be in the visible tab of a window. Brisa can’t see what’s playing.
 - When switching windows, a quick tap goes back to the previous one without showing the panel. With the panel open: Shift goes backward, the arrows move, Return or Space choose, Esc cancels and Delete closes the window. You can also choose or close with the mouse.
 - The shortcut can be any key with ⌘, ⌥ or ⌃. With ⌘ Tab, Brisa replaces the macOS app switcher and gives it back when you turn off the utility or quit. If Brisa were to close unexpectedly, it comes back when you open Brisa again or next time you log in.
 - To see the windows on every desktop and jump to them, Brisa uses macOS functions that Apple doesn’t document: a future version could change them.

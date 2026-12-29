@@ -54,13 +54,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brisa guarda tus notas del borde en una carpeta de la app Notas, para que las veas en el iPhone."
+            "value": "Brisa guarda tus notas del borde en la app Notas para que las veas en el iPhone, y adelanta o retrocede la música si eliges ese gesto."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brisa keeps your edge notes in a folder of the Notes app, so you can see them on your iPhone."
+            "value": "Brisa keeps your edge notes in the Notes app so you can see them on your iPhone, and skips through music if you choose that gesture."
           }
         }
       }

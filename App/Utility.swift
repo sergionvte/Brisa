@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Las utilidades, en el orden en que se ven en la ventana y en el panel de la barra.
-@MainActor enum Utility: CaseIterable, Identifiable {
+@MainActor enum Utility: String, CaseIterable, Identifiable {
     case awake, scroll, middleClick, gestures, edges, windows, notes, keyboard
     nonisolated var id: Self { self }
 
@@ -29,7 +29,7 @@ import SwiftUI
         case .keyboard: String(localized: "Bloquear el teclado")
         }
     }
-    /// El que cabe en el panel.
+    /// El que cabe en el panel y en el menú lateral.
     var shortName: String {
         switch self {
         case .awake: String(localized: "Despierto")

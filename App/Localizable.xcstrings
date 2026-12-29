@@ -1251,26 +1251,6 @@
         }
       }
     },
-    "Desliza un dedo a la derecha o a la izquierda, justo por el borde. El puntero no se mueve mientras tanto.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide one finger left or right, just along the edge. The pointer stays still meanwhile."
-          }
-        }
-      }
-    },
-    "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Slide one finger up or down, right along the edge. The pointer stays still meanwhile."
-          }
-        }
-      }
-    },
     "Despierto": {
       "localizations": {
         "en": {
@@ -3591,16 +3571,6 @@
         }
       }
     },
-    "Usar los bordes de arriba y abajo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Use the top and bottom edges"
-          }
-        }
-      }
-    },
     "Utilidades": {
       "localizations": {
         "en": {
@@ -3767,26 +3737,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Preview: nothing has been touched yet. The app and whatever you select will go to the Trash."
-          }
-        }
-      }
-    },
-    "Volumen a la derecha y brillo a la izquierda.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volume on the right and brightness on the left."
-          }
-        }
-      }
-    },
-    "Volumen arriba y brillo abajo.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Volume at the top and brightness at the bottom."
           }
         }
       }
@@ -4937,6 +4887,276 @@
           "stringUnit": {
             "state": "translated",
             "value": "The power button and Touch ID still work: don’t hold them down."
+          }
+        }
+      }
+    },
+    "Izquierdo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left"
+          }
+        }
+      }
+    },
+    "Derecho": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Right"
+          }
+        }
+      }
+    },
+    "De arriba": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top"
+          }
+        }
+      }
+    },
+    "De abajo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom"
+          }
+        }
+      }
+    },
+    "Arriba izquierda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top left"
+          }
+        }
+      }
+    },
+    "Arriba derecha": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Top right"
+          }
+        }
+      }
+    },
+    "Abajo izquierda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom left"
+          }
+        }
+      }
+    },
+    "Abajo derecha": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bottom right"
+          }
+        }
+      }
+    },
+    "Volumen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Volume"
+          }
+        }
+      }
+    },
+    "Brillo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brightness"
+          }
+        }
+      }
+    },
+    "Adelantar o retroceder": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skip forward or back"
+          }
+        }
+      }
+    },
+    "Cambiar de canción": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change track"
+          }
+        }
+      }
+    },
+    "Cambiar de escritorio": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch desktops"
+          }
+        }
+      }
+    },
+    "Pausar o reanudar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pause or resume"
+          }
+        }
+      }
+    },
+    "Canción siguiente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Next track"
+          }
+        }
+      }
+    },
+    "Canción anterior": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous track"
+          }
+        }
+      }
+    },
+    "Silenciar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mute"
+          }
+        }
+      }
+    },
+    "Ventana anterior": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Previous window"
+          }
+        }
+      }
+    },
+    "Mission Control": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mission Control"
+          }
+        }
+      }
+    },
+    "Bloquear la pantalla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock the screen"
+          }
+        }
+      }
+    },
+    "Bordes: desliza un dedo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Edges: slide a finger"
+          }
+        }
+      }
+    },
+    "Esquinas: toca dos veces": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Corners: tap twice"
+          }
+        }
+      }
+    },
+    "Desliza por un borde o toca dos veces una esquina.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide along an edge or tap a corner twice."
+          }
+        }
+      }
+    },
+    "Desliza justo por el borde. El puntero no se mueve mientras tanto.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide right along the edge. The pointer stays still meanwhile."
+          }
+        }
+      }
+    },
+    "Al deslizar recorres las ventanas; al levantar el dedo vas a la elegida.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide to go through your windows; lift your finger to go to the one you picked."
+          }
+        }
+      }
+    },
+    "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taps in a corner you’re using don’t click. Pressing still does."
+          }
+        }
+      }
+    },
+    "Adelantar va de 5 en 5 segundos y mueve lo que salga en «Ahora suena». Con Música o Spotify, macOS puede pedir permiso la primera vez. Otras apps pueden no permitirlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Skipping moves 5 seconds per step, in whatever “Now Playing” shows. With Music or Spotify, macOS may ask for permission the first time. Other apps may not allow it."
           }
         }
       }

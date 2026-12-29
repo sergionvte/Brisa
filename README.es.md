@@ -41,7 +41,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Primero las que llevas más de 30 minutos sin usar y después las demás, por consumo de memoria. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
-| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, cambiar volumen y brillo desde los bordes del trackpad, cambiar de ventana como con Alt + Tab, tener notas en el borde de la pantalla y bloquear el teclado para limpiarlo. |
+| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, controlar volumen, brillo, música y ventanas desde los bordes y las esquinas del trackpad, cambiar de ventana como con Alt + Tab, tener notas en el borde de la pantalla y bloquear el teclado para limpiarlo. |
 
 También tiene un panel en la **barra de menús** para ordenar una carpeta, cerrar apps y encender utilidades sin abrir la ventana; seis temas de color y aspecto claro, oscuro o automático. Está en español e inglés y sigue el idioma del Mac; para cambiarlo solo en Brisa, ve a **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
@@ -83,9 +83,10 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 |---|---|---|
 | Acceso total al disco | Ver la papelera y algunas cachés protegidas, como la de Safari | No; sin él, Brisa muestra lo que puede leer |
 | Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
-| Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón, los bordes del trackpad, cambiar de ventana, los clics en vídeos en pausa y bloquear el teclado. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca lo que escribes. Con el teclado bloqueado sí recibe las teclas, solo para descartarlas: no las lee ni las guarda | Solo para eso |
+| Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón, los bordes del trackpad, cambiar de ventana, los clics en vídeos en pausa y bloquear el teclado. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca lo que escribes. Con el teclado bloqueado sí recibe las teclas, solo para descartarlas: no las lee ni las guarda. Si YouTube rechaza en Safari un salto, busca la barra del vídeo en sus ventanas y la mueve | Solo para eso |
 | Grabación de pantalla | Las miniaturas de «Cambiar de ventana». Brisa solo toma una imagen de cada ventana al abrir el panel y conserva la última en memoria para enseñarla al momento la próxima vez; no escribe nada en el disco ni envía nada | No; sin él, el panel enseña iconos |
 | Automatización (Notas) | Sincronizar «Notas en el borde» con una carpeta de la app Notas. Brisa solo lee y escribe en esa carpeta | Solo si activas la sincronización |
+| Automatización (Música y Spotify) | Adelantar o retroceder desde un borde del trackpad. Brisa solo les pregunta si están sonando y por dónde van, y lo cambia | Solo si eliges ese gesto |
 | Abrir al iniciar sesión | Arrancar con el Mac | No |
 
 El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
@@ -202,7 +203,7 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 
 ## Utilidades
 
-Se activan en la sección Utilidades o desde la barra de menús.
+Se activan en la sección Utilidades o desde la barra de menús. Cada una tiene su pantalla en el menú lateral, con su interruptor y sus opciones; un punto señala las que están encendidas.
 
 | Utilidad | Qué hace | Cómo ahorra |
 |---|---|---|
@@ -210,7 +211,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
 | **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
 | **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, uno por gesto, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
-| **Bordes del trackpad** | Un dedo que sube o baja por el borde derecho cambia el volumen; por el izquierdo, el brillo. Un interruptor los pasa al borde de arriba (volumen) y al de abajo (brillo), deslizando a los lados. A cada paso se nota una vibración corta, que se puede quitar. Con el indicador de macOS | Descarta en el primer contacto los dedos que no empiezan en el borde |
+| **Bordes del trackpad** | Desliza un dedo por un borde, o toca dos veces una esquina, para hacer lo que elijas en cada uno. Bordes: volumen, brillo, adelantar o retroceder lo que suena, cambiar de canción, de escritorio o de ventana. Esquinas: pausar, canción siguiente o anterior, silenciar, ventana anterior, Mission Control o bloquear la pantalla. Cualquiera puede estar apagado. Al principio, el borde derecho es el volumen y el izquierdo, el brillo. A cada paso se nota una vibración corta, que se puede quitar | Descarta en el primer contacto los dedos que no empiezan en un borde o una esquina en uso |
 | **Cambiar de ventana** | Mantén ⌘ y pulsa Tab para ver todas las ventanas en miniatura, de la más reciente a la más antigua; al soltar ⌘ vas a la elegida. Incluye las de otros escritorios, las que están a pantalla completa y las minimizadas. El atajo se puede cambiar | macOS avisa al pulsar el atajo; Brisa no vigila el teclado |
 | **Notas en el borde** | Pestañas finas de color en el borde derecho de la pantalla. Acerca el puntero para ver los nombres y pulsa una para escribir, con casillas y listas. Si quieres, se sincronizan con una carpeta de la app Notas y las tienes en el iPhone | macOS avisa cuando llega el puntero. No hace falta tener Notas abierta: Brisa la abre escondida unos segundos al abrir una nota o guardar cambios |
 | **Bloquear el teclado** | Apaga todas las teclas, también las de volumen y brillo, para poder limpiarlo. El ratón y el trackpad siguen funcionando, y se desbloquea con el mismo interruptor, en la ventana o en el panel de la barra de menús | macOS le da las teclas a Brisa, que las descarta. Si Brisa se cierra, el teclado vuelve |
@@ -219,6 +220,8 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
 - Los vídeos en pausa de Safari a pantalla completa responden al clic sin encender nada. La capa de Texto en vivo los tapa y se queda con los clics; Brisa separa unos puntos el momento de soltar para que lleguen a la página. Solo ocurre con esa capa puesta, y la consulta se hace mientras pulsas, sin retrasar el clic.
 - Los bordes del trackpad solo cuentan con un dedo que se apoya en los últimos 4 mm y se mueve unos 6 mm a lo largo del borde. No responden si acabas de escribir (Brisa mira cuánto hace de la última tecla, no cuál fue), si pulsas o si hay otro dedo. El puntero se queda quieto durante el gesto. No funciona en el borde del Magic Mouse. La vibración necesita un trackpad Force Touch; en los demás, todo funciona igual pero sin vibrar.
+- Cambiar de canción y de escritorio ocurre una vez por deslizamiento. Con las ventanas, eliges al deslizar y vas a la elegida al levantar el dedo. Si una esquina está en uso, los toques ahí no hacen clic en lo que haya debajo, pero apretar sí, y un deslizamiento que empieza en ella no cuenta como borde.
+- Adelantar va de 5 en 5 segundos. Se lo pide a lo que macOS tenga en «Ahora suena», con `MediaRemote`, un framework privado de Apple, y depende de que la app lo acepte. Si Música o Spotify no lo aceptan, Brisa se lo pide directamente, y macOS pide el permiso de Automatización la primera vez. Si no lo acepta YouTube en Safari, mueve la barra del vídeo, que tiene que estar en la pestaña visible de alguna ventana. Brisa no puede ver qué está sonando.
 - Al cambiar de ventana, un toque rápido vuelve a la anterior sin que se vea el panel. Con el panel abierto: Mayúsculas va hacia atrás, las flechas se mueven, Intro o Espacio eligen, Esc cancela y Suprimir cierra la ventana. También se puede elegir o cerrar con el ratón.
 - El atajo puede ser cualquier tecla con ⌘, ⌥ o ⌃. Con ⌘ Tab, Brisa sustituye al cambio de apps de macOS y se lo devuelve al apagar la utilidad o al salir. Si Brisa se cerrara de golpe, vuelve al abrirla de nuevo o al iniciar sesión otra vez.
 - Para ver las ventanas de todos los escritorios y saltar a ellas, Brisa usa funciones de macOS que Apple no documenta: una versión futura podría cambiarlas.
@@ -249,6 +252,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.15.0** | macOS 26 o posterior | Elegir qué hace cada borde y cada esquina del trackpad: [ver cambios](CHANGELOG.md#1150) |
 | **1.14.0** | macOS 26 o posterior | Bloquear el teclado para limpiarlo, y notas que gastan menos: [ver cambios](CHANGELOG.md#1140) |
 | **1.13.0** | macOS 26 o posterior | Notas de cristal, y sin tener abierta la app Notas: [ver cambios](CHANGELOG.md#1130) |
 | **1.12.0** | macOS 26 o posterior | Brisa se actualiza al pulsar un botón: [ver cambios](CHANGELOG.md#1120) |

@@ -1,11 +1,7 @@
 import SwiftUI
 
+/// Todas a la vista, con su interruptor. Lo que se puede ajustar en cada una está en su pantalla.
 struct UtilitiesView: View {
-    @Environment(Utilities.self) private var utilities
-    /// Encender una la abre; nada se cierra solo, para que ningún interruptor se mueva bajo el puntero.
-    private let store = NotesStore.shared
-    @State private var expanded: Set<Utility> = []
-
     var body: some View {
         let count = Utility.allCases.count(where: \.isOn)
         Page(spacing: 20) {
@@ -15,63 +11,96 @@ struct UtilitiesView: View {
             PermissionNotice()
             VStack(spacing: 0) {
                 ForEach(Utility.allCases) { utility in
-                    UtilityRow(utility: utility, text: text(utility), status: status(utility), isExpanded: $expanded.has(utility))
-                    // A la vista también con la fila cerrada.
-                    if utility.isOn { Group { warnings(utility) }.inRow(leading: 56) }
-                    if expanded.contains(utility) {
-                        VStack(alignment: .leading, spacing: 10) { options(utility) }
-                            .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4).inRow(leading: 56)
-                    }
+                    UtilityRow(utility: utility)
+                    if utility.isOn { UtilityWarnings(utility: utility).inRow(leading: 56) }
                 }
             }
             .rowsCard()
         }
-        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
-            utilities.refreshPermission()
-            utilities.refreshRivals()
-        }
-        .onAppear { utilities.refreshRivals() }
+        .refreshesUtilities()
     }
+}
 
-    private func text(_ utility: Utility) -> String {
-        switch utility {
+/// La pantalla de una utilidad: su interruptor, sus avisos y sus opciones.
+struct UtilityView: View {
+    @Environment(Utilities.self) private var utilities
+    let utility: Utility
+
+    var body: some View {
+        let isOn = utility.isOn, isBlocked = utility.isBlocked
+        Page(spacing: 20) {
+            PageHeader(title: utility.name, line: utility.text)
+        } content: {
+            if isBlocked { PermissionNotice() }
+            HStack(spacing: 12) {
+                Glyph(icon: utility.icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(isOn ? String(localized: "Encendido") : String(localized: "Apagado")).lettering(.strong)
+                    if let status = isBlocked ? String(localized: "Falta permiso") : utility.status { Text(status).monospacedDigit().foregroundStyle(Palette.muted) }
+                }
+                .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                Toggle(utility.name, isOn: Binding { isOn } set: { utility.isOn = $0 }).labelsHidden().toggleStyle(.switch)
+            }
+            .frame(minHeight: 36).card()
+            if isOn { UtilityWarnings(utility: utility) }
+            VStack(alignment: .leading, spacing: 12) { UtilityOptions(utility: utility) }.card()
+        }
+        .refreshesUtilities()
+    }
+}
+
+private extension View {
+    /// Los permisos y las otras apps pueden cambiar mientras Brisa no está delante.
+    func refreshesUtilities() -> some View {
+        onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Utilities.shared.refreshPermission()
+            Utilities.shared.refreshRivals()
+        }
+        .onAppear { Utilities.shared.refreshRivals() }
+    }
+}
+
+private extension Utility {
+    var text: String {
+        switch self {
         case .awake: String(localized: "Tu Mac no se duerme solo.")
         case .scroll: String(localized: "La rueda o el trackpad, al revés.")
         case .middleClick: String(localized: "Abre enlaces en otra pestaña o cierra pestañas.")
         case .gestures: String(localized: "Pulsa los dos botones y mueve el ratón.")
-        case .edges: utilities.edgesAreHorizontal ? String(localized: "Volumen arriba y brillo abajo.") : String(localized: "Volumen a la derecha y brillo a la izquierda.")
+        case .edges: String(localized: "Desliza por un borde o toca dos veces una esquina.")
         case .windows: String(localized: "Como Alt + Tab en Windows, con todas las ventanas a la vista.")
         case .notes: String(localized: "Acerca el puntero al borde derecho de la pantalla.")
         case .keyboard: String(localized: "Para limpiarlo sin escribir nada. El ratón sigue funcionando.")
         }
     }
 
-    private func status(_ utility: Utility) -> String? {
-        switch utility {
+    var status: String? {
+        let utilities = Utilities.shared
+        return switch self {
         case .awake: utilities.awakeStatus
-        case .scroll where utility.isOn:
+        case .scroll where isOn:
             utilities.reversesMouse && utilities.reversesTrackpad ? String(localized: "Ratón y trackpad") : utilities.reversesMouse ? String(localized: "Ratón") : String(localized: "Trackpad")
         case .windows: utilities.switcherShortcut.title
-        case .keyboard where utility.isOn: String(localized: "Bloqueado")
+        case .keyboard where isOn: String(localized: "Bloqueado")
         default: nil
         }
     }
+}
 
-    // MARK: Avisos
+private struct UtilityWarnings: View {
+    @Environment(Utilities.self) private var utilities
+    private let store = NotesStore.shared
+    let utility: Utility
 
-    @ViewBuilder private func warnings(_ utility: Utility) -> some View {
+    var body: some View {
         switch utility {
         case .scroll: rivalNotice(.wheel)
         case .middleClick: if utilities.middleWithFingers { rivalNotice(.middleClick) }
         case .windows:
             if utilities.switcherFailed { Notice(String(localized: "macOS no deja usar ese atajo. Elige otro.")) }
-            if !utilities.seesWindows {
-                Notice(String(localized: "Para ver miniaturas en lugar de iconos, activa Brisa en Grabación de pantalla y vuelve a abrirla."), action: String(localized: "Abrir Ajustes")) {
-                    // Pedirlo es lo que pone a Brisa en la lista.
-                    CGRequestScreenCaptureAccess()
-                    openPrivacySettings("Privacy_ScreenCapture")
-                }
-            }
+            picturesNotice
+        case .edges: if utilities.edgeActions.edges.values.contains(.windows) { picturesNotice }
         case .notes:
             if store.isSyncing, case .failed(let failure) = store.status {
                 switch failure {
@@ -83,7 +112,18 @@ struct UtilitiesView: View {
             }
         case .keyboard:
             if utilities.keyboardGetsThrough { Notice(String(localized: "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.")) }
-        case .awake, .gestures, .edges: EmptyView()
+        case .awake, .gestures: EmptyView()
+        }
+    }
+
+    /// Las miniaturas necesitan otro permiso.
+    @ViewBuilder private var picturesNotice: some View {
+        if !utilities.seesWindows {
+            Notice(String(localized: "Para ver miniaturas en lugar de iconos, activa Brisa en Grabación de pantalla y vuelve a abrirla."), action: String(localized: "Abrir Ajustes")) {
+                // Pedirlo es lo que pone a Brisa en la lista.
+                CGRequestScreenCaptureAccess()
+                openPrivacySettings("Privacy_ScreenCapture")
+            }
         }
     }
 
@@ -92,10 +132,14 @@ struct UtilitiesView: View {
             Notice(String(localized: "\(name) está abierta y hace lo mismo. Usa solo una de las dos."), action: String(localized: "Cerrar \(name)")) { utilities.quitRival(kind) }
         }
     }
+}
 
-    // MARK: Opciones
+private struct UtilityOptions: View {
+    @Environment(Utilities.self) private var utilities
+    private let store = NotesStore.shared
+    let utility: Utility
 
-    @ViewBuilder private func options(_ utility: Utility) -> some View {
+    var body: some View {
         @Bindable var utilities = utilities
         @Bindable var store = store
         switch utility {
@@ -118,10 +162,16 @@ struct UtilitiesView: View {
             note(String(localized: "A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app."))
             note(utilities.buttonsMakeMiddleClick ? String(localized: "Si no mueves el ratón, es un clic central.") : String(localized: "Si no mueves el ratón, no pasa nada."))
         case .edges:
-            Toggle("Usar los bordes de arriba y abajo", isOn: $utilities.edgesAreHorizontal)
+            TrackpadMap(actions: Binding { utilities.edgeActions } set: {
+                utilities.edgeActions = $0
+                if !$0.isEmpty && !utilities.trackpadEdges { utilities.trackpadEdges = true }
+            })
             Toggle("Vibrar un poco a cada paso", isOn: $utilities.edgesVibrate)
-            note(utilities.edgesAreHorizontal ? String(localized: "Desliza un dedo a la derecha o a la izquierda, justo por el borde. El puntero no se mueve mientras tanto.")
-                : String(localized: "Desliza un dedo arriba o abajo, justo por el borde. El puntero no se mueve mientras tanto."))
+            note(String(localized: "Desliza justo por el borde. El puntero no se mueve mientras tanto."))
+            let edges = Set(utilities.edgeActions.edges.values)
+            if edges.contains(.seek) { note(String(localized: "Adelantar va de 5 en 5 segundos y mueve lo que salga en «Ahora suena». Con Música o Spotify, macOS puede pedir permiso la primera vez. Otras apps pueden no permitirlo.")) }
+            if edges.contains(.windows) { note(String(localized: "Al deslizar recorres las ventanas; al levantar el dedo vas a la elegida.")) }
+            if !utilities.edgeActions.corners.isEmpty { note(String(localized: "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.")) }
         case .windows:
             ShortcutField()
             let held = utilities.switcherShortcut.modifierSymbols, key = utilities.switcherShortcut.keyName
@@ -150,13 +200,9 @@ struct UtilitiesView: View {
     private func note(_ text: String) -> some View { Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
 }
 
-/// El interruptor y la flecha son dos controles; con el ratón, el resto de la fila también abre y cierra.
+/// El interruptor y la flecha son dos controles; con el ratón, el resto de la fila también lleva a su pantalla.
 private struct UtilityRow: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let utility: Utility
-    let text: String
-    let status: String?
-    @Binding var isExpanded: Bool
 
     var body: some View {
         let isBlocked = utility.isBlocked, isOn = utility.isOn, name = utility.name
@@ -165,31 +211,24 @@ private struct UtilityRow: View {
                 Glyph(icon: utility.icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(name).lettering(.strong)
-                    Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    Text(utility.text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                if let status = isBlocked ? String(localized: "Falta permiso") : status {
+                if let status = isBlocked ? String(localized: "Falta permiso") : utility.status {
                     Text(status).monospacedDigit().foregroundStyle(isBlocked ? Palette.ink : Palette.muted).lineLimit(1).fixedSize()
                 }
             }
-            .frame(minHeight: 60).contentShape(.rect).onTapGesture(perform: toggle).accessibilityElement(children: .combine)
-            Toggle(name, isOn: Binding { isOn } set: {
-                utility.isOn = $0
-                if $0 { withAnimation(animation) { isExpanded = true } }
-            })
-            .labelsHidden().toggleStyle(.switch)
-            Button(action: toggle) {
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(isExpanded ? 90 : 0))
-                    .foregroundStyle(Palette.muted).frame(width: 16, height: 28)
+            .frame(minHeight: 60).contentShape(.rect).onTapGesture(perform: open).accessibilityElement(children: .combine)
+            Toggle(name, isOn: Binding { isOn } set: { utility.isOn = $0 }).labelsHidden().toggleStyle(.switch)
+            Button(action: open) {
+                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted).frame(width: 16, height: 28)
             }
             .buttonStyle(BareStyle()).accessibilityLabel("Opciones de \(name)")
-            .accessibilityValue(isExpanded ? String(localized: "desplegado") : String(localized: "contraído"))
         }
         .row(minHeight: 60)
     }
 
-    private var animation: Animation? { reduceMotion ? nil : .snappy(duration: 0.2) }
-    private func toggle() { withAnimation(animation) { isExpanded.toggle() } }
+    private func open() { Place(.tools, utility).save() }
 }
 
 private extension Utilities {

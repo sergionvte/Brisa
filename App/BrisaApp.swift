@@ -30,7 +30,7 @@ struct BrisaApp: App {
             }
             CommandMenu("Ir") {
                 ForEach(Array(AppSection.main.enumerated()), id: \.element) { index, section in
-                    Button(section.title) { UserDefaults.standard.set(section.rawValue, forKey: "section") }
+                    Button(section.title) { Place(section).save() }
                         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")))
                 }
             }
@@ -72,6 +72,22 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .tools: .tools
         case .settings: .settings
         }
+    }
+}
+
+/// Lo que enseña la ventana: una sección o, dentro de Utilidades, la pantalla de una de ellas.
+@MainActor struct Place: Hashable {
+    static let utilityKey = "utility"
+    let section: AppSection
+    let utility: Utility?
+    init(_ section: AppSection, _ utility: Utility? = nil) { (self.section, self.utility) = (section, section == .tools ? utility : nil) }
+
+    /// En el orden del menú lateral.
+    static let all = AppSection.allCases.flatMap { section in [Place(section)] + (section == .tools ? Utility.allCases.map { Place(.tools, $0) } : []) }
+
+    func save() {
+        UserDefaults.standard.set(utility?.rawValue ?? "", forKey: Self.utilityKey)
+        UserDefaults.standard.set(section.rawValue, forKey: "section")
     }
 }
 
@@ -124,12 +140,15 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
     @AppStorage("section") private var section = AppSection.home
+    @AppStorage(Place.utilityKey) private var utility = ""
     @AppStorage("welcomed") private var welcomed = false
     @AppStorage(DeveloperTools.key) private var isDeveloper = false
 
+    private var place: Place { Place(section, Utility(rawValue: utility)) }
+
     var body: some View {
         NavigationSplitView {
-            Sidebar(section: $section).navigationSplitViewColumnWidth(190)
+            Sidebar(place: place).navigationSplitViewColumnWidth(190)
         } detail: {
             Group {
                 switch section {
@@ -137,12 +156,12 @@ struct RootView: View {
                 case .clean: CleanSection()
                 case .organize: OrganizeView()
                 case .apps: AppsSection()
-                case .tools: UtilitiesView()
+                case .tools: if let one = place.utility { UtilityView(utility: one).id(one) } else { UtilitiesView() }
                 case .settings: SettingsView()
                 }
             }
             .scrollContentBackground(.hidden)
-            .navigationTitle(section.title)
+            .navigationTitle(place.utility?.name ?? section.title)
             // Cada pantalla ya lleva su propio titular.
             .toolbar(removing: .title)
             .toolbarBackgroundVisibility(.hidden, for: .windowToolbar)
@@ -159,40 +178,45 @@ struct RootView: View {
 /// Filas propias y no `List`: macOS pinta la selección de una lista con su color y no deja cambiarla.
 private struct Sidebar: View {
     @Environment(\.theme) private var theme
-    @Binding var section: AppSection
+    let place: Place
     @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(spacing: 4) {
-            ForEach(AppSection.main) { row($0) }
+            ForEach(AppSection.main) { row(Place($0)) }
+            VStack(spacing: 2) { ForEach(Utility.allCases) { row(Place(.tools, $0)) } }
             Spacer(minLength: 8)
-            row(.settings)
+            row(Place(.settings))
         }
         .padding(.horizontal, 12).padding(.top, 8).padding(.bottom, 12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .focusable().focusEffectDisabled().focused($isFocused)
         .onMoveCommand { direction in
-            let all = AppSection.allCases, step = direction == .down ? 1 : direction == .up ? -1 : 0
-            if let index = all.firstIndex(of: section), all.indices.contains(index + step) { section = all[index + step] }
+            let all = Place.all, step = direction == .down ? 1 : direction == .up ? -1 : 0
+            if let index = all.firstIndex(of: place), all.indices.contains(index + step) { all[index + step].save() }
         }
         // El mismo degradado que la ventana y a su misma altura: tapa el material de la barra y no se nota el corte.
         .background { Backdrop(theme: theme) }
         .accessibilityElement(children: .contain).accessibilityLabel("Secciones")
     }
 
-    private func row(_ item: AppSection) -> some View {
-        let isActive = item == section
+    private func row(_ item: Place) -> some View {
+        let isActive = item == place, utility = item.utility, isOn = utility?.isOn ?? false
         return HStack(spacing: 8) {
-            IconView(icon: item.icon, size: 18).foregroundStyle(isActive ? theme.accent : Palette.ink)
-            Text(item.title).fontWeight(isActive ? .semibold : .regular)
+            IconView(icon: utility?.icon ?? item.section.icon, size: utility == nil ? 18 : 16).foregroundStyle(isActive ? theme.accent : Palette.ink)
+            Text(utility?.shortName ?? item.section.title).fontWeight(isActive ? .semibold : .regular)
+            Spacer(minLength: 0)
+            // Se ve cuáles están encendidas sin entrar en ellas.
+            if isOn { Circle().fill(theme.accent).frame(width: 6, height: 6).padding(.trailing, 2) }
         }
-        .padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: 32, alignment: .leading)
+        .padding(.leading, utility == nil ? 8 : 20).padding(.trailing, 8).frame(maxWidth: .infinity, minHeight: utility == nil ? 32 : 28, alignment: .leading)
         .background(isActive ? theme.card : .clear, in: .rect(cornerRadius: 10, style: .continuous))
         .overlay { if isActive { KeyboardRing(isFocused: isFocused, radius: 10) } }
         .contentShape(.rect)
-        .onTapGesture { section = item }
-        .accessibilityElement(children: .combine)
+        .onTapGesture { item.save() }
+        .accessibilityElement(children: .ignore).accessibilityLabel(utility?.name ?? item.section.title)
+        .accessibilityValue(utility == nil ? "" : isOn ? String(localized: "Encendido") : String(localized: "Apagado"))
         .accessibilityAddTraits(isActive ? [.isButton, .isSelected] : .isButton)
-        .accessibilityAction { section = item }
+        .accessibilityAction { item.save() }
     }
 }

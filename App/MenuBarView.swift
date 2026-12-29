@@ -57,8 +57,8 @@ struct MenuBarView: View {
 /// Abre la ventana en una sección y cierra el panel.
 struct OpenInBrisa {
     let dismiss: DismissAction
-    @MainActor func callAsFunction(_ section: AppSection?) {
-        AppDelegate.open(section)
+    @MainActor func callAsFunction(_ section: AppSection?, _ utility: Utility? = nil) {
+        AppDelegate.open(section, utility)
         dismiss()
     }
 }
@@ -224,7 +224,7 @@ private struct UtilityCell: View {
         .buttonStyle(BareStyle()).onHover { isHovering = $0 }
         .contextMenu {
             if isBlocked { Button("Apagar") { utility.isOn = false } }
-            Button("Opciones…") { open(.tools) }
+            Button("Opciones…") { open(.tools, utility) }
         }
         .help(isBlocked ? String(localized: "Activa Brisa en Ajustes del Sistema, Accesibilidad") : name)
         .accessibilityLabel(name).accessibilityValue(status ?? (isOn ? String(localized: "Encendido") : String(localized: "Apagado")))

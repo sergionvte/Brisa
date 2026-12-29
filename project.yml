@@ -8,8 +8,8 @@ settings:
     SWIFT_VERSION: "6.0"
     DEVELOPMENT_TEAM: U7S7N6VUPM
     CODE_SIGN_STYLE: Automatic
-    MARKETING_VERSION: "1.14.0"
-    CURRENT_PROJECT_VERSION: "23"
+    MARKETING_VERSION: "1.15.0"
+    CURRENT_PROJECT_VERSION: "24"
     DEAD_CODE_STRIPPING: YES
     SWIFT_EMIT_LOC_STRINGS: YES
 targets:
@@ -31,7 +31,7 @@ targets:
         INFOPLIST_KEY_NSDownloadsFolderUsageDescription: Brisa ordena los archivos de Descargas cuando se lo pides.
         INFOPLIST_KEY_NSDesktopFolderUsageDescription: Brisa ordena los archivos del Escritorio cuando se lo pides.
         INFOPLIST_KEY_NSDocumentsFolderUsageDescription: Brisa ordena los archivos de Documentos cuando se lo pides.
-        INFOPLIST_KEY_NSAppleEventsUsageDescription: Brisa guarda tus notas del borde en una carpeta de la app Notas, para que las veas en el iPhone.
+        INFOPLIST_KEY_NSAppleEventsUsageDescription: Brisa guarda tus notas del borde en la app Notas para que las veas en el iPhone, y adelanta o retrocede la música si eliges ese gesto.
         INFOPLIST_KEY_CFBundleDisplayName: Brisa
         INFOPLIST_KEY_LSApplicationCategoryType: public.app-category.utilities
         INFOPLIST_KEY_NSHumanReadableCopyright: ""

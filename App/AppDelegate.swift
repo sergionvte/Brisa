@@ -52,9 +52,9 @@ import SwiftUI
         if !isSilent { openMainWindow() }
     }
 
-    /// Lleva la ventana a una sección, o a la última que se vio.
-    static func open(_ section: AppSection?) {
-        if let section { UserDefaults.standard.set(section.rawValue, forKey: "section") }
+    /// Lleva la ventana a una sección o a la pantalla de una utilidad; sin nada, a la última que se vio.
+    static func open(_ section: AppSection?, _ utility: Utility? = nil) {
+        if let section { Place(section, utility).save() }
         openMainWindow?()
         NSApp.activate()
     }

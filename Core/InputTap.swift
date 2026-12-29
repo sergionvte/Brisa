@@ -47,8 +47,9 @@ final class InputTap: @unchecked Sendable {
         var buttonGestures = false
         /// Que un clic reanude un vídeo en pausa a pantalla completa en Safari. No es una opción: va siempre que hay permiso.
         var pausedVideos = false
-        /// Volumen y brillo en los bordes del trackpad. Lo hace `EdgeControl`; aquí no cambia ningún evento.
-        var edges: EdgeSlide.Axis?
+        /// Los bordes y las esquinas del trackpad, que atiende `EdgeControl`. Aquí solo se descartan los clics de tocar una esquina.
+        var edges: EdgeActions?
+        var usesCorners: Bool { edges?.corners.isEmpty == false }
         /// Una vibración corta a cada paso de los bordes.
         var edgesVibrate = false
         var usesButtons: Bool { buttonChord || buttonGestures }
@@ -75,11 +76,15 @@ final class InputTap: @unchecked Sendable {
     private var question: PausedVideo.Question?
     private let covers: @Sendable (CGPoint) -> Bool
     private let click: () -> Void
+    private let corners: CornerWatch?
+    /// Con el clic de una esquina ya descartado, falta descartar que se suelta.
+    private var ignoredClick: CGEventType?
 
-    init(options: Options, joins: @escaping (ButtonChord.Button) -> Bool = InputTap.waits(for:),
+    init(options: Options, corners: CornerWatch? = nil, joins: @escaping (ButtonChord.Button) -> Bool = InputTap.waits(for:),
          post: @escaping (CGEvent) -> Void = { $0.post(tap: .cgSessionEventTap) },
          click: @escaping () -> Void = { InputTap.postMiddle([.otherMouseDown, .otherMouseUp]) },
          covers: @escaping @Sendable (CGPoint) -> Bool = { PausedVideo.isCovered(at: $0) }) {
+        self.corners = corners
         self.covers = covers
         self.options = options
         self.click = click
@@ -91,9 +96,9 @@ final class InputTap: @unchecked Sendable {
     func start() -> Bool {
         var types: [UInt32] = []
         if options.reversesAny { types.append(CGEventType.scrollWheel.rawValue) }
-        if options.threeFingers || options.usesButtons || options.pausedVideos { types += [CGEventType.leftMouseDown, .leftMouseUp].map(\.rawValue) }
-        if options.threeFingers || options.usesButtons { types.append(CGEventType.leftMouseDragged.rawValue) }
-        if options.usesButtons { types += [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDragged].map(\.rawValue) }
+        if options.threeFingers || options.usesButtons || options.pausedVideos || options.usesCorners { types += [CGEventType.leftMouseDown, .leftMouseUp].map(\.rawValue) }
+        if options.threeFingers || options.usesButtons || options.usesCorners { types.append(CGEventType.leftMouseDragged.rawValue) }
+        if options.usesButtons || options.usesCorners { types += [CGEventType.rightMouseDown, .rightMouseUp, .rightMouseDragged].map(\.rawValue) }
         guard !types.isEmpty, let port = CGEvent.tapCreate(
             tap: .cgSessionEventTap, place: .headInsertEventTap, options: .defaultTap,
             eventsOfInterest: types.reduce(0) { $0 | CGEventMask(1) << CGEventMask($1) },
@@ -140,6 +145,7 @@ final class InputTap: @unchecked Sendable {
 
     /// Devuelve `false` si el evento no debe llegar a nadie.
     @discardableResult func handle(_ type: CGEventType, _ event: CGEvent) -> Bool {
+        if let delivers = handleCorner(type, event) { return delivers }
         if options.pausedVideos && type == .leftMouseDown { question = PausedVideo.Question(event.location, covers: covers) }
         let delivers = convert(type, event)
         // Solo cuenta un clic que sigue siendo izquierdo.
@@ -151,6 +157,24 @@ final class InputTap: @unchecked Sendable {
             }
         }
         return delivers
+    }
+
+    /// Nulo si no es un clic de una esquina.
+    private func handleCorner(_ type: CGEventType, _ event: CGEvent) -> Bool? {
+        switch type {
+        case .leftMouseDown, .rightMouseDown:
+            ignoredClick = nil
+            guard let corners, Self.isTrackpadClick(event), corners.takesClick() else { return nil }
+            ignoredClick = type
+            return false
+        case .leftMouseDragged where ignoredClick == .leftMouseDown, .rightMouseDragged where ignoredClick == .rightMouseDown:
+            event.type = .mouseMoved
+            return true
+        case .leftMouseUp where ignoredClick == .leftMouseDown, .rightMouseUp where ignoredClick == .rightMouseDown:
+            ignoredClick = nil
+            return false
+        default: return nil
+        }
     }
 
     private func convert(_ type: CGEventType, _ event: CGEvent) -> Bool {

@@ -2,6 +2,16 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.15.0]
+
+### Added
+- Choose what each edge of the trackpad does, or turn it off: volume, brightness, skipping forward or back in what’s playing, changing track, switching desktops or switching windows. All four edges can work at once.
+- Trackpad corners: tap one twice to pause, change track, mute, go back to the previous window, open Mission Control or lock the screen. They’re off until you choose something.
+- Each utility has its own screen in the sidebar, with its switch and all its options. A dot marks the ones that are on. “Options…” in the menu bar panel goes straight to that screen.
+
+### Changed
+- The switch between side edges and top and bottom edges is gone, because each edge now has its own menu. Your volume and brightness stay where you had them.
+
 ## [1.14.0]
 
 ### Added

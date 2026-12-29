@@ -178,6 +178,15 @@ enum WindowServer {
         return AXUIElementCopyAttributeValue(element, name as CFString, &value) == .success ? value : nil
     }
 
+    /// Las de este escritorio.
+    static func elements(of pid: pid_t) -> [AXUIElement] { windowElements(of: pid) ?? [] }
+
+    /// Las de los demás escritorios. Buscarlas cuesta más: se deja para cuando hace falta.
+    static func elementsElsewhere(of pid: pid_t) -> [AXUIElement] {
+        let others = inSpaces(spaces().others)
+        return describe([pid: ""]).values.filter { others.contains($0.id) }.prefix(4).compactMap(element(of:))
+    }
+
     /// Nulo si la app no contesta a tiempo.
     private static func windowElements(of pid: pid_t) -> [AXUIElement]? {
         let app = AXUIElementCreateApplication(pid)

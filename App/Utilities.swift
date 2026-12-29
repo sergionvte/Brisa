@@ -38,9 +38,20 @@ final class Utilities {
     var middleWithFingers: Bool { didSet { saveOption(middleWithFingers, "middleWithFingers", of: \.middleClick, other: middleWithButtons) } }
     var middleWithButtons: Bool { didSet { saveOption(middleWithButtons, "middleWithButtons", of: \.middleClick, other: middleWithFingers) } }
     var mouseGestures: Bool { didSet { save(mouseGestures, "mouseGestures") } }
-    var trackpadEdges: Bool { didSet { save(trackpadEdges, "trackpadEdges") } }
-    /// Los bordes de arriba y abajo en lugar de los laterales.
-    var edgesAreHorizontal: Bool { didSet { save(edgesAreHorizontal, "edgesAreHorizontal") } }
+    var trackpadEdges: Bool {
+        didSet {
+            if trackpadEdges && edgeActions.isEmpty { edgeActions = .sides }
+            save(trackpadEdges, "trackpadEdges")
+        }
+    }
+    /// Qué hace cada borde y cada esquina.
+    var edgeActions: EdgeActions {
+        didSet {
+            guard edgeActions != oldValue else { return }
+            edgeActions.save(to: defaults)
+            if edgeActions.isEmpty && trackpadEdges { trackpadEdges = false } else { applyInput() }
+        }
+    }
     /// Una vibración corta en el trackpad a cada paso.
     var edgesVibrate: Bool { didSet { save(edgesVibrate, "edgesVibrate") } }
     var windowSwitcher: Bool {
@@ -103,7 +114,7 @@ final class Utilities {
     private var options: InputTap.Options {
         .init(reversesMouse: reversesWheel && reversesMouse, reversesTrackpad: reversesWheel && reversesTrackpad,
               threeFingers: middleClick && middleWithFingers, buttonChord: buttonsMakeMiddleClick,
-              buttonGestures: mouseGestures, edges: trackpadEdges ? (edgesAreHorizontal ? .horizontal : .vertical) : nil,
+              buttonGestures: mouseGestures, edges: trackpadEdges ? edgeActions : nil,
               edgesVibrate: trackpadEdges && edgesVibrate)
     }
 
@@ -111,6 +122,8 @@ final class Utilities {
     @ObservationIgnored private var tap: InputTap?
     @ObservationIgnored private let trackpad = Trackpad()
     @ObservationIgnored private var tapOptions = InputTap.Options()
+    /// Con un dedo en un borde, si ya se están eligiendo ventanas.
+    @ObservationIgnored private var isPickingWindow = false
     @ObservationIgnored private let switcher = WindowSwitcher()
     @ObservationIgnored private let notes = EdgeNotes()
     @ObservationIgnored private var awake: Awake?
@@ -127,7 +140,7 @@ final class Utilities {
         middleClick = defaults.bool(forKey: "middleClick") && (fingers || buttons)
         mouseGestures = defaults.bool(forKey: "mouseGestures")
         trackpadEdges = defaults.bool(forKey: "trackpadEdges")
-        edgesAreHorizontal = defaults.bool(forKey: "edgesAreHorizontal")
+        edgeActions = EdgeActions.load(from: defaults)
         edgesVibrate = defaults.object(forKey: "edgesVibrate") as? Bool ?? true
         edgeNotes = defaults.bool(forKey: "edgeNotes")
         windowSwitcher = defaults.bool(forKey: "windowSwitcher")
@@ -201,21 +214,50 @@ final class Utilities {
         tap?.stop()
         tap = nil
         tapOptions = .init()
+        // Un deslizamiento a medias ya no tendrá final.
+        perform(.windowsEnd)
         var failed = false
         if !wanted.isEmpty {
-            let new = InputTap(options: wanted)
+            let control = wanted.edges.map {
+                EdgeControl($0, perform: { command in DispatchQueue.main.async { MainActor.assumeIsolated { Utilities.shared.perform(command) } } },
+                            vibrate: wanted.edgesVibrate ? EdgeControl.vibration() : nil)
+            }
+            let new = InputTap(options: wanted, corners: wanted.usesCorners ? control?.corners : nil)
             if new.start() {
                 tap = new
                 tapOptions = wanted
                 if wanted.threeFingers || wanted.edges != nil {
                     var touches: Trackpad.TouchHandler?, fingers: Trackpad.Handler?
-                    if let axis = wanted.edges { touches = EdgeControl(axis: axis, vibrate: wanted.edgesVibrate ? EdgeControl.vibration() : nil).touchesChanged }
+                    if let control { touches = { control.touchesChanged($0) } }
                     if wanted.threeFingers { fingers = { new.trackpadChanged(fingers: $0, center: $1) } }
                     failed = !trackpad.start(fingers, touches: touches)
                 }
             } else { failed = true }
         }
         if failed != hasFailed { hasFailed = failed }
+    }
+
+    /// Lo que piden los bordes y las esquinas del trackpad.
+    private func perform(_ command: EdgeControl.Command) {
+        switch command {
+        case .seek(let steps): MediaSeek.skip(seconds: Double(steps) * 5)
+        case .desktop(let direction): DockSwipe.switchDesktop(direction)
+        case .windows(let steps):
+            switcher.slide(steps, isFirst: !isPickingWindow)
+            isPickingWindow = true
+        case .windowsEnd:
+            guard isPickingWindow else { return }
+            isPickingWindow = false
+            switcher.endSlide()
+        case .lastWindow:
+            switcher.slide(1, isFirst: true)
+            switcher.endSlide()
+        case .missionControl: NSWorkspace.shared.open(URL(filePath: "/System/Applications/Mission Control.app"))
+        case .lockScreen:
+            typealias Lock = @convention(c) () -> Int32
+            let lock: Lock? = Spaces.symbol("SACLockScreenImmediate", in: "/System/Library/PrivateFrameworks/login.framework/Versions/Current/login")
+            if let lock { _ = lock() } else { NSSound.beep() }
+        }
     }
 
     /// Al salir de Brisa: macOS lo retira todo, pero un gesto a medias hay que terminarlo antes.

@@ -390,7 +390,7 @@ final class UtilitiesTests: XCTestCase {
 
     func testTopAndBottomEdgesSlideSideways() {
         func slide(_ points: [(Double, Double)]) -> [EdgeSlide.Edge: Int] {
-            var slide = EdgeSlide(axis: .horizontal), result: [EdgeSlide.Edge: Int] = [:]
+            var slide = EdgeSlide(edges: [.top, .bottom]), result: [EdgeSlide.Edge: Int] = [:]
             for point in points {
                 if case .slide(let edge, let steps) = slide.update([.init(id: 1, x: point.0, y: point.1)], canStart: { true }) { result[edge, default: 0] += steps }
             }
@@ -409,7 +409,7 @@ final class UtilitiesTests: XCTestCase {
 
     func testTopEdgeIsVolumeAndBottomIsBrightness() {
         let keys = Mutex<[EdgeControl.Key]>([])
-        let control = EdgeControl(axis: .horizontal, canStart: { true }, press: { key in keys.withLock { $0.append(key) } }, hold: { _ in })
+        let control = EdgeControl(.topAndBottom, canStart: { true }, press: { key in keys.withLock { $0.append(key) } }, hold: { _ in })
         for (y, xs) in [(0.99, [0.2, 0.3]), (0.99, [0.3, 0.2]), (0.01, [0.2, 0.3]), (0.01, [0.3, 0.2])] {
             for x in xs { control.touchesChanged([.init(id: 1, x: x, y: y)]) }
             control.touchesChanged([])
@@ -436,7 +436,7 @@ final class UtilitiesTests: XCTestCase {
     /// La conexión con el trackpad se abre con el primer paso: si no llega el final, se queda abierta.
     func testEverySlideThatVibratesEnds() {
         let seen = Mutex<[EdgeControl.Vibration]>([])
-        let control = EdgeControl(axis: .horizontal, canStart: { true }, press: { _ in }, hold: { _ in }, vibrate: { event in seen.withLock { $0.append(event) } })
+        let control = EdgeControl(.topAndBottom, canStart: { true }, press: { _ in }, hold: { _ in }, vibrate: { event in seen.withLock { $0.append(event) } })
         func touch(_ points: (Double, Double)...) { control.touchesChanged(points.enumerated().map { .init(id: Int32($0.offset), x: $0.element.0, y: $0.element.1) }) }
         touch((0.2, 0.01)); touch((0.3, 0.01)); touch()
         touch((0.2, 0.01)); touch((0.3, 0.01)); touch((0.3, 0.5)); touch()
@@ -496,6 +496,131 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(holds.withLock { $0 }, [true, false, true, false, true, false, true, false])
     }
 
+    // MARK: Acciones de los bordes y las esquinas
+
+    func testEachEdgeDoesWhatWasChosen() {
+        let seen = Mutex<[EdgeControl.Command]>([]), keys = Mutex<[EdgeControl.Key]>([])
+        func run(_ actions: EdgeActions, _ points: (Double, Double)...) -> ([EdgeControl.Command], [EdgeControl.Key]) {
+            seen.withLock { $0 = [] }
+            keys.withLock { $0 = [] }
+            let control = EdgeControl(actions, canStart: { true }, press: { key in keys.withLock { $0.append(key) } }, perform: { command in seen.withLock { $0.append(command) } }, hold: { _ in })
+            for point in points { control.touchesChanged([.init(id: 1, x: point.0, y: point.1)]) }
+            control.touchesChanged([])
+            return (seen.withLock { $0 }, keys.withLock { $0 })
+        }
+        let long = [(0.2, 0.99), (0.3, 0.99), (0.41, 0.99), (0.3, 0.99)]
+        func top(_ action: EdgeActions.Slide) -> ([EdgeControl.Command], [EdgeControl.Key]) { run(.init(edges: [.top: action]), long[0], long[1], long[2], long[3]) }
+        XCTAssertEqual(top(.seek).0, [.seek(1), .seek(2), .seek(-2)])
+        XCTAssertEqual(top(.windows).0, [.windows(1), .windows(2), .windows(-2), .windowsEnd])
+        XCTAssertEqual(top(.desktop).0, [.desktop(1)], "Una vez por gesto")
+        XCTAssertEqual(top(.track).1, [.next], "Una vez por gesto")
+        XCTAssertEqual(run(.init(edges: [.left: .track]), (0.01, 0.6), (0.01, 0.4)).1, [.previous])
+        XCTAssertTrue(run(.init(edges: [.left: .volume]), (0.99, 0.2), (0.99, 0.6)).1.isEmpty, "Un borde apagado no hace nada")
+    }
+
+    /// Con dos bordes que se juntan decide la dirección.
+    func testNeighbouringEdgesDoNotMix() {
+        func slide(_ points: (Double, Double)...) -> EdgeSlide.Output {
+            var slide = EdgeSlide(edges: EdgeSlide.Edge.allCases), last = EdgeSlide.Output.none
+            for point in points { last = slide.update([.init(id: 1, x: point.0, y: point.1)]) { true } }
+            return last
+        }
+        XCTAssertEqual(slide((0.01, 0.01), (0.01, 0.05), (0.01, 0.1)), .slide(.left, steps: 1))
+        XCTAssertEqual(slide((0.01, 0.01), (0.04, 0.01), (0.1, 0.01)), .slide(.bottom, steps: 1))
+        XCTAssertEqual(slide((0.99, 0.99), (0.95, 0.99), (0.9, 0.99)), .slide(.top, steps: -1))
+    }
+
+    /// Cada toque: segundo en que empieza, lo que dura y dónde.
+    private func corner(_ taps: [(at: Double, lasts: Double, x: Double, y: Double)], free: Bool = true) -> [CornerTap.Corner] {
+        var tap = CornerTap(active: [.topRight, .bottomLeft]), result: [CornerTap.Corner] = []
+        for (index, one) in taps.enumerated() {
+            let touch = EdgeSlide.Touch(id: Int32(index), x: one.x, y: one.y)
+            for time in [one.at, one.at + one.lasts] { _ = tap.update([touch], at: time) { free } }
+            if let corner = tap.update([], at: one.at + one.lasts, canStart: { free }) { result.append(corner) }
+        }
+        return result
+    }
+    func testOnlyTwoQuickTapsInTheSameCornerCount() {
+        XCTAssertEqual(corner([(0, 0.08, 0.97, 0.95), (0.2, 0.08, 0.96, 0.96)]), [.topRight])
+        XCTAssertEqual(corner([(0, 0.08, 0.03, 0.03), (0.2, 0.08, 0.02, 0.05)]), [.bottomLeft])
+        let cases: [(String, [(at: Double, lasts: Double, x: Double, y: Double)])] = [
+            ("uno solo", [(0, 0.08, 0.97, 0.95)]), ("lentos", [(0, 0.08, 0.97, 0.95), (0.6, 0.08, 0.97, 0.95)]), ("largo", [(0, 0.08, 0.97, 0.95), (0.2, 0.5, 0.97, 0.95)]),
+            ("apagada", [(0, 0.08, 0.03, 0.95), (0.2, 0.08, 0.03, 0.95)]), ("dentro", [(0, 0.08, 0.8, 0.8), (0.2, 0.08, 0.8, 0.8)]),
+            ("dos esquinas", [(0, 0.08, 0.97, 0.95), (0.2, 0.08, 0.03, 0.03)]),
+        ]
+        for (name, taps) in cases { XCTAssertEqual(corner(taps), [], name) }
+        XCTAssertEqual(corner([(0, 0.08, 0.97, 0.95), (0.2, 0.08, 0.97, 0.95)], free: false), [], "escribiendo")
+        XCTAssertEqual(corner([(0, 0.08, 0.97, 0.95), (0.2, 0.08, 0.97, 0.95), (0.4, 0.08, 0.97, 0.95)]), [.topRight], "tres toques son una vez")
+    }
+
+    func testCornerTapsDoNotClickButPressesDo() {
+        var tap = CornerTap(active: [.topRight])
+        let finger = [EdgeSlide.Touch(id: 1, x: 0.97, y: 0.95)], away = [EdgeSlide.Touch(id: 2, x: 0.5, y: 0.5)]
+        func update(_ touches: [EdgeSlide.Touch], _ time: Double) { _ = tap.update(touches, at: time) { true } }
+        XCTAssertEqual(tap.click(at: 0), .pass)
+        update(finger, 1)
+        XCTAssertEqual(tap.click(at: 1.05), .wait)
+        XCTAssertEqual(tap.click(at: 1.4), .pass, "Un dedo que se queda es que aprieta")
+        update([], 1.1)
+        XCTAssertEqual(tap.click(at: 1.12), .ignore)
+        update(finger, 1.2)
+        XCTAssertEqual(tap.click(at: 1.22), .ignore)
+        update([], 1.3)
+        XCTAssertEqual(tap.click(at: 1.31), .ignore)
+        update(away, 1.4)
+        XCTAssertEqual(tap.click(at: 1.41), .pass, "En otra parte vuelve a hacer clic")
+    }
+
+    /// El clic descartado se descarta entero: también cuando se suelta.
+    func testTheClickOfACornerNeverArrives() throws {
+        func click(_ type: CGEventType, _ button: CGMouseButton = .left) throws -> CGEvent {
+            let event = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: .zero, mouseButton: button))
+            event.setIntegerValueField(.mouseEventSubtype, value: Int64(NSEvent.EventSubtype.touch.rawValue))
+            return event
+        }
+        let watch = CornerWatch(active: [.topRight]), finger = [EdgeSlide.Touch(id: 1, x: 0.97, y: 0.95)]
+        let tap = InputTap(options: .init(edges: .init(corners: [.topRight: .mute])), corners: watch)
+        XCTAssertTrue(tap.handle(.leftMouseDown, try click(.leftMouseDown)))
+        XCTAssertTrue(tap.handle(.leftMouseUp, try click(.leftMouseUp)))
+        _ = watch.update(finger) { true }
+        _ = watch.update([]) { true }
+        XCTAssertFalse(tap.handle(.leftMouseDown, try click(.leftMouseDown)))
+        XCTAssertFalse(tap.handle(.leftMouseUp, try click(.leftMouseUp)))
+        // Apretar con el dedo apoyado sí hace clic, y deja de contar como toque.
+        _ = watch.update([.init(id: 2, x: 0.5, y: 0.5)]) { true }
+        _ = watch.update([]) { true }
+        _ = watch.update(finger) { true }
+        XCTAssertTrue(tap.handle(.leftMouseDown, try click(.leftMouseDown)))
+        XCTAssertTrue(tap.handle(.leftMouseUp, try click(.leftMouseUp)))
+        XCTAssertNil(watch.update([]) { true })
+    }
+
+    func testASlideFromACornerInUseIsNotAnEdge() {
+        let keys = Mutex(0)
+        func run(_ actions: EdgeActions) -> Int {
+            keys.withLock { $0 = 0 }
+            let control = EdgeControl(actions, canStart: { true }, press: { _ in keys.withLock { $0 += 1 } }, hold: { _ in })
+            for y in [0.98, 0.9, 0.8] { control.touchesChanged([.init(id: 1, x: 0.99, y: y)]) }
+            control.touchesChanged([])
+            return keys.withLock { $0 }
+        }
+        XCTAssertGreaterThan(run(.sides), 0)
+        XCTAssertEqual(run(.init(edges: [.right: .volume], corners: [.topRight: .mute])), 0)
+    }
+
+    func testChosenActionsAreRememberedAndOldSettingsKept() throws {
+        let name = "BrisaTests.bordes", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        defaults.removePersistentDomain(forName: name)
+        XCTAssertEqual(EdgeActions.load(from: defaults), .sides)
+        defaults.set(true, forKey: "edgesAreHorizontal")
+        XCTAssertEqual(EdgeActions.load(from: defaults), .topAndBottom)
+        for actions in [EdgeActions(edges: [.left: .seek, .top: .windows], corners: [.bottomRight: .lockScreen]), EdgeActions()] {
+            actions.save(to: defaults)
+            XCTAssertEqual(EdgeActions.load(from: defaults), actions)
+        }
+    }
+
     // MARK: Bloqueo del teclado
 
     @MainActor func testKeyboardLockDropsKeysAndNothingElse() throws {
@@ -518,5 +643,18 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertFalse(lock.handle(KeyboardLock.systemDefined, try system(8)))
         // Los botones del ratón también llegan como evento del sistema.
         XCTAssertTrue(lock.handle(KeyboardLock.systemDefined, try system(7)))
+    }
+
+    /// Safari contesta 200 cuando rechaza el salto; una app que no lo ofrece, 2.
+    func testSkipFallsBackOnlyWhenTheAppRefuses() {
+        XCTAssertTrue(MediaSeek.accepts(error: 0, statuses: [0]))
+        XCTAssertFalse(MediaSeek.accepts(error: 0, statuses: [200]))
+        XCTAssertFalse(MediaSeek.accepts(error: 0, statuses: [2]))
+        XCTAssertFalse(MediaSeek.accepts(error: 0, statuses: []))
+        XCTAssertFalse(MediaSeek.accepts(error: 5, statuses: [0]))
+    }
+
+    func testVideoBarMovesInStepsOfFiveSeconds() {
+        XCTAssertEqual([5, -5, 10, -15, 1].map(VideoBar.presses(for:)), [1, 1, 2, 3, 1])
     }
 }
