@@ -247,6 +247,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.11.1** | macOS 26 o posterior | Cambiar de ventana rápido ya no se queda en la misma: [ver cambios](CHANGELOG.md#1111) |
 | **1.11.0** | macOS 26 o posterior | Buscar actualizaciones: [ver cambios](CHANGELOG.md#1110) |
 | **1.10.1** | macOS 26 o posterior | Lo que borras en Notas desaparece antes del borde: [ver cambios](CHANGELOG.md#1101) |
 | **1.10.0** | macOS 26 o posterior | Notas en el borde de la pantalla, también en el iPhone: [ver cambios](CHANGELOG.md#1100) |

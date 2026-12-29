@@ -42,6 +42,7 @@ import SwiftUI
     private var keyMonitor: Any?
     private var observers: [NSObjectProtocol] = []
     private var noting: Task<Void, Never>?
+    private var focusing: Task<Void, Never>?
 
     // MARK: Encender y apagar
 
@@ -201,15 +202,16 @@ import SwiftUI
     private func commit() {
         let item = model.items.indices.contains(model.index) ? model.items[model.index] : nil
         end()
-        guard let item else { return }
+        guard var item else { return }
         recent.used(item.id)
         if item.pid == getpid() {
-            NSApp.activate()
+            // También la saca del Dock. No basta para pasar delante de otra app: `NSApp.activate()` solo lo pide, y macOS puede no hacerlo.
             NSApp.windows.first { $0.windowNumber == Int(item.id) }?.makeKeyAndOrderFront(nil)
-            return
-        }
-        NSRunningApplication(processIdentifier: item.pid)?.unhide()
-        Task.detached(priority: .userInitiated) { WindowServer.focus(item) }
+            item.isMinimized = false
+        } else { NSRunningApplication(processIdentifier: item.pid)?.unhide() }
+        // Un salto anterior a medias ya no cuenta.
+        focusing?.cancel()
+        focusing = Task.detached(priority: .userInitiated) { [item] in WindowServer.focus(item) }
     }
 
     /// Cierra el panel sin cambiar de ventana y lo suelta. Solo quedan las imágenes de las ventanas más recientes.

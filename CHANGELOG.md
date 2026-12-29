@@ -2,6 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.11.1]
+
+### Fixed
+- Window switching no longer stays on the same window when you use it quickly and the other app is busy. Brisa now jumps first and talks to the app afterwards, so the change is immediate.
+- Switching to Brisa’s own window now works like switching to any other.
+
 ## [1.11.0]
 
 ### Added

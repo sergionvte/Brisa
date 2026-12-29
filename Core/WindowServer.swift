@@ -88,17 +88,28 @@ enum WindowServer {
         return context.makeImage()
     }
 
-    /// Trae la ventana delante; si está en otro escritorio, macOS va hasta él.
+    /// Trae la ventana delante; si está en otro escritorio, macOS va hasta él. Primero salta y luego habla con la app: ocupada,
+    /// puede tardar en contestar. Si entretanto se elige otra ventana, la tarea se cancela y esta ya no se toca.
     static func focus(_ item: WindowItem) {
+        if !item.isMinimized { bring(item) }
         let window = element(of: item)
-        if item.isMinimized, let window { AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse) }
-        var process = ProcessSerialNumber()
-        if let processForPID, let setFront, processForPID(item.pid, &process) == 0 {
-            // 0x200: lo ha pedido la persona.
-            _ = setFront(&process, item.id, 0x200)
-            makeKey(item.id, of: &process)
-        } else { NSRunningApplication(processIdentifier: item.pid)?.activate() }
+        guard !Task.isCancelled else { return }
+        if item.isMinimized {
+            if let window { AXUIElementSetAttributeValue(window, kAXMinimizedAttribute as CFString, kCFBooleanFalse) }
+            bring(item)
+        }
         if let window { AXUIElementPerformAction(window, kAXRaiseAction as CFString) }
+    }
+
+    private static func bring(_ item: WindowItem) {
+        var process = ProcessSerialNumber()
+        guard let processForPID, let setFront, processForPID(item.pid, &process) == 0 else {
+            NSRunningApplication(processIdentifier: item.pid)?.activate()
+            return
+        }
+        // 0x200: lo ha pedido la persona.
+        _ = setFront(&process, item.id, 0x200)
+        makeKey(item.id, of: &process)
     }
 
     /// Pulsa su botón de cerrar: si hay algo sin guardar, la app pregunta como siempre.
