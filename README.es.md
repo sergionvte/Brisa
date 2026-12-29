@@ -260,7 +260,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
-| **1.20.0** | macOS 26 o posterior | Entrar desde un borde del trackpad, en pruebas: [ver cambios](CHANGELOG.md#1200) |
+| **1.20.0** | macOS 26 o posterior | Esconder iconos de la barra de menús y, en pruebas, entrar desde un borde del trackpad: [ver cambios](CHANGELOG.md#1200) |
 | **1.19.0** | macOS 26 o posterior | Más acciones en los bordes del trackpad, y distintas en cada app: [ver cambios](CHANGELOG.md#1190) |
 | **1.17.0** | macOS 26 o posterior | Liberar espacio en dos clics: [ver cambios](CHANGELOG.md#1170) |
 | **1.16.1** | macOS 26 o posterior | Las notas del borde ya se ocultan a pantalla completa: [ver cambios](CHANGELOG.md#1161) |

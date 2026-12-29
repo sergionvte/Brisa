@@ -1,21 +1,21 @@
 # Brisa: plan
 
-**Diseño:** `docs/2026-12-22-brisa-design.md`. Ejecución: en la misma sesión, con tests primero en `Core`.
+**Design:** `docs/2026-12-22-brisa-design.md`. Carried out in the same session, with tests first in `Core`.
 
-**Técnica:** SwiftUI, Swift 6, macOS 26+, XcodeGen, sin dependencias. `Core/` es lógica sin interfaz, compilada también en `BrisaTests`, que no abre la app.
+**Technology:** SwiftUI, Swift 6, macOS 26+, XcodeGen, no dependencies. `Core/` is logic without interface, also compiled in `BrisaTests`, which doesn’t open the app.
 
-## Tareas
-- [x] 1. `SafetyPolicy`, `Cleaner`: lista blanca y borrado con operaciones inyectables
-- [x] 2. `CleanupScanner`, `Simulators`: qué se ofrece y qué va marcado
-- [x] 3. `SystemStats`, `AppProcesses`: memoria, procesador, disco y apps agrupadas
-- [x] 4. `Uninstaller`: restos por identificador exacto
-- [x] 5. `Treemap`: reparto por tamaño
-- [x] 6. `App/`: interfaz y barra de menús
-- [x] 7. Icono, compilación, revisión con la app abierta
+## Tasks
+- [x] 1. `SafetyPolicy`, `Cleaner`: allowlist and deletion with injectable operations
+- [x] 2. `CleanupScanner`, `Simulators`: what is offered and what is preselected
+- [x] 3. `SystemStats`, `AppProcesses`: memory, processor, disk and grouped apps
+- [x] 4. `Uninstaller`: leftovers by exact identifier
+- [x] 5. `Treemap`: layout by size
+- [x] 6. `App/`: interface and menu bar
+- [x] 7. Icon, build, review with the app open
 
-## Casos que hay que probar
-- Carpeta permitida que es un enlace a Documentos: rechazada.
-- App abierta entre el análisis y la limpieza: su caché se salta.
-- Dos copias de una app con el mismo identificador: no se ofrecen restos.
-- Un fallo a mitad de la limpieza: sigue con el resto y lo cuenta.
-- Archivo que ya no existe: se ignora sin error.
+## Cases to test
+- An allowed folder that is a link to Documents: rejected.
+- An app opened between the scan and the cleaning: its cache is skipped.
+- Two copies of an app with the same identifier: no leftovers are offered.
+- A failure halfway through cleaning: it goes on with the rest and reports it.
+- A file that no longer exists: ignored without an error.
