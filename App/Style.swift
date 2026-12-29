@@ -99,11 +99,17 @@ enum Palette {
     static let dangerFill = Color.dynamic(0xFBE5E2, 0x4A2321)
     static let cautionFill = Color.dynamic(0xFFF0D2, 0x47340F)
     static let cautionIcon = Color.dynamic(0xA85800, 0xFFBE55)
+    /// Cristal de las notas: lo que se pone sobre el material, el brillo del borde y el fondo de los botones.
+    static let veil = Color.dynamic(0xFFFFFF, 0x000000).opacity(0.32)
+    static let shine = Color.dynamic(0xFFFFFF, 0xFFFFFF).opacity(0.45)
+    static let glassFill = Color.dynamic(0xFFFFFF, 0xFFFFFF).opacity(0.14)
 }
 
 extension EnvironmentValues {
     /// Dentro de una tarjeta o una hoja los rellenos neutros son `chip`; sobre el fondo, `card`.
     @Entry var isOnCard = false
+    /// Sobre cristal los rellenos dejan ver lo que hay detrás.
+    @Entry var isOnGlass = false
 }
 
 // MARK: Letra y medidas
@@ -312,11 +318,12 @@ extension ButtonStyle where Self == PillStyle {
 struct IconStyle: ButtonStyle {
     @Environment(\.theme) private var theme
     @Environment(\.isOnCard) private var isOnCard
+    @Environment(\.isOnGlass) private var isOnGlass
     @State private var isHovering = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label.labelStyle(.iconOnly)
             .frame(width: 28, height: 28)
-            .background(isHovering ? isOnCard ? theme.chip : theme.card : .clear, in: .circle)
+            .background(!isHovering ? .clear : isOnGlass ? Palette.ink.opacity(0.14) : isOnCard ? theme.chip : theme.card, in: .circle)
             .pressable(configuration.isPressed, isHovering: isHovering, scale: 0.9)
             .contentShape(.circle).contentShape(.focusEffect, .circle)
             .onHover { isHovering = $0 }

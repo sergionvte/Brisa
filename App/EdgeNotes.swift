@@ -182,8 +182,8 @@ extension Note {
         panel.isMovableByWindowBackground = true
         panel.leave = { [weak self] in if self?.model.isPinned == false { self?.close() } }
         panel.cancel = { [weak self] in self?.close() }
-        panel.contentView = NoteHost(rootView: AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
-                                                                      close: { [weak self] in self?.close() }).themed()), approached: { [weak self] in self?.store.attended() })
+        panel.contentView = NoteGlass(NoteHost(rootView: AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
+                                                                      close: { [weak self] in self?.close() }).themed()), approached: { [weak self] in self?.store.attended() }))
         let place = NSRect(x: area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height)
         panel.setFrame(place, display: false)
         panel.alphaValue = 0
@@ -205,8 +205,8 @@ extension Note {
         model.isPinned = false
         (note.leave, note.cancel, note.ignoresMouseEvents) = (nil, nil, true)
         note.makeFirstResponder(nil)
-        // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
-        note.contentView = note.contentView.flatMap(Self.picture)
+        // Lo que se va es una foto, sobre el mismo cristal: la nota ya está guardada, y quizá borrada.
+        if let glass = note.contentView as? NoteGlass { glass.contentView = glass.contentView.flatMap(Self.picture) }
         let id = store.openID
         store.closed()
         place()
@@ -237,6 +237,8 @@ extension Note {
         image.addRepresentation(bitmap)
         let view = NSImageView(image: image)
         view.imageScaling = .scaleAxesIndependently
+        // Que encoja con la ventana: por su cuenta la imagen pediría su tamaño entero.
+        for side in [NSLayoutConstraint.Orientation.horizontal, .vertical] { view.setContentCompressionResistancePriority(.init(1), for: side) }
         return view
     }
 
@@ -278,6 +280,16 @@ extension Note {
             NSCursor.arrow.set()
             pointer?(nil)
         }
+    }
+
+    /// El fondo de la nota. `NSVisualEffectView` apenas deja pasar el color; este sí, y desenfoca el texto de detrás.
+    /// Va aparte del contenido porque una foto de la nota no lo incluye.
+    final class NoteGlass: NSGlassEffectView {
+        init(_ content: NSView) {
+            super.init(frame: NSRect(origin: .zero, size: NoteView.size))
+            (style, cornerRadius, contentView) = (.regular, NoteView.radius, content)
+        }
+        required init?(coder: NSCoder) { nil }
     }
 
     /// Decide el puntero en toda la nota: la barra de texto solo donde se escribe, la mano en las casillas y la flecha en lo demás.
@@ -528,9 +540,8 @@ struct EdgeTabs: View {
 // MARK: Nota
 
 struct NoteView: View {
-    static let size = CGSize(width: 340, height: 392)
+    static let size = CGSize(width: 340, height: 350), radius = 24.0
 
-    @Environment(\.theme) private var theme
     let id: Note.ID
     let store: NotesStore
     let model: EdgeNotes.Model
@@ -547,8 +558,8 @@ struct NoteView: View {
     }
 
     private func page(_ note: Note) -> some View {
-        let front = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        return VStack(alignment: .leading, spacing: 10) {
+        let shape = RoundedRectangle(cornerRadius: Self.radius)
+        return VStack(alignment: .leading, spacing: 14) {
             header(note)
             if note.isReadOnly {
                 Notice(String(localized: "Tiene fotos, listas, casillas o formato de Notas. Aquí solo se lee el texto, para no estropearla."), action: String(localized: "Abrir")) { store.showInNotes(id) }
@@ -559,44 +570,54 @@ struct NoteView: View {
             }
             .animation(.easeOut(duration: 0.15), value: isDeleting)
         }
-        .padding(EdgeInsets(top: 14, leading: 18, bottom: 12, trailing: 14))
+        .padding(EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 14))
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.isOnCard, true).background(theme.card, in: front).contrastBorder(front).padding(.top, 28)
-        .background(alignment: .top) { FolderBack(drop: 14, radius: 20, tab: 0.42).fill(note.tint.color).frame(height: 90).animation(.easeOut(duration: 0.25), value: note.tint) }
+        .environment(\.isOnCard, true).environment(\.isOnGlass, true)
+        // El velo asegura que se lea encima de cualquier fondo.
+        .background(Palette.veil, in: shape)
+        .overlay { shape.strokeBorder(LinearGradient(colors: [Palette.shine, Palette.shine.opacity(0.25), Palette.shine.opacity(0.5)], startPoint: .topLeading, endPoint: .bottomTrailing)).allowsHitTesting(false) }
+        .contrastBorder(shape)
         .frame(width: Self.size.width, height: Self.size.height)
     }
 
     private func header(_ note: Note) -> some View {
-        HStack(spacing: 2) {
+        HStack(spacing: 9) {
+            Circle().fill(note.tint.color).frame(width: 11, height: 11).animation(.easeOut(duration: 0.25), value: note.tint).accessibilityHidden(true)
             TextField("Título", text: Binding { note.content.title } set: { new in store.edit(id) { $0.title = new } })
-                .textFieldStyle(.plain).lettering(.section).disabled(note.isReadOnly).onSubmit { editor.focus() }
-            Button(model.isPinned ? "Soltar" : "Dejar a la vista", systemImage: model.isPinned ? "pin.fill" : "pin", action: pin)
-                .contentTransition(.symbolEffect(.replace)).animation(.snappy(duration: 0.25), value: model.isPinned)
-                .help(model.isPinned ? "Soltar" : "Dejar a la vista")
-            Menu {
-                Picker("Color", selection: Binding { note.tint } set: { store.paint(id, $0) }) {
-                    ForEach(Note.Tint.allCases, id: \.self) { Label($0.name, systemImage: $0 == note.tint ? "checkmark.circle.fill" : "circle.fill").tint($0.color) }
-                }
-                .pickerStyle(.palette).paletteSelectionEffect(.custom)
-                if note.link != nil { Button("Abrir en Notas") { store.showInNotes(id) } }
-                Divider()
-                Button("Borrar…") { isDeleting = true }
-            } label: { Label("Más opciones", systemImage: "ellipsis") }
-                .menuStyle(.button).menuIndicator(.hidden)
-            Button("Cerrar", systemImage: "xmark", action: close).help("Cerrar")
+                .textFieldStyle(.plain).font(.system(size: 18, weight: .bold)).tracking(-0.3).disabled(note.isReadOnly).onSubmit { editor.focus() }
+            HStack(spacing: 0) {
+                Button(model.isPinned ? "Soltar" : "Dejar a la vista", systemImage: model.isPinned ? "pin.fill" : "pin", action: pin)
+                    .contentTransition(.symbolEffect(.replace)).animation(.snappy(duration: 0.25), value: model.isPinned)
+                    .help(model.isPinned ? "Soltar" : "Dejar a la vista")
+                Menu {
+                    Picker("Color", selection: Binding { note.tint } set: { store.paint(id, $0) }) {
+                        ForEach(Note.Tint.allCases, id: \.self) { Label($0.name, systemImage: $0 == note.tint ? "checkmark.circle.fill" : "circle.fill").tint($0.color) }
+                    }
+                    .pickerStyle(.palette).paletteSelectionEffect(.custom)
+                    if note.link != nil { Button("Abrir en Notas") { store.showInNotes(id) } }
+                    Divider()
+                    Button("Borrar…") { isDeleting = true }
+                } label: { Label("Más opciones", systemImage: "ellipsis") }
+                    .menuStyle(.button).menuIndicator(.hidden)
+                Button("Cerrar", systemImage: "xmark", action: close).help("Cerrar")
+            }
+            .modifier(GlassGroup())
         }
         .buttonStyle(IconStyle())
     }
 
     private func footer(_ note: Note) -> some View {
-        HStack(spacing: 2) {
-            Text(status(note)).contentTransition(.opacity).animation(.easeOut(duration: 0.2), value: status(note)).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+        HStack(spacing: 8) {
+            Text(status(note)).contentTransition(.opacity).animation(.easeOut(duration: 0.2), value: status(note)).lettering(.caption).foregroundStyle(Palette.soft).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             if !note.isReadOnly {
-                Button("Casilla", systemImage: "checkmark.square") { editor.toggle(NoteText.open) }.help("Casilla")
-                Button("Lista", systemImage: "list.bullet") { editor.toggle(NoteText.bullet) }.help("Lista")
+                HStack(spacing: 0) {
+                    Button("Casilla", systemImage: "checkmark.square") { editor.toggle(NoteText.open) }.help("Casilla")
+                    Button("Lista", systemImage: "list.bullet") { editor.toggle(NoteText.bullet) }.help("Lista")
+                }
+                .modifier(GlassGroup())
             }
         }
-        .buttonStyle(IconStyle()).frame(height: 28)
+        .buttonStyle(IconStyle()).frame(height: 32)
     }
 
     private func status(_ note: Note) -> String {
@@ -611,7 +632,7 @@ struct NoteView: View {
     private func deleting(_ note: Note) -> some View {
         HStack(spacing: 8) {
             Text(note.link == nil ? String(localized: "No se podrá recuperar.") : String(localized: "Notas la guarda 30 días."))
-                .lettering(.caption).foregroundStyle(Palette.muted).frame(maxWidth: .infinity, alignment: .leading)
+                .lettering(.caption).foregroundStyle(Palette.soft).frame(maxWidth: .infinity, alignment: .leading)
             Button("Cancelar") { isDeleting = false }.buttonStyle(.pill)
             Button("Borrar") {
                 close()
@@ -620,6 +641,11 @@ struct NoteView: View {
             .buttonStyle(PillStyle(kind: .danger))
         }
     }
+}
+
+/// Los botones que van juntos comparten una cápsula.
+private struct GlassGroup: ViewModifier {
+    func body(content: Content) -> some View { content.padding(2).background(Palette.glassFill, in: .capsule) }
 }
 
 extension NotesApp.Failure {
@@ -649,6 +675,8 @@ struct NoteEditor: NSViewRepresentable {
 
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSScrollView(), view = Editor(frame: .zero)
+        // Las casillas se dibujan sobre las líneas, y sus medidas las da el motor de texto clásico: pedirlo lo activa.
+        _ = view.layoutManager
         view.autoresizingMask = [.width]
         view.isVerticallyResizable = true
         view.textContainer?.widthTracksTextView = true
@@ -697,24 +725,24 @@ struct NoteEditor: NSViewRepresentable {
 
     @MainActor final class Editor: NSTextView {
         var tint = NSColor.controlAccentColor
-        private static let ink = NSColor(Palette.ink), muted = NSColor(Palette.muted), size = 14.0
+        private static let ink = NSColor(Palette.ink), muted = NSColor(Palette.soft), size = 14.5
 
-        /// Casillas del color de la nota y tachado lo que ya está hecho.
+        /// Sitio para las casillas y los puntos, que pone `draw`, y tachado lo que ya está hecho.
         func restyle() {
             guard let textStorage, !hasMarkedText() else { return }
             let all = string as NSString, plain = NSMutableParagraphStyle()
-            plain.lineSpacing = 4
+            plain.lineSpacing = 3
             let base: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: Self.size), .foregroundColor: Self.ink, .paragraphStyle: plain]
             let hanging = plain.mutableCopy() as! NSMutableParagraphStyle
-            hanging.headIndent = 20
+            (hanging.headIndent, hanging.paragraphSpacing) = (28, 7)
             textStorage.beginEditing()
             textStorage.setAttributes(base, range: NSRange(location: 0, length: all.length))
-            all.enumerateSubstrings(in: NSRange(location: 0, length: all.length), options: .byParagraphs) { [tint] line, range, _, _ in
+            all.enumerateSubstrings(in: NSRange(location: 0, length: all.length), options: .byParagraphs) { line, range, _, _ in
                 guard let line, let mark = NoteText.mark(of: Substring(line)) else { return }
                 let head = NSRange(location: range.location, length: 1), rest = NSRange(location: range.location + 2, length: range.length - 2)
                 textStorage.addAttribute(.paragraphStyle, value: hanging, range: range)
-                textStorage.addAttribute(.foregroundColor, value: tint, range: head)
-                if mark != NoteText.bullet { textStorage.addAttribute(.font, value: NSFont.systemFont(ofSize: Self.size + 3), range: head) }
+                // El símbolo sigue en el texto, para Notas y para copiar, pero no se ve: encima va la casilla o el punto.
+                textStorage.addAttribute(.foregroundColor, value: NSColor.clear, range: head)
                 // Que el texto empiece donde siguen las demás líneas.
                 let lead = textStorage.attributedSubstring(from: NSRange(location: range.location, length: 2)).size().width
                 textStorage.addAttribute(.kern, value: hanging.headIndent - lead, range: NSRange(location: range.location + 1, length: 1))
@@ -725,6 +753,43 @@ struct NoteEditor: NSViewRepresentable {
             textStorage.endEditing()
             typingAttributes = base
             insertionPointColor = tint
+            needsDisplay = true
+        }
+
+        override func draw(_ dirty: NSRect) {
+            super.draw(dirty)
+            let all = string as NSString
+            all.enumerateSubstrings(in: NSRange(location: 0, length: all.length), options: .byParagraphs) { line, range, _, _ in
+                guard let line, let mark = NoteText.mark(of: Substring(line)), let box = self.boxRect(range.location), box.intersects(dirty) else { return }
+                if mark == NoteText.bullet {
+                    self.tint.setFill()
+                    NSBezierPath(ovalIn: box.insetBy(dx: 6, dy: 6)).fill()
+                } else { self.drawBox(box, isDone: mark == NoteText.done) }
+            }
+        }
+        private func drawBox(_ box: NSRect, isDone: Bool) {
+            guard isDone else {
+                let outline = NSBezierPath(roundedRect: box.insetBy(dx: 0.75, dy: 0.75), xRadius: 5, yRadius: 5)
+                outline.lineWidth = 1.5
+                Self.muted.setStroke()
+                return outline.stroke()
+            }
+            tint.setFill()
+            NSBezierPath(roundedRect: box, xRadius: 5.5, yRadius: 5.5).fill()
+            let tick = NSBezierPath()
+            tick.move(to: NSPoint(x: box.minX + 5, y: box.minY + 9.2))
+            tick.line(to: NSPoint(x: box.minX + 7.8, y: box.minY + 12.2))
+            tick.line(to: NSPoint(x: box.minX + 12.8, y: box.minY + 5.8))
+            (tick.lineWidth, tick.lineCapStyle, tick.lineJoinStyle) = (2, .round, .round)
+            NSColor.white.setStroke()
+            tick.stroke()
+        }
+        /// Centrada con las mayúsculas de su línea.
+        private func boxRect(_ index: Int) -> NSRect? {
+            guard let layoutManager else { return nil }
+            let glyph = layoutManager.glyphIndexForCharacter(at: index), line = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
+            let baseline = textContainerOrigin.y + line.minY + layoutManager.location(forGlyphAt: glyph).y, side = 18.0
+            return NSRect(x: textContainerOrigin.x + line.minX, y: (baseline - NSFont.systemFont(ofSize: Self.size).capHeight / 2 - side / 2).rounded(), width: side, height: side)
         }
 
         private func replace(_ range: NSRange, with new: String, select: NSRange) {
@@ -760,7 +825,7 @@ struct NoteEditor: NSViewRepresentable {
         /// El texto pondría su barra también encima de las casillas y de los menús.
         override func cursorUpdate(with event: NSEvent) { host?.point(event) }
         override func mouseMoved(with event: NSEvent) { super.mouseMoved(with: event); host?.point(event) }
-        private var host: EdgeNotes.NoteHost? { window?.contentView as? EdgeNotes.NoteHost }
+        private var host: EdgeNotes.NoteHost? { sequence(first: self as NSView, next: \.superview).lazy.compactMap { $0 as? EdgeNotes.NoteHost }.first }
         func isOnBox(_ place: NSPoint) -> Bool { isEditable && box(at: convert(place, from: nil)) != nil }
 
         /// Marcar una casilla con un clic.
@@ -773,11 +838,10 @@ struct NoteEditor: NSViewRepresentable {
         }
         private func box(at point: NSPoint) -> Int? {
             let all = string as NSString
-            guard all.length > 0, let window else { return nil }
+            guard all.length > 0 else { return nil }
             let near = characterIndexForInsertion(at: point), line = all.lineRange(for: NSRange(location: min(near, all.length - 1), length: 0))
             guard line.length > 0, "☐☑".contains(all.substring(with: NSRange(location: line.location, length: 1))) else { return nil }
-            let onScreen = firstRect(forCharacterRange: NSRange(location: line.location, length: 1), actualRange: nil)
-            return onScreen.insetBy(dx: -3, dy: -3).contains(window.convertPoint(toScreen: convert(point, to: nil))) ? line.location : nil
+            return boxRect(line.location)?.insetBy(dx: -4, dy: -4).contains(point) == true ? line.location : nil
         }
     }
 }

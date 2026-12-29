@@ -2,7 +2,8 @@ import AppKit
 import Observation
 
 /// Las notas del borde: se guardan en este Mac y, si se pide, se mantienen iguales a las de una carpeta de Notas.
-/// Notas solo se abre, escondida, con una nota a la vista o algo por enviar; si la abrió Brisa, la cierra después.
+/// Si Notas está cerrada, Brisa le hace visitas breves: la abre escondida al abrir una nota o tras guardar cambios, y la cierra enseguida.
+/// Mientras funciona sale en el Dock y macOS no deja evitarlo. Si la tiene abierta la persona, se mira de vez en cuando.
 @MainActor @Observable final class NotesStore {
     static let shared = NotesStore(file: .applicationSupportDirectory.appending(path: "Brisa/notas.json"))
 
@@ -15,7 +16,7 @@ import Observation
     private(set) var folder: NotesApp.Folder?
     private(set) var folders: [NotesApp.Folder] = []
 
-    /// La nota abierta: mientras lo está, se mira de vez en cuando si cambió en el iPhone.
+    /// La nota abierta.
     private(set) var openID: Note.ID?
 
     @ObservationIgnored private let file: URL
@@ -29,6 +30,7 @@ import Observation
     @ObservationIgnored private var closing: Task<Void, Never>?
     @ObservationIgnored private var current: Task<Void, Never>?
     @ObservationIgnored private var lastSync = Date.distantPast
+    @ObservationIgnored private var lastSent = Date.distantPast
     @ObservationIgnored private var failures = 0
     /// Se ha estado en Notas desde la última consulta: puede haber cambios.
     @ObservationIgnored private var wasVisited = false
@@ -109,7 +111,8 @@ import Observation
         book.edit(id, content)
         attended()
         saveSoon()
-        if isSyncing { sendSoon(after: 2) }
+        // Sin Notas abierta se espera a una pausa larga, para no abrirla a cada frase; al cerrar la nota se envía ya.
+        if isSyncing { sendSoon(after: Self.running == nil ? 20 : 2) }
     }
     func paint(_ id: Note.ID, _ tint: Note.Tint) {
         book.paint(id, tint)
@@ -132,26 +135,20 @@ import Observation
     func attended() {
         lastActivity = .now
         guard isSyncing, openID != nil, watching == nil else { return }
-        sync()
-        watch()
+        // Una nota fijada puede llevar horas a la vista: al volver a ella se pone al día.
+        if isOpenByPerson { watch() } else if current == nil, Date.now.timeIntervalSince(lastSync) > 300 { sync() }
     }
+    /// Con Notas abierta por la persona, preguntar no cuesta nada. Nunca la abre: al cerrarla, se acaba.
     private func watch() {
         watching?.cancel()
         watching = Task { [weak self] in
-            while let self, !Task.isCancelled {
-                // Cada 10 segundos al usarla, o cada 3 con Notas delante; con la nota fija y olvidada, cada minuto.
+            while let self, !Task.isCancelled, isOpenByPerson {
+                // Cada 3 segundos con Notas delante, cada 10 al usar la nota y cada minuto si está olvidada.
                 let isInFront = Self.running?.isActive == true, isActive = isInFront || Date.now.timeIntervalSince(lastActivity) < 120
-                if !isActive, opened != nil {
-                    // Nadie la mira: no compensa tener Notas abierta. Al volver a la nota se pone al día.
-                    // La última consulta, si sigue en marcha, cancelaría el cierre.
-                    await current?.value
-                    guard !Task.isCancelled else { return }
-                    watching = nil
-                    return closeNotesSoon()
-                }
                 try? await Task.sleep(for: .seconds(isInFront ? 3 : isActive ? 10 : 60), tolerance: .seconds(isActive ? 1 : 10))
-                if !Task.isCancelled { sync() }
+                if !Task.isCancelled, isOpenByPerson { sync() }
             }
+            if !Task.isCancelled { self?.watching = nil }
         }
     }
     func closed() {
@@ -161,7 +158,6 @@ import Observation
         book.dropBlank()
         save()
         if isSyncing && book.hasWork { sync() }
-        closeNotesSoon()
     }
 
     /// Al asomarse al borde: solo si Notas ya está abierta, se ha usado o falta algo por llevarle, para no abrirla por pasar cerca.
@@ -182,6 +178,7 @@ import Observation
 
     // MARK: Con Notas
 
+    private var isOpenByPerson: Bool { opened == nil && Self.running != nil }
     private static var running: NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: NotesApp.bundleID).first }
 
     private func syncingChanged() {
@@ -234,10 +231,12 @@ import Observation
     func sync() {
         guard isSyncing else { return }
         guard current == nil else { return sendSoon(after: 1) }
+        // Lo que esperaba turno va en esta.
+        sending?.cancel()
         status = .working
         wasVisited = Self.running?.isActive == true
         current = Task {
-            await openNotes()
+            let isNewVisit = await openNotes()
             do {
                 try await exchange()
                 status = .idle
@@ -251,7 +250,8 @@ import Observation
             save()
             // Notas no contestó y queda algo por llevar: tres intentos más, cada vez más separados.
             if status == .failed(.noAnswer), book.hasWork, failures <= 3 { sendSoon(after: [15, 60, 300][failures - 1]) }
-            if openID == nil { closeNotesSoon() }
+            // Recién abierta, Notas aún no ha traído de iCloud lo del iPhone: se mira otra vez antes de irse.
+            if isNewVisit, status == .idle { lookAgain() } else { closeNotesSoon() }
         }
     }
 
@@ -275,11 +275,15 @@ import Observation
             let remote = try await Self.background {
                 if let link { try NotesApp.update(link, to: content, untitled: untitled) } else { try NotesApp.create(content, in: folder.id, untitled: untitled) }
             }
-            if let remote { book.sent(note.id, content, as: remote) }
+            if let remote {
+                book.sent(note.id, content, as: remote)
+                lastSent = .now
+            }
         }
         for id in book.deleted {
             try await Self.background { try NotesApp.delete(id, from: folder.id) }
             book.deletedRemotely(id)
+            lastSent = .now
         }
     }
 
@@ -293,19 +297,29 @@ import Observation
         Task { await inBackground(.userInitiated) { try? NotesApp.show(link.id) } }
     }
 
-    private func openNotes() async {
+    /// Verdadero si estaba cerrada y la ha abierto Brisa ahora.
+    @discardableResult private func openNotes() async -> Bool {
         closing?.cancel()
-        guard Self.running == nil, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: NotesApp.bundleID) else { return }
+        guard Self.running == nil, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: NotesApp.bundleID) else { return false }
         let options = NSWorkspace.OpenConfiguration()
         (options.activates, options.hides, options.addsToRecentItems) = (false, true, false)
         opened = try? await NSWorkspace.shared.openApplication(at: url, configuration: options)
+        return opened != nil
     }
-    /// Se le da un minuto para que iCloud termine de llevarse los cambios.
+    private func lookAgain() {
+        closing?.cancel()
+        closing = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(8), tolerance: .seconds(1))
+            if !Task.isCancelled, self?.opened != nil { self?.sync() }
+        }
+    }
+    /// Si acaba de recibir cambios, se le da medio minuto para que los lleve a iCloud.
     private func closeNotesSoon() {
         closing?.cancel()
         guard opened != nil else { return }
+        let wait = max(2, 30 - Date.now.timeIntervalSince(lastSent))
         closing = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(60), tolerance: .seconds(10))
+            try? await Task.sleep(for: .seconds(wait), tolerance: .seconds(1))
             if !Task.isCancelled { self?.closeNotes() }
         }
     }

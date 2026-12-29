@@ -4361,12 +4361,12 @@
         }
       }
     },
-    "Brisa solo lee esa carpeta: sus 30 notas más recientes. macOS pide permiso para usar Notas la primera vez.": {
+    "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brisa only reads that folder: its 30 most recent notes. macOS asks for permission to use Notes the first time."
+            "value": "Brisa only reads that folder: its 30 most recent notes. You don’t need to keep Notes open: Brisa opens it hidden for a moment and closes it. macOS asks for permission the first time."
           }
         }
       }

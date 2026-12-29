@@ -2,6 +2,15 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.13.0]
+
+### Added
+- New look for the notes at the edge: a glass card that lets the colors behind it through, with a dot in the note’s color, a larger title and drawn checkboxes and bullets.
+
+### Changed
+- You no longer need the Notes app open to use your notes. Brisa opens it hidden for a few seconds when you open a note, and again after you make changes, then closes it. Before, it stayed open for as long as you had the note open. Its icon still shows in the Dock during that time, because macOS doesn’t allow hiding it.
+- With the Notes app closed, a change made on the iPhone arrives when you open the note, or when you come back to a pinned one after five minutes.
+
 ## [1.12.0]
 
 ### Added

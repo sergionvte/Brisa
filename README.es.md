@@ -212,7 +212,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, uno por gesto, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
 | **Bordes del trackpad** | Un dedo que sube o baja por el borde derecho cambia el volumen; por el izquierdo, el brillo. Un interruptor los pasa al borde de arriba (volumen) y al de abajo (brillo), deslizando a los lados. A cada paso se nota una vibración corta, que se puede quitar. Con el indicador de macOS | Descarta en el primer contacto los dedos que no empiezan en el borde |
 | **Cambiar de ventana** | Mantén ⌘ y pulsa Tab para ver todas las ventanas en miniatura, de la más reciente a la más antigua; al soltar ⌘ vas a la elegida. Incluye las de otros escritorios, las que están a pantalla completa y las minimizadas. El atajo se puede cambiar | macOS avisa al pulsar el atajo; Brisa no vigila el teclado |
-| **Notas en el borde** | Pestañas finas de color en el borde derecho de la pantalla. Acerca el puntero para ver los nombres y pulsa una para escribir, con casillas y listas. Si quieres, se sincronizan con una carpeta de la app Notas y las tienes en el iPhone | macOS avisa cuando llega el puntero. Notas solo se usa con una nota abierta o algo por enviar |
+| **Notas en el borde** | Pestañas finas de color en el borde derecho de la pantalla. Acerca el puntero para ver los nombres y pulsa una para escribir, con casillas y listas. Si quieres, se sincronizan con una carpeta de la app Notas y las tienes en el iPhone | macOS avisa cuando llega el puntero. No hace falta tener Notas abierta: Brisa la abre escondida unos segundos al abrir una nota o guardar cambios |
 
 - El desplazamiento, el clic central, los gestos y cambiar de ventana necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
 - El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
@@ -221,7 +221,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - Al cambiar de ventana, un toque rápido vuelve a la anterior sin que se vea el panel. Con el panel abierto: Mayúsculas va hacia atrás, las flechas se mueven, Intro o Espacio eligen, Esc cancela y Suprimir cierra la ventana. También se puede elegir o cerrar con el ratón.
 - El atajo puede ser cualquier tecla con ⌘, ⌥ o ⌃. Con ⌘ Tab, Brisa sustituye al cambio de apps de macOS y se lo devuelve al apagar la utilidad o al salir. Si Brisa se cerrara de golpe, vuelve al abrirla de nuevo o al iniciar sesión otra vez.
 - Para ver las ventanas de todos los escritorios y saltar a ellas, Brisa usa funciones de macOS que Apple no documenta: una versión futura podría cambiarlas.
-- Las notas del borde se guardan en este Mac, en `~/Library/Application Support/Brisa/notas.json`. Con la sincronización encendida, Brisa le pide a la app Notas que las lea y las guarde, y es Notas quien las envía a iCloud. Si Notas estaba cerrada, Brisa la abre escondida y la cierra después; también cuando una nota fijada lleva dos minutos sin usarse, y se pone al día al volver a ella con el puntero. Con la nota abierta, un cambio hecho en el iPhone puede tardar unos segundos en llegar.
+- Las notas del borde se guardan en este Mac, en `~/Library/Application Support/Brisa/notas.json`. Con la sincronización encendida, Brisa le pide a la app Notas que las lea y las guarde, y es Notas quien las envía a iCloud. No hace falta tener Notas abierta: Brisa la abre escondida al abrir una nota, la cierra a los 12 segundos, más o menos, y hace lo mismo después de tus cambios, dejándola medio minuto para que iCloud los envíe. En ese rato su icono sale en el Dock, porque macOS no deja evitarlo. Con Notas cerrada, un cambio hecho en el iPhone llega al abrir la nota, o al volver a una fijada pasados cinco minutos; si tienes Notas abierta tú, llega en unos segundos.
 - Se ven hasta 8 pestañas; las demás están en «Más…», hasta las 30 notas más recientes de la carpeta. Las casillas son los símbolos ☐ y ☑: en el Mac se marcan con un clic; en el iPhone hay que cambiar el símbolo a mano. Las notas con fotos, listas, casillas o formato hechos en la app Notas son de solo lectura en Brisa, porque Apple no permite devolverlas intactas. Las fotos no se ven: solo el texto.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos, los bordes del trackpad y su vibración usan `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
@@ -247,6 +247,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.13.0** | macOS 26 o posterior | Notas de cristal, y sin tener abierta la app Notas: [ver cambios](CHANGELOG.md#1130) |
 | **1.12.0** | macOS 26 o posterior | Brisa se actualiza al pulsar un botón: [ver cambios](CHANGELOG.md#1120) |
 | **1.11.1** | macOS 26 o posterior | Cambiar de ventana rápido ya no se queda en la misma: [ver cambios](CHANGELOG.md#1111) |
 | **1.11.0** | macOS 26 o posterior | Buscar actualizaciones: [ver cambios](CHANGELOG.md#1110) |
@@ -324,7 +325,7 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
 | «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en «Ventana cerrada» |
-| Sincronizar una nota con el iPhone | unos 0,01 s de un núcleo cada vez, cada 10 segundos con la nota en uso | la app Notas ocupa unos 77 MB más mientras está abierta |
+| Sincronizar una nota con el iPhone | unos 0,01 s de un núcleo cada vez; cada 10 segundos solo si tienes Notas abierta tú | la app Notas ocupa unos 77 MB más los segundos que está abierta |
 | Panel de la barra abierto, al segundo | menos del 1 % de un núcleo | unos 40 MB |
 | Panel «Cambiar de ventana» abierto, con 4 ventanas | unas 0,15 s de un núcleo por apertura | unos 9 MB más; al cerrarlo solo quedan las miniaturas, menos de 1 MB por ventana |
 

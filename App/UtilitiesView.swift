@@ -134,7 +134,7 @@ struct UtilitiesView: View {
                     }
                 }
                 .task { await store.loadFolders() }
-                note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. macOS pide permiso para usar Notas la primera vez."))
+                note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez."))
             } else { note(String(localized: "Ahora se guardan solo en este Mac.")) }
         }
     }
