@@ -26,6 +26,8 @@ final class MenuBarIcons: NSObject {
     /// Las que tienen icono en la barra, con las abiertas primero.
     private(set) var apps: [App] = []
     private(set) var chosen: Set<String>
+    private(set) var chosenSystem: Set<SystemIcon>
+    var count: Int { chosen.count + chosenSystem.count }
     var delay: Delay {
         didSet {
             defaults.set(delay.rawValue, forKey: "menuBarDelay")
@@ -35,6 +37,7 @@ final class MenuBarIcons: NSObject {
 
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private let hider = MenuBarHider(store: .system, defaults: .standard)
+    @ObservationIgnored private let system = SystemIconHider(store: .system, defaults: .standard)
     /// La carpeta de macOS que se eligió; mientras esté aquí, Brisa puede usarla.
     @ObservationIgnored private var folder: URL?
     @ObservationIgnored private var arrow: NSStatusItem?
@@ -42,6 +45,7 @@ final class MenuBarIcons: NSObject {
 
     private override init() {
         chosen = Set(defaults.stringArray(forKey: "menuBarChosen") ?? [])
+        chosenSystem = Set((defaults.stringArray(forKey: "menuBarSystemChosen") ?? []).compactMap(SystemIcon.init))
         delay = Delay(rawValue: defaults.object(forKey: "menuBarDelay") as? Int ?? Delay.ten.rawValue) ?? .ten
         super.init()
     }
@@ -49,12 +53,14 @@ final class MenuBarIcons: NSObject {
     /// Al abrir Brisa. Si la última vez se cerró de golpe, aquí vuelve lo que quedó escondido.
     func launch() {
         let wasOn = defaults.bool(forKey: "menuBarIcons")
-        guard wasOn || !hider.owned.isEmpty else { return }
+        guard wasOn || !hider.owned.isEmpty || !system.owned.isEmpty else { return }
+        if !wasOn { try? system.restore() }
         guard openFolder() else {
+            try? system.restore()
             (isOn, problem) = (wasOn, .noAccess)
             return
         }
-        if wasOn { start() } else { attempt { try hider.show() } }
+        if wasOn { start() } else if !hider.owned.isEmpty { attempt { try hider.show() } }
     }
 
     func turn(_ on: Bool) {
@@ -64,9 +70,11 @@ final class MenuBarIcons: NSObject {
             start()
         } else {
             timer?.cancel()
+            let isBack = (try? system.restore()) != nil
             attempt { try hider.show() }
+            if !isBack && problem == nil { problem = .failed }
             // Si no se pudieron devolver, sigue encendida y con su aviso: apagada parecería que ya están.
-            guard hider.owned.isEmpty || problem == .noAccess else { return }
+            guard isBack && (hider.owned.isEmpty || problem == .noAccess) else { return }
             (isOn, isHiding, problem) = (false, false, nil)
             updateArrow()
         }
@@ -76,6 +84,7 @@ final class MenuBarIcons: NSObject {
     /// Al salir de Brisa vuelven todos.
     func stop() {
         timer?.cancel()
+        try? system.restore()
         guard folder != nil else { return }
         try? hider.show()
     }
@@ -83,6 +92,12 @@ final class MenuBarIcons: NSObject {
     func toggle(_ id: String) {
         if chosen.remove(id) == nil { chosen.insert(id) }
         defaults.set(chosen.sorted(), forKey: "menuBarChosen")
+        hide()
+    }
+
+    func toggle(_ icon: SystemIcon) {
+        if chosenSystem.remove(icon) == nil { chosenSystem.insert(icon) }
+        defaults.set(chosenSystem.map(\.rawValue).sorted(), forKey: "menuBarSystemChosen")
         hide()
     }
 
@@ -117,14 +132,20 @@ final class MenuBarIcons: NSObject {
 
     private func hide() {
         timer?.cancel()
-        attempt { try hider.hide(chosen) }
-        isHiding = problem == nil && !chosen.isEmpty
+        attempt {
+            try system.hide(chosenSystem)
+            try hider.hide(chosen)
+        }
+        isHiding = problem == nil && count > 0
         updateArrow()
     }
 
     private func show() {
-        let before = Self.windows(of: chosen)
-        attempt { try hider.show() }
+        let before = Self.windows(of: owners)
+        attempt {
+            try system.show()
+            try hider.show()
+        }
         isHiding = problem != nil && !hider.owned.isEmpty
         updateArrow()
         hideLater(ignoring: before)
@@ -133,7 +154,7 @@ final class MenuBarIcons: NSObject {
     /// Se vuelven a esconder solos, salvo que se esté usando alguno.
     private func hideLater(ignoring before: Set<Int> = []) {
         timer?.cancel()
-        guard delay != .never, !chosen.isEmpty else { return }
+        guard delay != .never, count > 0 else { return }
         timer = Task { [weak self] in
             try? await Task.sleep(for: .seconds(self?.delay.rawValue ?? 0), tolerance: .milliseconds(500))
             while !Task.isCancelled, self?.isInUse(ignoring: before) == true { try? await Task.sleep(for: .seconds(2), tolerance: .milliseconds(500)) }
@@ -145,8 +166,11 @@ final class MenuBarIcons: NSObject {
     private func isInUse(ignoring before: Set<Int>) -> Bool {
         let pointer = NSEvent.mouseLocation
         if let screen = NSScreen.screens.first(where: { NSMouseInRect(pointer, $0.frame, false) }), pointer.y >= screen.visibleFrame.maxY, screen.visibleFrame.maxY < screen.frame.maxY { return true }
-        return !Self.windows(of: chosen).subtracting(before).isEmpty
+        return !Self.windows(of: owners).subtracting(before).isEmpty
     }
+
+    /// Las apps de esos iconos; los paneles de los de Apple son del Centro de control.
+    private var owners: Set<String> { chosenSystem.isEmpty ? chosen : chosen.union(["com.apple.controlcenter"]) }
 
     /// Las que esas apps enseñan por encima de lo normal, como hacen los menús y los paneles de la barra.
     private static func windows(of ids: Set<String>) -> Set<Int> {
@@ -154,6 +178,8 @@ final class MenuBarIcons: NSObject {
         let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
         return Set(all.compactMap { window in
             guard let owner = window[kCGWindowOwnerPID as String] as? Int, owners.contains(owner), (window[kCGWindowLayer as String] as? Int ?? 0) > 0 else { return nil }
+            // Las que no pasan del alto de la barra son los propios iconos.
+            guard let bounds = window[kCGWindowBounds as String] as? [String: Any], (bounds["Height"] as? Double ?? 0) > 44 else { return nil }
             return window[kCGWindowNumber as String] as? Int
         })
     }
@@ -169,7 +195,7 @@ final class MenuBarIcons: NSObject {
     // MARK: La flecha
 
     private func updateArrow() {
-        guard isOn, !chosen.isEmpty else {
+        guard isOn, count > 0 else {
             arrow.map(NSStatusBar.system.removeStatusItem)
             arrow = nil
             return

@@ -601,6 +601,16 @@
         }
       }
     },
+    "Ahora suena": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now Playing"
+          }
+        }
+      }
+    },
     "Ajustes": {
       "localizations": {
         "en": {
@@ -621,12 +631,12 @@
         }
       }
     },
-    "Al apagar esta opción o salir de Brisa vuelven todos.": {
+    "Al apagar esta opción o salir de Brisa, todo vuelve a como estaba.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They all come back when you turn this off or quit Brisa."
+            "value": "When you turn this off or quit Brisa, everything goes back to how it was."
           }
         }
       }
@@ -867,6 +877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Menu bar"
+          }
+        }
+      }
+    },
+    "Batería": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Battery"
           }
         }
       }
@@ -1761,6 +1781,16 @@
         }
       }
     },
+    "Duplicación de pantalla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Screen Mirroring"
+          }
+        }
+      }
+    },
     "Durante": {
       "localizations": {
         "en": {
@@ -1797,6 +1827,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The cursor moves letter by letter on the top and bottom edges, and line by line on the sides."
+          }
+        }
+      }
+    },
+    "El reloj, el Centro de control y los avisos de privacidad de macOS no se pueden esconder.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The clock, Control Center and macOS privacy indicators can’t be hidden."
           }
         }
       }
@@ -2361,6 +2401,16 @@
         }
       }
     },
+    "Iconos de Apple": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple’s icons"
+          }
+        }
+      }
+    },
     "Identificador de simulador no válido.": {
       "localizations": {
         "en": {
@@ -2701,16 +2751,6 @@
         }
       }
     },
-    "Los del sistema, como el wifi, la batería o la hora, se quitan en Ajustes del Sistema → Barra de menús.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "System ones, like Wi-Fi, the battery or the clock, are removed in System Settings → Menu Bar."
-          }
-        }
-      }
-    },
     "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.": {
       "localizations": {
         "en": {
@@ -2907,6 +2947,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mission Control"
+          }
+        }
+      }
+    },
+    "Modos de concentración": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Focus"
           }
         }
       }
@@ -3547,6 +3597,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Another %@ will go to the Trash."
+          }
+        }
+      }
+    },
+    "Pantalla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Display"
           }
         }
       }
@@ -4561,6 +4621,16 @@
         }
       }
     },
+    "Sonido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound"
+          }
+        }
+      }
+    },
     "Su app vuelve a estar instalada.": {
       "localizations": {
         "en": {
@@ -4597,6 +4667,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Replaces the macOS ⌘ Tab while it’s on."
+          }
+        }
+      }
+    },
+    "También puedes marcar los que ya tengas quitados: saldrán solo con la flecha.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can also choose ones you’ve already removed: they’ll only come out with the arrow."
           }
         }
       }
@@ -5157,6 +5237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Back to ⌘ Tab"
+          }
+        }
+      }
+    },
+    "Wifi": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
           }
         }
       }

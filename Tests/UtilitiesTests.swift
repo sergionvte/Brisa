@@ -949,4 +949,66 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertThrowsError(try hider.show())
         XCTAssertEqual(hider.owned, ["a"])
     }
+
+    private final class FakeSystem: @unchecked Sendable {
+        var values: [SystemIcon: Int], writes = 0, isBroken = false
+        init(_ values: [SystemIcon: Int]) { self.values = values }
+        var store: SystemIconStore { SystemIconStore { self.values[$0] } write: { if !self.isBroken { (self.values[$0], self.writes) = ($1, self.writes + 1) } } }
+    }
+    private func hider(_ bar: FakeSystem, _ name: String = #function) throws -> SystemIconHider {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defaults.removePersistentDomain(forName: name)
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: name) }
+        return SystemIconHider(store: bar.store, defaults: defaults)
+    }
+
+    func testAppleIconsGoBackToExactlyHowTheyWere() throws {
+        let before: [SystemIcon: Int] = [.wifi: 2, .battery: 24, .sound: 18], bar = FakeSystem(before), hider = try hider(bar)
+        let chosen: Set<SystemIcon> = [.wifi, .battery, .sound, .bluetooth]
+        try hider.hide(chosen)
+        XCTAssertEqual(bar.values, [.wifi: 8, .battery: 24, .sound: 24, .bluetooth: 8])
+        // Con la flecha salen todos, también los que ya estaban quitados.
+        try hider.show()
+        XCTAssertEqual(bar.values, [.wifi: 2, .battery: 18, .sound: 18, .bluetooth: 18])
+        try hider.hide(chosen)
+        let writes = bar.writes
+        try hider.hide(chosen)
+        XCTAssertEqual(bar.writes, writes)
+        try hider.restore()
+        XCTAssertEqual(bar.values, before)
+        XCTAssertEqual(hider.owned, [])
+    }
+
+    func testAppleIconsNoLongerChosenGoBackAndTheRestStayHidden() throws {
+        let bar = FakeSystem([.wifi: 2]), hider = try hider(bar)
+        try hider.hide([.wifi, .sound])
+        try hider.hide([.sound])
+        XCTAssertEqual(bar.values, [.wifi: 2, .sound: 8])
+        XCTAssertEqual(hider.owned, [.sound])
+    }
+
+    func testAfterAnUnexpectedQuitAppleIconsGoBack() throws {
+        for isShown in [false, true] {
+            let bar = FakeSystem([.battery: 24]), first = try hider(bar)
+            try first.hide([.battery, .wifi])
+            if isShown { try first.show() }
+            try SystemIconHider(store: bar.store, defaults: first.defaults).restore()
+            XCTAssertEqual(bar.values, [.battery: 24])
+        }
+    }
+
+    func testAChangeMadeInSystemSettingsWins() throws {
+        let bar = FakeSystem([.wifi: 8]), hider = try hider(bar)
+        try hider.hide([.wifi])
+        bar.values[.wifi] = 2
+        try hider.restore()
+        XCTAssertEqual(bar.values, [.wifi: 2])
+    }
+
+    func testIfMacOSDoesNotSaveAnAppleIconItIsAnError() throws {
+        let bar = FakeSystem([.wifi: 2]), hider = try hider(bar)
+        bar.isBroken = true
+        XCTAssertThrowsError(try hider.hide([.wifi]))
+        XCTAssertEqual(hider.owned, [.wifi])
+    }
 }

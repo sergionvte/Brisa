@@ -88,8 +88,8 @@ private extension Utility {
         case .scroll where isOn:
             utilities.reversesMouse && utilities.reversesTrackpad ? String(localized: "Ratón y trackpad") : utilities.reversesMouse ? String(localized: "Ratón") : String(localized: "Trackpad")
         case .windows: utilities.switcherShortcut.title
-        case .menuBar where isOn && !MenuBarIcons.shared.chosen.isEmpty:
-            counted(MenuBarIcons.shared.chosen.count, String(localized: "escondido"), String(localized: "escondidos"))
+        case .menuBar where isOn && MenuBarIcons.shared.count > 0:
+            counted(MenuBarIcons.shared.count, String(localized: "escondido"), String(localized: "escondidos"))
         case .keyboard where isOn: String(localized: "Bloqueado")
         default: nil
         }
@@ -250,17 +250,58 @@ private struct MenuBarOptions: View {
                     }
                 }
             }
+            Text("Iconos de Apple").lettering(.strong)
+            VStack(alignment: .leading, spacing: 10) {
+                ForEach(SystemIcon.allCases, id: \.self) { icon in
+                    Toggle(isOn: Binding { icons.chosenSystem.contains(icon) } set: { _ in icons.toggle(icon) }) {
+                        HStack(spacing: 10) {
+                            Image(systemName: icon.symbol).foregroundStyle(Palette.muted).frame(width: 20, height: 20).accessibilityHidden(true)
+                            Text(icon.name)
+                        }
+                    }
+                }
+            }
+            note(String(localized: "También puedes marcar los que ya tengas quitados: saldrán solo con la flecha."))
             HStack(spacing: 12) {
                 Text("Volver a esconderlos").accessibilityHidden(true)
                 Segments(title: String(localized: "Volver a esconderlos"), options: MenuBarIcons.Delay.allCases, selection: $icons.delay) { $0.title }
             }
             note(String(localized: "La flecha ‹ de la barra los saca y los guarda. Para cambiarla de sitio, arrástrala con ⌘."))
         } else { note(String(localized: "Al encenderla, macOS te enseñará una carpeta: pulsa «Permitir». Solo lo pregunta la primera vez.")) }
-        note(String(localized: "Los del sistema, como el wifi, la batería o la hora, se quitan en Ajustes del Sistema → Barra de menús."))
-        note(String(localized: "Al apagar esta opción o salir de Brisa vuelven todos."))
+        note(String(localized: "El reloj, el Centro de control y los avisos de privacidad de macOS no se pueden esconder."))
+        note(String(localized: "Al apagar esta opción o salir de Brisa, todo vuelve a como estaba."))
     }
 
     private func note(_ text: String) -> some View { Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+}
+
+private extension SystemIcon {
+    var name: String {
+        switch self {
+        case .wifi: String(localized: "Wifi")
+        case .battery: String(localized: "Batería")
+        case .sound: String(localized: "Sonido")
+        case .bluetooth: "Bluetooth"
+        case .airDrop: "AirDrop"
+        case .focus: String(localized: "Modos de concentración")
+        case .mirroring: String(localized: "Duplicación de pantalla")
+        case .display: String(localized: "Pantalla")
+        case .nowPlaying: String(localized: "Ahora suena")
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .wifi: "wifi"
+        case .battery: "battery.100percent"
+        case .sound: "speaker.wave.2"
+        case .bluetooth: "dot.radiowaves.left.and.right"
+        case .airDrop: "dot.radiowaves.up.forward"
+        case .focus: "moon"
+        case .mirroring: "rectangle.on.rectangle"
+        case .display: "sun.max"
+        case .nowPlaying: "play.circle"
+        }
+    }
 }
 
 /// El interruptor y la flecha son dos controles; con el ratón, el resto de la fila también lleva a su pantalla.
