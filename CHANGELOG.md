@@ -7,6 +7,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - Edge notes can be reordered: drag a tab up or down and it stays there, also after syncing with the Notes app. A click still opens the note, and VoiceOver has “Move up” and “Move down”.
 
+### Changed
+- The menu bar arrow turns as the icons come out or go away, and they now start hiding right after the click instead of a moment later when the privacy indicator is one of them.
+
 ## [1.20.0]
 
 ### Added

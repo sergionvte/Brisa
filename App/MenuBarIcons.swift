@@ -46,6 +46,11 @@ final class MenuBarIcons: NSObject {
     @ObservationIgnored private var timer: Task<Void, Never>?
     @ObservationIgnored private let notice = OverrideNotice()
     @ObservationIgnored private var noticeTask: Task<Void, Never>?
+    /// Desde cuándo están a la vista.
+    @ObservationIgnored private var shownAt: ContinuousClock.Instant?
+    @ObservationIgnored private var turning: Task<Void, Never>?
+    /// Grados que lleva girada la flecha: 0 apunta a los escondidos, 180 a guardarlos.
+    @ObservationIgnored private var angle = 0.0
 
     private override init() {
         chosen = Set(defaults.stringArray(forKey: "menuBarChosen") ?? [])
@@ -154,9 +159,10 @@ final class MenuBarIcons: NSObject {
         timer?.cancel()
         attempt {
             try system.hide(chosenSystem)
-            // El aviso, si ya está apagado, se queda así; si no, va aparte.
-            try hider.hide(isNoticeOff ? chosen.union([OverrideNotice.id]) : chosen)
+            // El aviso, si ya está apagado, se queda así; si lleva un rato encendido, se va con los demás; si no, va aparte.
+            try hider.hide(isNoticeOff || isNoticeReady ? chosen.union([OverrideNotice.id]) : chosen)
         }
+        shownAt = nil
         isHiding = problem == nil && count > 0
         if hidesNotice && !isNoticeOff { hideNotice() }
         updateArrow()
@@ -169,12 +175,19 @@ final class MenuBarIcons: NSObject {
             try system.show()
             try hider.show()
         }
+        shownAt = .now
         isHiding = problem != nil && !hider.owned.isEmpty
         updateArrow()
         hideLater(ignoring: before)
     }
 
     private var isNoticeOff: Bool { hidesNotice && hider.owned.contains(OverrideNotice.id) }
+
+    /// Ya encendido y visto por macOS: se puede apagar sin esperar.
+    private var isNoticeReady: Bool {
+        guard hidesNotice, let shownAt, shownAt.duration(to: .now) > .milliseconds(350) else { return false }
+        return (try? hider.states()[OverrideNotice.id]) == true
+    }
 
     /// macOS solo obedece al pasar de encendido a apagado, y necesita un momento entre los dos.
     private func hideNotice() {
@@ -251,11 +264,13 @@ final class MenuBarIcons: NSObject {
 
     private func updateArrow() {
         guard isOn, count > 0 else {
+            turning?.cancel()
             arrow.map(NSStatusBar.system.removeStatusItem)
             arrow = nil
             return
         }
-        if arrow == nil {
+        let isNew = arrow == nil
+        if isNew {
             let new = NSStatusBar.system.statusItem(withLength: 20)
             new.autosaveName = "flecha"
             new.button?.target = self
@@ -264,9 +279,42 @@ final class MenuBarIcons: NSObject {
             arrow = new
         }
         let text = isHiding ? String(localized: "Mostrar los iconos escondidos") : String(localized: "Esconder los iconos")
-        arrow?.button?.image = NSImage(systemSymbolName: isHiding ? "chevron.left" : "chevron.right", accessibilityDescription: text)?
-            .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
+        arrow?.button?.setAccessibilityLabel(text)
         arrow?.button?.toolTip = text
+        turnArrow(to: isHiding ? 0 : 180, animated: !isNew)
+    }
+
+    /// Gira mientras los iconos salen o se guardan. La barra enseña una copia del botón, así que se le da la imagen de cada paso.
+    private func turnArrow(to goal: Double, animated: Bool) {
+        turning?.cancel()
+        let from = angle
+        guard animated, from != goal, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return drawArrow(goal) }
+        turning = Task { [weak self] in
+            let start = ContinuousClock.now
+            while !Task.isCancelled {
+                let done = min(start.duration(to: .now) / .milliseconds(320), 1), left = 1 - done
+                self?.drawArrow(from + (goal - from) * (1 - left * left * left))
+                guard done < 1 else { return }
+                try? await Task.sleep(for: .milliseconds(16), tolerance: .zero)
+            }
+        }
+    }
+
+    private static let chevron = NSImage(systemSymbolName: "chevron.left", accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
+    private func drawArrow(_ angle: Double) {
+        self.angle = angle
+        guard let chevron = Self.chevron else { return }
+        let side = 16.0, size = chevron.size
+        let image = NSImage(size: NSSize(width: side, height: side), flipped: false) { _ in
+            let turn = NSAffineTransform()
+            turn.translateX(by: side / 2, yBy: side / 2)
+            turn.rotate(byDegrees: angle)
+            turn.concat()
+            chevron.draw(in: NSRect(x: -size.width / 2, y: -size.height / 2, width: size.width, height: size.height))
+            return true
+        }
+        image.isTemplate = true
+        arrow?.button?.image = image
     }
 
     @objc private func clicked() {
