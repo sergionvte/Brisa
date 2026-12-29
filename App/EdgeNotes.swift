@@ -28,13 +28,15 @@ extension Note {
     }
 }
 
-/// Las notas que asoman por el borde derecho de la pantalla. En reposo son unas marcas finas y nada las vigila: es macOS quien
+/// Las notas que asoman por un lado de la pantalla, el derecho mientras no se elija el otro. En reposo son unas marcas finas y nada las vigila: es macOS quien
 /// avisa cuando llega el puntero.
 @MainActor final class EdgeNotes {
     @MainActor @Observable final class Model {
         fileprivate(set) var isRevealed = false
         fileprivate(set) var hovered: Int?
         fileprivate(set) var isPinned = false
+        /// Todo se refleja: el dibujo, el movimiento y dónde cuenta el puntero.
+        fileprivate(set) var isOnLeft = false
     }
 
     private static let shut = EdgeTabs.mark, wide = 170.0
@@ -47,41 +49,75 @@ extension Note {
     /// Se recogen porque el puntero salió: si vuelve antes de que lleguen, salen otra vez.
     private var isLeaving = false
     private var observers: [NSObjectProtocol] = []
+    /// Que no se vean sobre una app a pantalla completa.
+    var hidesInFullScreen = false {
+        didSet {
+            // macOS solo lo tiene en cuenta en una ventana nueva.
+            if hidesInFullScreen != oldValue { remake {} }
+        }
+    }
+    var isOnLeft: Bool {
+        get { model.isOnLeft }
+        set { if newValue != isOnLeft { remake { model.isOnLeft = newValue } } }
+    }
+
+    private func remake(_ change: () -> Void) {
+        let isShown = tabs != nil
+        if isShown {
+            close()
+            removeTabs()
+        }
+        change()
+        if isShown { showTabs() }
+    }
 
     func start() {
         guard tabs == nil else { return }
         store.load()
         store.watchVisits()
         Pointer.worksInBackground
-        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
-        panel.level = .floating
-        // En todos los escritorios, pero no encima de un vídeo a pantalla completa.
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-        (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, false)
-        (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
-        let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() }).themed()))
-        view.sizingOptions = []
-        view.pointer = { [weak self] in self?.pointer($0) }
-        view.isRevealed = { [weak self] in self.map { $0.model.isRevealed || $0.isLeaving } ?? false }
-        panel.contentView = view
-        tabs = panel
-        place()
-        panel.orderFrontRegardless()
+        showTabs()
         observers = [NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.place() }
         }]
         watchNotes()
     }
 
-    func stop() {
+    private func showTabs() {
+        let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        panel.level = .floating
+        panel.collectionBehavior = everywhere.union(.stationary)
+        (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, false)
+        (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
+        let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() }).themed()))
+        view.sizingOptions = []
+        view.isOnLeft = isOnLeft
+        view.pointer = { [weak self] in self?.pointer($0) }
+        view.isRevealed = { [weak self] in self.map { $0.model.isRevealed || $0.isLeaving } ?? false }
+        panel.contentView = view
+        tabs = panel
+        place()
+        panel.orderFrontRegardless()
+    }
+
+    private func removeTabs() {
         waiting?.cancel()
-        close()
-        observers.forEach(NotificationCenter.default.removeObserver)
-        observers = []
+        shrinking?.cancel()
+        (waiting, shrinking, isLeaving) = (nil, nil, false)
         tabs?.orderOut(nil)
         tabs?.contentView = nil
         tabs = nil
         (model.isRevealed, model.hovered) = (false, nil)
+    }
+
+    /// Todos los escritorios. De no pasar a los de las apps a pantalla completa se encarga macOS, sin que Brisa vigile nada.
+    private var everywhere: NSWindow.CollectionBehavior { hidesInFullScreen ? [.canJoinAllSpaces, .ignoresCycle, .fullScreenNone] : [.canJoinAllSpaces, .ignoresCycle] }
+
+    func stop() {
+        close()
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        removeTabs()
         store.stop()
     }
 
@@ -108,7 +144,7 @@ extension Note {
         let resting = EdgeTabs.height(of: max(store.book.onEdge.count, 1)), top = (area.midY + resting / 2).rounded() + EdgeTabs.air
         let rows = store.book.onEdge.count + 1 + (store.book.others.isEmpty ? 0 : 1)
         let height = (model.isRevealed ? EdgeTabs.height(of: rows) : resting) + 2 * EdgeTabs.air, width = model.isRevealed ? Self.wide : Self.shut
-        tabs.setFrame(NSRect(x: area.maxX - width, y: top - height, width: width, height: height), display: true)
+        tabs.setFrame(NSRect(x: isOnLeft ? area.minX : area.maxX - width, y: top - height, width: width, height: height), display: true)
     }
 
     // MARK: Puntero
@@ -176,7 +212,7 @@ extension Note {
         store.opened(id)
         let size = NoteView.size, panel = NotePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .floating
-        panel.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
+        panel.collectionBehavior = everywhere
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, true)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
         panel.isMovableByWindowBackground = true
@@ -184,7 +220,7 @@ extension Note {
         panel.cancel = { [weak self] in self?.close() }
         panel.contentView = NoteHost(rootView: AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
                                                                       close: { [weak self] in self?.close() }).themed()), approached: { [weak self] in self?.store.attended() })
-        let place = NSRect(x: area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height)
+        let place = NSRect(x: isOnLeft ? area.minX + 18 : area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height)
         panel.setFrame(place, display: false)
         panel.alphaValue = 0
         // Dibujada antes de moverse: si no, el principio del movimiento se pierde.
@@ -194,7 +230,7 @@ extension Note {
         panel.makeKeyAndOrderFront(nil)
         // Una nota nueva empieza por el título; Intro pasa al texto.
         if store.book[id]?.content.isBlank == true, let title = panel.contentView.flatMap(Self.titleField) { panel.makeFirstResponder(title) }
-        panel.motion = NoteMotion(panel, from: away(from: place, row: row))
+        panel.motion = NoteMotion(panel, from: away(from: place, row: row), isOnLeft: isOnLeft)
         panel.motion?.run(to: 1)
     }
 
@@ -223,7 +259,7 @@ extension Note {
     private func away(from frame: NSRect, row: Int?) -> NSRect {
         guard !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return frame }
         let tab = tabs.flatMap { tabs in row.map { tabs.frame.maxY - EdgeTabs.air - EdgeTabs.height(of: $0 + 1) + EdgeTabs.row / 2 } } ?? frame.midY
-        return frame.offsetBy(dx: 44, dy: (tab - frame.midY) * 0.3)
+        return frame.offsetBy(dx: isOnLeft ? -44 : 44, dy: (tab - frame.midY) * 0.3)
     }
 
     private static func titleField(in view: NSView) -> NSTextField? {
@@ -248,6 +284,7 @@ extension Note {
     private final class EdgeView: FirstClickView {
         var pointer: ((Double?) -> Void)?
         var isRevealed: (() -> Bool)?
+        var isOnLeft = false
         /// Sigue sola al tamaño de la vista: basta con ponerla una vez.
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
@@ -259,12 +296,14 @@ extension Note {
         private var area: NSTrackingArea?
         private func report(_ event: NSEvent) {
             let point = convert(event.locationInWindow, from: nil)
+            // Desde el lado de dentro hacia el borde.
+            let x = isOnLeft ? bounds.width - point.x : point.x
             // Mientras vuelven al borde el panel sigue siendo ancho, pero solo cuenta la franja que quedará.
             let isOut = isRevealed?() == true, y = isFlipped ? point.y : bounds.height - point.y
             // El panel es mayor que las pestañas, por la sombra: solo cuenta lo que se ve y un margen mínimo.
-            let isInside = isOut ? point.x >= bounds.width - EdgeTabs.hovered - EdgeTabs.slack && y >= EdgeTabs.air - EdgeTabs.slack && y <= bounds.height - EdgeTabs.air + EdgeTabs.slack
-                : point.x >= bounds.width - EdgeTabs.mark
-            let isOnTab = isOut && point.x >= bounds.width - EdgeTabs.out && EdgeTabs.isTab(at: y, height: bounds.height)
+            let isInside = isOut ? x >= bounds.width - EdgeTabs.hovered - EdgeTabs.slack && y >= EdgeTabs.air - EdgeTabs.slack && y <= bounds.height - EdgeTabs.air + EdgeTabs.slack
+                : x >= bounds.width - EdgeTabs.mark
+            let isOnTab = isOut && x >= bounds.width - EdgeTabs.out && EdgeTabs.isTab(at: y, height: bounds.height)
             (isOnTab ? NSCursor.pointingHand : .arrow).set()
             pointer?(isInside ? y : nil)
         }
@@ -366,6 +405,7 @@ extension Note {
 /// Solo trabaja mientras algo se mueve.
 @MainActor private final class NoteMotion: NSObject {
     private unowned let panel: NSPanel
+    private let isOnLeft: Bool
     private var away: NSRect, home: NSRect
     private var value = 0.0, speed = 0.0, goal = 1.0, response = 0.34
     /// Al irse encoge un poco, desde el valor en que empezó.
@@ -373,8 +413,8 @@ extension Note {
     private var link: CADisplayLink?
     private var done: (() -> Void)?
 
-    init(_ panel: NSPanel, from away: NSRect) {
-        (self.panel, self.away, home) = (panel, away, panel.frame)
+    init(_ panel: NSPanel, from away: NSRect, isOnLeft: Bool) {
+        (self.panel, self.away, self.isOnLeft, home) = (panel, away, isOnLeft, panel.frame)
         super.init()
         draw()
     }
@@ -416,8 +456,10 @@ extension Note {
     private func draw() {
         let scale = shrinksFrom.map { 0.88 + 0.12 * min(value / $0, 1) } ?? 1
         let width = home.width * scale, height = home.height * scale
-        let middle = away.midY + (home.midY - away.midY) * value, right = away.maxX + (home.maxX - away.maxX) * value
-        panel.setFrame(NSRect(x: right - width, y: middle - height / 2, width: width, height: height), display: scale != 1)
+        let middle = away.midY + (home.midY - away.midY) * value
+        // Encoge hacia su borde.
+        let left = away.minX + (home.minX - away.minX) * value, x = isOnLeft ? left : left + home.width - width
+        panel.setFrame(NSRect(x: x, y: middle - height / 2, width: width, height: height), display: scale != 1)
         panel.alphaValue = min(max(value * 1.15, 0), 1)
     }
 }
@@ -455,11 +497,11 @@ struct EdgeTabs: View {
 
     var body: some View {
         let notes = store.book.onEdge, others = store.book.others, more = others.isEmpty ? 0 : 1
-        VStack(alignment: .leading, spacing: Self.gap) {
+        VStack(alignment: inner, spacing: Self.gap) {
             ForEach(Array(notes.enumerated()), id: \.element.id) { index, note in
                 Button { open(note.id) } label: { label(note.tint.color) { Text(note.name).lineLimit(1) } }
                     .accessibilityLabel(note.name).modifier(slide(index))
-                    .transition(.move(edge: .trailing).combined(with: .opacity))
+                    .transition(.move(edge: model.isOnLeft ? .leading : .trailing).combined(with: .opacity))
             }
             if !others.isEmpty {
                 Menu { ForEach(others) { note in Button(note.name) { open(note.id) } } } label: { label(nil) { Text("Más…") } }
@@ -471,55 +513,70 @@ struct EdgeTabs: View {
         }
         // Si una se borra en Notas con las pestañas a la vista, las demás ocupan su sitio.
         .animation(model.isRevealed && !reduceMotion ? .smooth(duration: 0.3) : nil, value: notes.map(\.id))
-        .buttonStyle(TabStyle()).padding(.vertical, Self.air)
-        .frame(width: Self.hovered, alignment: .leading)
+        .buttonStyle(TabStyle(isOnLeft: model.isOnLeft)).padding(.vertical, Self.air)
+        .frame(width: Self.hovered, alignment: side)
         // Con mínimo cero, para que en reposo quede pegada al borde: el panel es más estrecho que ella.
-        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: .topTrailing)
+        .frame(minWidth: 0, maxWidth: .infinity, minHeight: 0, maxHeight: .infinity, alignment: model.isOnLeft ? .topLeading : .topTrailing)
     }
+
+    /// El lado de dentro, donde está el color; por el otro la pestaña sigue más allá del borde.
+    private var side: Alignment { model.isOnLeft ? .trailing : .leading }
+    private var inner: HorizontalAlignment { side.horizontal }
 
     /// Siempre está entera: lo que cambia es cuánto asoma.
     private func label(_ color: Color?, @ViewBuilder text: () -> some View) -> some View {
-        HStack(spacing: 0) {
-            (color ?? .clear).frame(width: Self.mark).animation(.easeOut(duration: 0.25), value: color)
-            text().font(.system(size: 13, weight: .semibold)).padding(.leading, color == nil ? 5 : 10).padding(.trailing, 12)
-                .frame(width: Self.out, alignment: .leading)
-            Spacer(minLength: 0)
+        let isOnLeft = model.isOnLeft
+        return HStack(spacing: 0) {
+            let stripe = (color ?? .clear).frame(width: Self.mark).animation(.easeOut(duration: 0.25), value: color)
+            let name = text().font(.system(size: 13, weight: .semibold)).padding(isOnLeft ? .trailing : .leading, color == nil ? 5 : 10)
+                .padding(isOnLeft ? .leading : .trailing, 12).frame(width: Self.out, alignment: side)
+            if isOnLeft {
+                Spacer(minLength: 0)
+                name
+                stripe
+            } else {
+                stripe
+                name
+                Spacer(minLength: 0)
+            }
         }
         .frame(width: Self.hovered + 20, height: Self.row)
     }
 
     private func slide(_ index: Int, hides: Bool = false) -> Slide {
         Slide(isOut: model.isRevealed, isHovered: model.isRevealed && model.hovered == index, delay: Double(min(index, 9)) * 0.014,
-              rest: hides ? Self.hovered + 12 : Self.hovered - Self.mark, peek: Self.hovered - Self.out)
+              rest: hides ? Self.hovered + 12 : Self.hovered - Self.mark, peek: Self.hovered - Self.out, isOnLeft: model.isOnLeft)
     }
 
     /// Un muelle por pestaña: si el puntero se va a medias, vuelve desde donde esté.
     private struct Slide: ViewModifier {
         @Environment(\.theme) private var theme
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        let isOut: Bool, isHovered: Bool, delay: Double, rest: Double, peek: Double
+        let isOut: Bool, isHovered: Bool, delay: Double, rest: Double, peek: Double, isOnLeft: Bool
 
         func body(content: Content) -> some View {
             // La misma forma dentro y fuera: si cambiara al moverse, se vería el salto.
-            let shape = UnevenRoundedRectangle(topLeadingRadius: 9, bottomLeadingRadius: 9, style: .continuous)
+            let left = isOnLeft ? 0.0 : 9, right = isOnLeft ? 9.0 : 0
+            let shape = UnevenRoundedRectangle(topLeadingRadius: left, bottomLeadingRadius: left, bottomTrailingRadius: right, topTrailingRadius: right, style: .continuous)
             content
                 .background(isHovered ? theme.chip : theme.card).clipShape(shape).contrastBorder(shape).contentShape(shape)
                 .shadow(color: .black.opacity(isOut ? isHovered ? 0.3 : 0.2 : 0), radius: isHovered ? 7 : 5, y: 2)
                 // Se mueve entera: sin esto, el color y el texto irían cada uno a su ritmo.
                 .geometryGroup()
-                .offset(x: !isOut ? rest : isHovered ? 0 : peek)
+                .offset(x: (!isOut ? rest : isHovered ? 0 : peek) * (isOnLeft ? -1 : 1))
                 // La que está bajo el puntero sale la primera.
                 .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.22) : .smooth(duration: 0.36), value: isHovered)
                 // Una tras otra al salir; al recogerse, todas a una.
                 .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.32, extraBounce: 0.04).delay(delay) : .smooth(duration: 0.36), value: isOut)
-                .frame(width: EdgeTabs.hovered, alignment: .leading)
+                .frame(width: EdgeTabs.hovered, alignment: isOnLeft ? .trailing : .leading)
         }
     }
 
     private struct TabStyle: ButtonStyle {
+        let isOnLeft: Bool
         func makeBody(configuration: Configuration) -> some View {
             // Responde entera, también donde no hay letras.
-            configuration.label.contentShape(.rect).brightness(configuration.isPressed ? 0.06 : 0).offset(x: configuration.isPressed ? 3 : 0)
+            configuration.label.contentShape(.rect).brightness(configuration.isPressed ? 0.06 : 0).offset(x: configuration.isPressed ? isOnLeft ? -3 : 3 : 0)
                 .animation(configuration.isPressed ? nil : .snappy(duration: 0.2), value: configuration.isPressed)
         }
     }

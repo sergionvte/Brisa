@@ -70,7 +70,8 @@ private extension Utility {
         case .gestures: String(localized: "Pulsa los dos botones y mueve el ratón.")
         case .edges: String(localized: "Desliza por un borde o toca dos veces una esquina.")
         case .windows: String(localized: "Como Alt + Tab en Windows, con todas las ventanas a la vista.")
-        case .notes: String(localized: "Acerca el puntero al borde derecho de la pantalla.")
+        case .notes: Utilities.shared.notesOnLeft ? String(localized: "Acerca el puntero al borde izquierdo de la pantalla.")
+            : String(localized: "Acerca el puntero al borde derecho de la pantalla.")
         case .keyboard: String(localized: "Para limpiarlo sin escribir nada. El ratón sigue funcionando.")
         }
     }
@@ -178,6 +179,11 @@ private struct UtilityOptions: View {
             note(String(localized: "Mantén \(held) y pulsa \(key) para avanzar; con Mayúsculas, hacia atrás. Al soltar \(held) vas a la ventana elegida."))
             if utilities.switcherShortcut.replacesSystem { note(String(localized: "Sustituye al ⌘ Tab de macOS mientras está encendido.")) }
         case .notes:
+            HStack(spacing: 12) {
+                Text("Lado de la pantalla").accessibilityHidden(true)
+                Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
+            }
+            Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
             Toggle("Verlas también en el iPhone, con la app Notas", isOn: $store.isSyncing)
             if store.isSyncing {
                 HStack(spacing: 12) {

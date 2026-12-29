@@ -2,6 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.16.0]
+
+### Added
+- Choose which side of the screen edge notes are on: left or right.
+- Edge notes can hide when an app is in full screen. It’s off until you turn it on, on the “Edge notes” screen.
+
 ## [1.15.0]
 
 ### Added

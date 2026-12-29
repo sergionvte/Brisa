@@ -76,6 +76,18 @@ final class Utilities {
             if edgeNotes { notes.start() } else { notes.stop() }
         }
     }
+    var notesOnLeft: Bool {
+        didSet {
+            defaults.set(notesOnLeft, forKey: "notesOnLeft")
+            notes.isOnLeft = notesOnLeft
+        }
+    }
+    var notesHideInFullScreen: Bool {
+        didSet {
+            defaults.set(notesHideInFullScreen, forKey: "notesHideInFullScreen")
+            notes.hidesInFullScreen = notesHideInFullScreen
+        }
+    }
     /// Mientras se elige uno nuevo no actúa ninguno, ni siquiera el ⌘ Tab de macOS.
     @ObservationIgnored var isChoosingShortcut = false { didSet { if isChoosingShortcut != oldValue { applySwitcher() } } }
     var duration: Duration {
@@ -143,6 +155,8 @@ final class Utilities {
         edgeActions = EdgeActions.load(from: defaults)
         edgesVibrate = defaults.object(forKey: "edgesVibrate") as? Bool ?? true
         edgeNotes = defaults.bool(forKey: "edgeNotes")
+        notesOnLeft = defaults.bool(forKey: "notesOnLeft")
+        notesHideInFullScreen = defaults.bool(forKey: "notesHideInFullScreen")
         windowSwitcher = defaults.bool(forKey: "windowSwitcher")
         if let key = defaults.object(forKey: "switcherKey") as? Int {
             switcherShortcut = SwitchShortcut(keyCode: UInt16(clamping: key), modifiers: .init(rawValue: UInt(defaults.integer(forKey: "switcherModifiers"))),
@@ -162,6 +176,7 @@ final class Utilities {
         applyInput()
         SystemSwitcher.recover()
         applySwitcher()
+        (notes.hidesInFullScreen, notes.isOnLeft) = (notesHideInFullScreen, notesOnLeft)
         if edgeNotes { notes.start() }
     }
 

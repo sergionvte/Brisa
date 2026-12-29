@@ -5160,6 +5160,36 @@
           }
         }
       }
+    },
+    "Ocultarlas cuando haya una app a pantalla completa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide them when an app is in full screen"
+          }
+        }
+      }
+    },
+    "Acerca el puntero al borde izquierdo de la pantalla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the left edge of the screen."
+          }
+        }
+      }
+    },
+    "Lado de la pantalla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Side of the screen"
+          }
+        }
+      }
     }
   },
   "version": "1.0"
