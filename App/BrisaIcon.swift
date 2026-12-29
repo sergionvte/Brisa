@@ -5,7 +5,7 @@ enum BrisaIcon {
     case home, clean, organize, apps, wind, shield
     case caches, temporary, logs, trash, leftovers
     case hammer, phone, layers
-    case tools, coffee, scroll, middleClick, gestures, edges, windows, notes, settings
+    case tools, coffee, scroll, middleClick, gestures, edges, windows, notes, keyboard, settings
     case downloads, desktop, documents
 
     fileprivate struct Layer {
@@ -111,6 +111,10 @@ enum BrisaIcon {
             // Hoja con dos marcas en su borde derecho.
             return [soft(rect(3, 3.4, 14, 17.2, 3)), line(lines([[(6.8, 8.6), (12.6, 8.6)], [(6.8, 12.6), (10.6, 12.6)]]), 2),
                     solid(rect(15.4, 6, 6, 4.6, 1.6)), solid(rect(15.4, 13, 6, 4.6, 1.6))]
+        case .keyboard:
+            var keys = circle(7, 10, 1.25)
+            for x in [10.4, 13.7, 17] { keys.addPath(circle(x, 10, 1.25)) }
+            return [soft(rect(2.4, 5.4, 19.2, 13.2, 3.2)), line(rect(2.4, 5.4, 19.2, 13.2, 3.2), 2), solid(keys), line(lines([[(8.6, 14.4), (15.4, 14.4)]]))]
         case .downloads:
             // Flecha que cae en su bandeja.
             return [line(lines([[(3.6, 14.6), (3.6, 20.2), (20.4, 20.2), (20.4, 14.6)]]), 2.4, soft: true),

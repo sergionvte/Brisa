@@ -42,6 +42,7 @@ struct UtilitiesView: View {
         case .edges: utilities.edgesAreHorizontal ? String(localized: "Volumen arriba y brillo abajo.") : String(localized: "Volumen a la derecha y brillo a la izquierda.")
         case .windows: String(localized: "Como Alt + Tab en Windows, con todas las ventanas a la vista.")
         case .notes: String(localized: "Acerca el puntero al borde derecho de la pantalla.")
+        case .keyboard: String(localized: "Para limpiarlo sin escribir nada. El ratón sigue funcionando.")
         }
     }
 
@@ -51,6 +52,7 @@ struct UtilitiesView: View {
         case .scroll where utility.isOn:
             utilities.reversesMouse && utilities.reversesTrackpad ? String(localized: "Ratón y trackpad") : utilities.reversesMouse ? String(localized: "Ratón") : String(localized: "Trackpad")
         case .windows: utilities.switcherShortcut.title
+        case .keyboard where utility.isOn: String(localized: "Bloqueado")
         default: nil
         }
     }
@@ -79,6 +81,8 @@ struct UtilitiesView: View {
                 case .noAnswer: Notice(String(localized: "Notas no ha respondido. Lo que escribas sigue guardado en este Mac."), action: String(localized: "Reintentar")) { store.sync() }
                 }
             }
+        case .keyboard:
+            if utilities.keyboardGetsThrough { Notice(String(localized: "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.")) }
         case .awake, .gestures, .edges: EmptyView()
         }
     }
@@ -136,6 +140,10 @@ struct UtilitiesView: View {
                 .task { await store.loadFolders() }
                 note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez."))
             } else { note(String(localized: "Ahora se guardan solo en este Mac.")) }
+        case .keyboard:
+            note(String(localized: "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús."))
+            note(String(localized: "También se desbloquea solo al bloquear la pantalla, al dormirse el Mac y al salir de Brisa."))
+            note(String(localized: "El botón de encendido y Touch ID siguen funcionando: no los mantengas pulsados."))
         }
     }
 

@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Las utilidades, en el orden en que se ven en la ventana y en el panel de la barra.
 @MainActor enum Utility: CaseIterable, Identifiable {
-    case awake, scroll, middleClick, gestures, edges, windows, notes
+    case awake, scroll, middleClick, gestures, edges, windows, notes, keyboard
     nonisolated var id: Self { self }
 
     var icon: BrisaIcon {
@@ -14,6 +14,7 @@ import SwiftUI
         case .edges: .edges
         case .windows: .windows
         case .notes: .notes
+        case .keyboard: .keyboard
         }
     }
     var name: String {
@@ -25,6 +26,7 @@ import SwiftUI
         case .edges: String(localized: "Bordes del trackpad")
         case .windows: String(localized: "Cambiar de ventana")
         case .notes: String(localized: "Notas en el borde")
+        case .keyboard: String(localized: "Bloquear el teclado")
         }
     }
     /// El que cabe en el panel.
@@ -37,6 +39,7 @@ import SwiftUI
         case .edges: String(localized: "Bordes")
         case .windows: String(localized: "Ventanas")
         case .notes: String(localized: "Notas")
+        case .keyboard: String(localized: "Teclado")
         }
     }
 
@@ -51,6 +54,7 @@ import SwiftUI
             case .edges: all.trackpadEdges
             case .windows: all.windowSwitcher
             case .notes: all.edgeNotes
+            case .keyboard: all.isKeyboardLocked
             }
         }
         nonmutating set {
@@ -63,10 +67,11 @@ import SwiftUI
             case .edges: all.trackpadEdges = newValue
             case .windows: all.windowSwitcher = newValue
             case .notes: all.edgeNotes = newValue
+            case .keyboard: all.lockKeyboard(newValue)
             }
         }
     }
 
     /// Encendida, pero sin el permiso de macOS que necesita: no hace nada.
-    var isBlocked: Bool { self != .awake && self != .notes && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
+    var isBlocked: Bool { self != .awake && self != .notes && self != .keyboard && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
 }

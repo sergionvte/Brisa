@@ -8,13 +8,15 @@ struct MenuBarIcon: View {
 
     /// Solo una memoria al límite tapa la taza: si no, parecería que ya no se mantiene despierto.
     private var symbol: String {
+        // Que se vea por qué no se puede escribir, y dónde arreglarlo.
+        if utilities.isKeyboardLocked { return "keyboard.fill" }
         if utilities.isAwake && monitor.pressure != .critical { return "cup.and.saucer.fill" }
         return monitor.pressure == .normal ? "wind" : monitor.pressure.symbol
     }
 
     var body: some View {
         Image(systemName: symbol)
-            .accessibilityLabel("Brisa. " + monitor.pressure.headline + (utilities.isAwake ? ". " + String(localized: "Manteniendo el Mac despierto") : ""))
+            .accessibilityLabel("Brisa. " + monitor.pressure.headline + (utilities.isAwake ? ". " + String(localized: "Manteniendo el Mac despierto") : "") + (utilities.isKeyboardLocked ? ". " + String(localized: "Teclado bloqueado") : ""))
             .task {
                 AppDelegate.openMainWindow = {
                     AppDelegate.showInDock()
@@ -190,9 +192,13 @@ private struct UtilityCell: View {
     let utility: Utility
     @State private var isHovering = false
 
-    /// En el panel solo cabe la hora.
+    /// En el panel solo cabe un par de palabras.
     private var status: String? {
-        utility == .awake ? Utilities.shared.awakeUntil.map { String(localized: "Hasta \($0.formatted(date: .omitted, time: .shortened))") } : nil
+        switch utility {
+        case .awake: Utilities.shared.awakeUntil.map { String(localized: "Hasta \($0.formatted(date: .omitted, time: .shortened))") }
+        case .keyboard: Utilities.shared.keyboardGetsThrough ? String(localized: "No del todo") : String(localized: "Bloqueado")
+        default: nil
+        }
     }
 
     var body: some View {

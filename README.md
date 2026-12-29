@@ -41,7 +41,7 @@ Brisa is for anyone who wants a lighter Mac without having to know about compute
 | **Organize** | Sorts files by type or projects by technology, and can be undone. |
 | **Apps → Open** | First the ones you haven’t used for over 30 minutes, then the rest by memory use. |
 | **Apps → Installed** | Uninstalls an app together with the leftovers it leaves behind. |
-| **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, change volume and brightness from the trackpad edges, switch windows like Alt + Tab, and keep notes at the edge of the screen. |
+| **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, change volume and brightness from the trackpad edges, switch windows like Alt + Tab, keep notes at the edge of the screen, and lock the keyboard to clean it. |
 
 It also has a **menu bar** panel to organize a folder, quit apps and turn on utilities without opening the window; six color themes and a light, dark or automatic appearance. It’s available in English and Spanish and follows your Mac’s language; to change it for Brisa only, go to **System Settings → General → Language & Region → Applications**.
 
@@ -83,7 +83,7 @@ See [Releases](#releases): it includes the steps and a warning about signing.
 |---|---|---|
 | Full Disk Access | Seeing the Trash and some protected caches, such as Safari’s | No; without it, Brisa shows what it can read |
 | Downloads, Desktop and Documents | Organizing those folders; macOS asks the first time | Only if you organize them |
-| Accessibility | Reverse scrolling, middle click, mouse gestures, trackpad edges, switching windows and clicks on paused videos. Brisa only receives scrolling, clicks and trackpad touches; never what you type | Only for that |
+| Accessibility | Reverse scrolling, middle click, mouse gestures, trackpad edges, switching windows, clicks on paused videos and locking the keyboard. Brisa only receives scrolling, clicks and trackpad touches; never what you type. While the keyboard is locked it does receive the keys, only to discard them: it doesn’t read or store them | Only for that |
 | Screen Recording | The previews in “Switch windows”. Brisa only takes one picture of each window when the panel opens and keeps the latest in memory to show it right away next time; nothing is written to disk or sent | No; without it, the panel shows icons |
 | Automation (Notes) | Syncing “Edge notes” with one folder of the Notes app. Brisa only reads and writes in that folder | Only if you turn on syncing |
 | Open at login | Starting with the Mac | No |
@@ -213,8 +213,9 @@ Turn them on in the Utilities section or from the menu bar.
 | **Trackpad edges** | One finger sliding up or down the right edge changes the volume; the left edge, the brightness. A switch moves them to the top edge (volume) and the bottom edge (brightness), sliding sideways. You feel a short vibration at each step, which can be turned off. With the macOS indicator | Discards at first contact any finger that doesn’t start on the edge |
 | **Switch windows** | Hold ⌘ and press Tab to see a preview of every window, most recent first; release ⌘ to go to the chosen one. It includes windows on other desktops, in full screen and minimized. You can change the shortcut | macOS reports when the shortcut is pressed; Brisa doesn’t watch the keyboard |
 | **Edge notes** | Thin colored tabs on the right edge of the screen. Move the pointer there to see their names and click one to write, with checkboxes and lists. If you want, they sync with a folder of the Notes app, so you have them on your iPhone | macOS reports when the pointer arrives. Notes doesn’t need to be open: Brisa opens it hidden for a few seconds when you open a note or save changes |
+| **Lock the keyboard** | Turns off every key, including volume and brightness, so you can clean it. The mouse and trackpad keep working, and you unlock it from the same switch, in the window or in the menu bar panel | macOS hands the keys to Brisa, which discards them. If Brisa closes, the keyboard works again |
 
-- Scrolling, middle click, gestures and switching windows need the **Accessibility** permission. macOS asks for it when you turn them on.
+- Scrolling, middle click, gestures, switching windows and locking the keyboard need the **Accessibility** permission. macOS asks for it when you turn them on.
 - The two-button click works like `Emulate3Buttons` on Linux: when the first button goes down it waits up to 50 ms for the other. If you release it or start dragging, it stops waiting. A normal click reaches the app as is, without being copied. It only affects the mouse: trackpad clicks pass through untouched. It’s off by default. Mouse gestures wait the same time.
 - Paused videos in full-screen Safari respond to clicks without turning anything on. The Live Text layer covers them and keeps the clicks; Brisa shifts the release by a few points so they reach the page. This only happens while that layer is there, and the check is done while you press, without delaying the click.
 - Trackpad edges only count a finger that rests on the last 4 mm and moves about 6 mm along it. They don’t respond if you’ve just been typing (Brisa looks at how long ago the last key was, not which one), if you press or if there’s another finger. The pointer stays still during the gesture. It doesn’t work on the edge of the Magic Mouse. The vibration needs a Force Touch trackpad; on others, everything works the same without it.
@@ -228,6 +229,7 @@ Turn them on in the Utilities section or from the menu bar.
 - “Look up” and “Three-finger drag”, in the trackpad settings, use the same gesture.
 - When you turn off a utility, it stops running at that moment. Quitting Brisa turns them all off; just closing the window doesn’t, because Brisa stays in the menu bar.
 - “Keep awake” turns off when you quit Brisa and isn’t remembered when you open it again.
+- “Lock the keyboard” unlocks by itself when the screen locks, the Mac goes to sleep or you quit Brisa, so you can always type your password. The power button and Touch ID can’t be locked, and Caps Lock may still switch its light. If an app protects what you type, as in a password field, macOS still sends it the keys: Brisa tells you when that happens.
 - If another app that does the same is open, such as Scroll Reverser or MiddleClick, Brisa tells you: use only one, because reversing twice leaves it as it was.
 - When you go to 1.12.0 from an earlier version, macOS asks for the permissions once more, because the signature changes. From then on it’s always the same.
 
@@ -301,6 +303,8 @@ The script runs the tests, builds, verifies the signature and creates the `.zip`
 | Window open in Home or in Apps → Open | between 0.5% and 1.1% of one core | between 45 and 57 MB |
 | Window open in Utilities or Settings | up to 0.1% of one core | between 45 and 56 MB |
 | “Edge notes” on, without opening them | No noticeable activity | included in “Window closed” |
+| Writing in a note | 0.01 to 0.02 s of one core per letter, even in 400-line notes | 1 to 15 MB more while you write, depending on how long it is |
+| Keyboard locked | No noticeable activity | less than 1 MB more |
 | Syncing a note with your iPhone | about 0.01 s of one core each time; every 10 seconds only if you have Notes open yourself | the Notes app takes about 77 MB more for the seconds it’s open |
 | Menu bar panel open, updating every second | less than 1% of one core | about 40 MB |
 | “Switch windows” panel open, with 4 windows | about 0.15 s of one core each time it opens | about 9 MB more; when it closes, only the previews remain, under 1 MB per window |

@@ -4850,6 +4850,96 @@
           }
         }
       }
+    },
+    "Bloquear el teclado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lock the keyboard"
+          }
+        }
+      }
+    },
+    "Teclado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard"
+          }
+        }
+      }
+    },
+    "Teclado bloqueado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard locked"
+          }
+        }
+      }
+    },
+    "No del todo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not fully"
+          }
+        }
+      }
+    },
+    "Para limpiarlo sin escribir nada. El ratón sigue funcionando.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So you can clean it without typing anything. The mouse keeps working."
+          }
+        }
+      }
+    },
+    "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An open app protects what you type in it, and keys still work there. Click another window before cleaning."
+          }
+        }
+      }
+    },
+    "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To unlock it, turn off this switch or click “Keyboard” in the menu bar panel."
+          }
+        }
+      }
+    },
+    "También se desbloquea solo al bloquear la pantalla, al dormirse el Mac y al salir de Brisa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It also unlocks by itself when the screen locks, the Mac goes to sleep or you quit Brisa."
+          }
+        }
+      }
+    },
+    "El botón de encendido y Touch ID siguen funcionando: no los mantengas pulsados.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The power button and Touch ID still work: don’t hold them down."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

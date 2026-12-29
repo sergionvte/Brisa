@@ -41,7 +41,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Primero las que llevas más de 30 minutos sin usar y después las demás, por consumo de memoria. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
-| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, cambiar volumen y brillo desde los bordes del trackpad cambiar de ventana como con Alt + Tab y tener notas en el borde de la pantalla. |
+| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, cambiar volumen y brillo desde los bordes del trackpad, cambiar de ventana como con Alt + Tab, tener notas en el borde de la pantalla y bloquear el teclado para limpiarlo. |
 
 También tiene un panel en la **barra de menús** para ordenar una carpeta, cerrar apps y encender utilidades sin abrir la ventana; seis temas de color y aspecto claro, oscuro o automático. Está en español e inglés y sigue el idioma del Mac; para cambiarlo solo en Brisa, ve a **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
@@ -83,7 +83,7 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 |---|---|---|
 | Acceso total al disco | Ver la papelera y algunas cachés protegidas, como la de Safari | No; sin él, Brisa muestra lo que puede leer |
 | Descargas, Escritorio y Documentos | Organizar esas carpetas; macOS lo pregunta la primera vez | Solo si las organizas |
-| Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón, los bordes del trackpad, cambiar de ventana y los clics en vídeos en pausa. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca lo que escribes | Solo para eso |
+| Accesibilidad | Invertir el desplazamiento, el clic central, los gestos con el ratón, los bordes del trackpad, cambiar de ventana, los clics en vídeos en pausa y bloquear el teclado. Brisa solo recibe desplazamientos, clics y toques del trackpad; nunca lo que escribes. Con el teclado bloqueado sí recibe las teclas, solo para descartarlas: no las lee ni las guarda | Solo para eso |
 | Grabación de pantalla | Las miniaturas de «Cambiar de ventana». Brisa solo toma una imagen de cada ventana al abrir el panel y conserva la última en memoria para enseñarla al momento la próxima vez; no escribe nada en el disco ni envía nada | No; sin él, el panel enseña iconos |
 | Automatización (Notas) | Sincronizar «Notas en el borde» con una carpeta de la app Notas. Brisa solo lee y escribe en esa carpeta | Solo si activas la sincronización |
 | Abrir al iniciar sesión | Arrancar con el Mac | No |
@@ -213,8 +213,9 @@ Se activan en la sección Utilidades o desde la barra de menús.
 | **Bordes del trackpad** | Un dedo que sube o baja por el borde derecho cambia el volumen; por el izquierdo, el brillo. Un interruptor los pasa al borde de arriba (volumen) y al de abajo (brillo), deslizando a los lados. A cada paso se nota una vibración corta, que se puede quitar. Con el indicador de macOS | Descarta en el primer contacto los dedos que no empiezan en el borde |
 | **Cambiar de ventana** | Mantén ⌘ y pulsa Tab para ver todas las ventanas en miniatura, de la más reciente a la más antigua; al soltar ⌘ vas a la elegida. Incluye las de otros escritorios, las que están a pantalla completa y las minimizadas. El atajo se puede cambiar | macOS avisa al pulsar el atajo; Brisa no vigila el teclado |
 | **Notas en el borde** | Pestañas finas de color en el borde derecho de la pantalla. Acerca el puntero para ver los nombres y pulsa una para escribir, con casillas y listas. Si quieres, se sincronizan con una carpeta de la app Notas y las tienes en el iPhone | macOS avisa cuando llega el puntero. No hace falta tener Notas abierta: Brisa la abre escondida unos segundos al abrir una nota o guardar cambios |
+| **Bloquear el teclado** | Apaga todas las teclas, también las de volumen y brillo, para poder limpiarlo. El ratón y el trackpad siguen funcionando, y se desbloquea con el mismo interruptor, en la ventana o en el panel de la barra de menús | macOS le da las teclas a Brisa, que las descarta. Si Brisa se cierra, el teclado vuelve |
 
-- El desplazamiento, el clic central, los gestos y cambiar de ventana necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
+- El desplazamiento, el clic central, los gestos, cambiar de ventana y bloquear el teclado necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
 - El clic con dos botones funciona como `Emulate3Buttons` en Linux: al bajar el primer botón espera hasta 50 ms por si llega el otro. Si lo sueltas o empiezas a arrastrar, no espera más. Un clic normal llega a la app tal cual, sin copiarlo. Solo afecta al ratón: los clics del trackpad pasan intactos. Viene apagado. Los gestos con el ratón esperan lo mismo.
 - Los vídeos en pausa de Safari a pantalla completa responden al clic sin encender nada. La capa de Texto en vivo los tapa y se queda con los clics; Brisa separa unos puntos el momento de soltar para que lleguen a la página. Solo ocurre con esa capa puesta, y la consulta se hace mientras pulsas, sin retrasar el clic.
 - Los bordes del trackpad solo cuentan con un dedo que se apoya en los últimos 4 mm y se mueve unos 6 mm a lo largo del borde. No responden si acabas de escribir (Brisa mira cuánto hace de la última tecla, no cuál fue), si pulsas o si hay otro dedo. El puntero se queda quieto durante el gesto. No funciona en el borde del Magic Mouse. La vibración necesita un trackpad Force Touch; en los demás, todo funciona igual pero sin vibrar.
@@ -228,6 +229,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
 - Al apagar una utilidad deja de ejecutarse en ese momento. Al salir de Brisa se apagan todas; cerrar solo la ventana no las apaga, porque Brisa sigue en la barra de menús.
 - «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.
+- «Bloquear el teclado» se desbloquea solo al bloquear la pantalla, al dormirse el Mac y al salir de Brisa, para que siempre puedas escribir tu contraseña. El botón de encendido y Touch ID no se pueden bloquear, y Bloq Mayús puede encender su luz. Si una app protege lo que escribes, como en un campo de contraseña, macOS le entrega las teclas igualmente: Brisa te avisa cuando pasa.
 - Si tienes abierta otra app que haga lo mismo, como Scroll Reverser o MiddleClick, Brisa te avisa: usa solo una, porque invertir dos veces lo deja como estaba.
 - Al pasar a la 1.12.0 desde una versión anterior, macOS pide los permisos una vez más, porque cambia la firma. A partir de ahí es siempre la misma.
 
@@ -247,6 +249,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.14.0** | macOS 26 o posterior | Bloquear el teclado para limpiarlo, y notas que gastan menos: [ver cambios](CHANGELOG.md#1140) |
 | **1.13.0** | macOS 26 o posterior | Notas de cristal, y sin tener abierta la app Notas: [ver cambios](CHANGELOG.md#1130) |
 | **1.12.0** | macOS 26 o posterior | Brisa se actualiza al pulsar un botón: [ver cambios](CHANGELOG.md#1120) |
 | **1.11.1** | macOS 26 o posterior | Cambiar de ventana rápido ya no se queda en la misma: [ver cambios](CHANGELOG.md#1111) |
@@ -325,6 +328,8 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
 | «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en «Ventana cerrada» |
+| Escribir en una nota | entre 0,01 y 0,02 s de un núcleo por letra, también en notas de 400 líneas | entre 1 y 15 MB más mientras escribes, según lo larga que sea |
+| Teclado bloqueado | Sin actividad apreciable | menos de 1 MB más |
 | Sincronizar una nota con el iPhone | unos 0,01 s de un núcleo cada vez; cada 10 segundos solo si tienes Notas abierta tú | la app Notas ocupa unos 77 MB más los segundos que está abierta |
 | Panel de la barra abierto, al segundo | menos del 1 % de un núcleo | unos 40 MB |
 | Panel «Cambiar de ventana» abierto, con 4 ventanas | unas 0,15 s de un núcleo por apertura | unos 9 MB más; al cerrarlo solo quedan las miniaturas, menos de 1 MB por ventana |

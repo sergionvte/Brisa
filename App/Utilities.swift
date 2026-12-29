@@ -92,6 +92,11 @@ final class Utilities {
     /// Sin el permiso de grabar la pantalla no hay miniaturas.
     private(set) var seesWindows = CGPreflightScreenCaptureAccess()
 
+    /// Para limpiar el teclado. No se recuerda: al abrir Brisa siempre funciona.
+    private(set) var isKeyboardLocked = false
+    /// Una app protege lo que se escribe en ella y recibe las teclas igualmente.
+    private(set) var keyboardGetsThrough = false
+
     /// Pulsar los dos botones del ratón sin moverlo.
     var buttonsMakeMiddleClick: Bool { middleClick && middleWithButtons }
     var needsPermission: Bool { (!options.isEmpty || windowSwitcher) && !isTrusted }
@@ -109,6 +114,8 @@ final class Utilities {
     @ObservationIgnored private let switcher = WindowSwitcher()
     @ObservationIgnored private let notes = EdgeNotes()
     @ObservationIgnored private var awake: Awake?
+    @ObservationIgnored private var keyboard: KeyboardLock?
+    @ObservationIgnored private var keyboardWatch: NSObjectProtocol?
     @ObservationIgnored private var awakeEnd: Task<Void, Never>?
 
     private init() {
@@ -170,6 +177,7 @@ final class Utilities {
         if sees != seesWindows { seesWindows = sees }
         applyInput()
         applySwitcher()
+        if !new { lockKeyboard(false) }
     }
 
     private func applySwitcher() {
@@ -218,6 +226,7 @@ final class Utilities {
         switcher.stop()
         SystemSwitcher.recover()
         if edgeNotes { notes.stop() }
+        lockKeyboard(false)
         stopAwake()
     }
 
@@ -242,6 +251,36 @@ final class Utilities {
             try? await Task.sleep(for: .seconds(1))
             refreshRivals()
         }
+    }
+
+    // MARK: Bloquear el teclado
+
+    func lockKeyboard(_ locks: Bool) {
+        guard locks != isKeyboardLocked else { return }
+        if locks {
+            // Sin permiso se pide y nada más: no debe bloquearse por sorpresa cuando se conceda.
+            guard AXIsProcessTrusted() else { return requestPermission() }
+            let new = KeyboardLock()
+            guard new.start(ended: { [weak self] in self?.lockKeyboard(false) }) else {
+                hasFailed = true
+                return
+            }
+            keyboard = new
+            keyboardWatch = NSWorkspace.shared.notificationCenter.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.checkKeyboard() }
+            }
+        } else {
+            keyboard?.stop()
+            keyboard = nil
+            keyboardWatch.map(NSWorkspace.shared.notificationCenter.removeObserver)
+            keyboardWatch = nil
+        }
+        isKeyboardLocked = locks
+        checkKeyboard()
+    }
+    private func checkKeyboard() {
+        let new = isKeyboardLocked && KeyboardLock.isBypassed
+        if new != keyboardGetsThrough { keyboardGetsThrough = new }
     }
 
     // MARK: Mantener despierto

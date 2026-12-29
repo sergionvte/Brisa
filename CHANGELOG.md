@@ -2,6 +2,16 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.14.0]
+
+### Added
+- “Lock the keyboard”, in Utilities and in the menu bar panel: turns the keyboard off so you can clean it, and back on with the mouse. It also unlocks by itself when the screen locks, the Mac goes to sleep or you quit Brisa, and the menu bar icon changes while it’s locked.
+
+### Changed
+- The note card is now solid, in the color of your theme, instead of glass. An open note uses about 6 MB less memory.
+- Writing in long notes takes far less work: in a 400-line note, about a third of the processor time and a seventh of the energy it took in 1.12.0; with 100,000 characters, about a tenth of the time. Brisa now goes over only the line you change, not the whole note.
+- While you write, notes are saved to disk every two seconds instead of about twice a second. Closing the note still saves it right away.
+
 ## [1.13.0]
 
 ### Added

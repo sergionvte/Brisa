@@ -96,7 +96,8 @@ import Observation
     private func saveSoon() {
         guard saving == nil else { return }
         saving = Task { [weak self] in
-            try? await Task.sleep(for: .milliseconds(600))
+            // Al cerrar la nota se guarda ya; mientras se escribe basta con esto, y el disco trabaja menos.
+            try? await Task.sleep(for: .seconds(2))
             if !Task.isCancelled { self?.save() }
         }
     }

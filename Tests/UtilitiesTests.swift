@@ -495,4 +495,28 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(keys.withLock { $0 }, [.soundUp, .soundDown, .brightnessUp, .brightnessDown])
         XCTAssertEqual(holds.withLock { $0 }, [true, false, true, false, true, false, true, false])
     }
+
+    // MARK: Bloqueo del teclado
+
+    @MainActor func testKeyboardLockDropsKeysAndNothingElse() throws {
+        let lock = KeyboardLock(held: [55])
+        func key(_ code: CGKeyCode, _ isDown: Bool) throws -> CGEvent { try XCTUnwrap(CGEvent(keyboardEventSource: nil, virtualKey: code, keyDown: isDown)) }
+        XCTAssertFalse(lock.handle(.keyDown, try key(0, true)))
+        XCTAssertFalse(lock.handle(.keyUp, try key(0, false)))
+        XCTAssertFalse(lock.handle(.flagsChanged, try key(56, true)))
+        // Una que ya estaba pulsada se puede soltar, una vez.
+        XCTAssertTrue(lock.handle(.flagsChanged, try key(55, false)))
+        XCTAssertFalse(lock.handle(.flagsChanged, try key(55, true)))
+        let click = try XCTUnwrap(CGEvent(mouseEventSource: nil, mouseType: .leftMouseDown, mouseCursorPosition: .zero, mouseButton: .left))
+        XCTAssertTrue(lock.handle(.leftMouseDown, click))
+        func system(_ subtype: Int16) throws -> CGEvent {
+            let event = NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: [], timestamp: 0, windowNumber: 0, context: nil, subtype: subtype, data1: 0, data2: -1)
+            let copy = try XCTUnwrap(event?.cgEvent)
+            copy.setIntegerValueField(.eventSourceUnixProcessID, value: 0)
+            return copy
+        }
+        XCTAssertFalse(lock.handle(KeyboardLock.systemDefined, try system(8)))
+        // Los botones del ratón también llegan como evento del sistema.
+        XCTAssertTrue(lock.handle(KeyboardLock.systemDefined, try system(7)))
+    }
 }
