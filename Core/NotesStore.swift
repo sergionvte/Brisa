@@ -119,6 +119,10 @@ import Observation
         book.paint(id, tint)
         saveSoon()
     }
+    func move(_ id: Note.ID, to row: Int) {
+        book.move(id, to: row)
+        save()
+    }
     func remove(_ id: Note.ID) {
         book.remove(id)
         save()

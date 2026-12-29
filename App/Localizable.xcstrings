@@ -891,6 +891,16 @@
         }
       }
     },
+    "Bajar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move down"
+          }
+        }
+      }
+    },
     "Barra": {
       "localizations": {
         "en": {
@@ -3641,6 +3651,16 @@
         }
       }
     },
+    "Para cambiar el orden, arrastra una pestaña hacia arriba o hacia abajo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To change the order, drag a tab up or down."
+          }
+        }
+      }
+    },
     "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús.": {
       "localizations": {
         "en": {
@@ -4677,6 +4697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Gentle"
+          }
+        }
+      }
+    },
+    "Subir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move up"
           }
         }
       }

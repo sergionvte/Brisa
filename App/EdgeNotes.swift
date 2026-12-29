@@ -37,6 +37,18 @@ extension Note {
         fileprivate(set) var isPinned = false
         /// Todo se refleja: el dibujo, el movimiento y dónde cuenta el puntero.
         fileprivate(set) var isOnLeft = false
+        fileprivate(set) var drag: Drag?
+    }
+    /// La pestaña que se está arrastrando: de dónde salió, cuánto se ha movido y el sitio que le toca.
+    @MainActor struct Drag: Equatable {
+        let id: Note.ID, start: Int
+        var row: Int, shift: Double
+
+        /// Lo que se aparta otra para hacerle hueco.
+        func gap(at index: Int) -> Double {
+            if index > start && index <= row { return -EdgeTabs.step }
+            return index < start && index >= row ? EdgeTabs.step : 0
+        }
     }
 
     private static let shut = EdgeTabs.mark, wide = 170.0
@@ -48,6 +60,8 @@ extension Note {
     private var shrinking: Task<Void, Never>?
     /// Se recogen porque el puntero salió: si vuelve antes de que lleguen, salen otra vez.
     private var isLeaving = false
+    /// Soltada, camino de su sitio.
+    private var isDropping = false
     private var observers: [NSObjectProtocol] = []
     /// Que no se vean sobre una app a pantalla completa.
     var hidesInFullScreen = false { didSet { if hidesInFullScreen != oldValue { followSpace() } } }
@@ -120,7 +134,9 @@ extension Note {
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, false)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
-        let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() }).themed()))
+        let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() },
+                                                       drag: { [weak self] in self?.drag($0, by: $1) }, drop: { [weak self] in self?.drop() },
+                                                       move: { [weak self] in self?.store.move($0, to: $1) }).themed()))
         view.sizingOptions = []
         view.isOnLeft = isOnLeft
         view.pointer = { [weak self] in self?.pointer($0) }
@@ -139,6 +155,7 @@ extension Note {
         tabs?.orderOut(nil)
         tabs?.contentView = nil
         tabs = nil
+        settle()
         (model.isRevealed, model.hovered) = (false, nil)
     }
 
@@ -183,6 +200,11 @@ extension Note {
 
     /// Distancia desde arriba, o nulo al salir.
     private func pointer(_ y: Double?) {
+        if model.drag != nil {
+            // Con una pestaña en la mano no se recogen. Si macOS cortó el gesto sin avisar, se suelta aquí.
+            if !isDropping && NSEvent.pressedMouseButtons & 1 == 0 { drop() }
+            return
+        }
         // Al salir se queda marcada hasta recogerse: apagarla antes haría la salida en dos pasos.
         if let y {
             let row = Int(((y - EdgeTabs.air) / (EdgeTabs.row + EdgeTabs.gap)).rounded(.down))
@@ -201,6 +223,40 @@ extension Note {
                 reveal(y != nil)
                 isLeaving = y == nil
             }
+        }
+    }
+
+    private func drag(_ id: Note.ID, by distance: Double) {
+        let notes = store.book.onEdge
+        guard notes.count > 1, model.isRevealed, !isDropping, let start = notes.firstIndex(where: { $0.id == id }) else { return }
+        waiting?.cancel()
+        waiting = nil
+        let shift = min(max(distance, -Double(start) * EdgeTabs.step), Double(notes.count - 1 - start) * EdgeTabs.step)
+        let row = start + Int((shift / EdgeTabs.step).rounded())
+        if let drag = model.drag, drag.row != row { NSHapticFeedbackManager.defaultPerformer.perform(.alignment, performanceTime: .now) }
+        model.drag = Drag(id: id, start: start, row: row, shift: shift)
+        NSCursor.closedHand.set()
+    }
+
+    /// Va hasta su hueco y, ya quieta, se cambia el orden de verdad: así no hay salto.
+    private func drop() {
+        guard var drag = model.drag, !isDropping else { return }
+        isDropping = true
+        drag.shift = Double(drag.row - drag.start) * EdgeTabs.step
+        withAnimation(NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .snappy(duration: 0.2)) { model.drag = drag } completion: { [weak self] in
+            guard let self else { return }
+            settle()
+            (tabs?.contentView as? EdgeView)?.look()
+        }
+    }
+    private func settle() {
+        isDropping = false
+        guard let drag = model.drag else { return }
+        var still = Transaction()
+        still.disablesAnimations = true
+        withTransaction(still) {
+            store.move(drag.id, to: drag.row)
+            (model.drag, model.hovered) = (nil, model.isRevealed ? drag.row : nil)
         }
     }
 
@@ -229,6 +285,7 @@ extension Note {
             // Por delante de una nota que se haya dejado a la vista.
             tabs?.orderFrontRegardless()
         } else {
+            settle()
             (model.isRevealed, model.hovered) = (false, nil)
             // El panel encoge cuando las pestañas ya han vuelto al borde.
             shrinking = Task {
@@ -340,8 +397,17 @@ extension Note {
             area = new
         }
         private var area: NSTrackingArea?
-        private func report(_ event: NSEvent) {
-            let point = convert(event.locationInWindow, from: nil)
+        private func report(_ event: NSEvent) { report(at: event.locationInWindow) }
+        /// Tras arrastrar, macOS no avisa de dónde ha quedado el puntero.
+        func look() {
+            guard let window else { return }
+            if window.frame.contains(NSEvent.mouseLocation) { report(at: window.mouseLocationOutsideOfEventStream) } else {
+                NSCursor.arrow.set()
+                pointer?(nil)
+            }
+        }
+        private func report(at place: NSPoint) {
+            let point = convert(place, from: nil)
             // Desde el lado de dentro hacia el borde.
             let x = isOnLeft ? bounds.width - point.x : point.x
             // Mientras vuelven al borde el panel sigue siendo ancho, pero solo cuenta la franja que quedará.
@@ -523,7 +589,7 @@ extension Note {
 
 struct EdgeTabs: View {
     /// `mark` es lo que asoma en reposo; `air`, el sitio de la sombra por arriba y por abajo.
-    static let row = 34.0, gap = 8.0, mark = 7.0, air = 10.0
+    static let row = 34.0, gap = 8.0, step = row + gap, mark = 7.0, air = 10.0
     static let out = 137.0, hovered = 147.0
     /// Cuánto puede salirse el puntero sin que cuente como irse.
     static let slack = 4.0
@@ -540,13 +606,24 @@ struct EdgeTabs: View {
     let store: NotesStore
     let open: (Note.ID) -> Void
     let add: () -> Void
+    let drag: (Note.ID, Double) -> Void
+    let drop: () -> Void
+    let move: (Note.ID, Int) -> Void
 
     var body: some View {
         let notes = store.book.onEdge, others = store.book.others, more = others.isEmpty ? 0 : 1
         VStack(alignment: inner, spacing: Self.gap) {
             ForEach(Array(notes.enumerated()), id: \.element.id) { index, note in
                 Button { open(note.id) } label: { label(note.tint.color) { Text(note.name).lineLimit(1) } }
-                    .accessibilityLabel(note.name).modifier(slide(index))
+                    .accessibilityLabel(note.name)
+                    .accessibilityActions {
+                        if index > 0 { Button("Subir") { move(note.id, index - 1) } }
+                        if index < notes.count - 1 { Button("Bajar") { move(note.id, index + 1) } }
+                    }
+                    .modifier(slide(index))
+                    // Un clic la abre; en cuanto se mueve un poco, es arrastrarla.
+                    .highPriorityGesture(DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { drag(note.id, $0.translation.height) }.onEnded { _ in drop() })
+                    .modifier(Moved(drag: model.drag, id: note.id, index: index))
                     .transition(.move(edge: model.isOnLeft ? .leading : .trailing).combined(with: .opacity))
             }
             if !others.isEmpty {
@@ -590,8 +667,20 @@ struct EdgeTabs: View {
     }
 
     private func slide(_ index: Int, hides: Bool = false) -> Slide {
-        Slide(isOut: model.isRevealed, isHovered: model.isRevealed && model.hovered == index, delay: Double(min(index, 9)) * 0.014,
+        Slide(isOut: model.isRevealed, isHovered: model.isRevealed && (model.drag?.start ?? model.hovered) == index, delay: Double(min(index, 9)) * 0.014,
               rest: hides ? Self.hovered + 12 : Self.hovered - Self.mark, peek: Self.hovered - Self.out, isOnLeft: model.isOnLeft)
+    }
+
+    /// La que se arrastra va con el puntero, por delante; las demás le hacen hueco.
+    private struct Moved: ViewModifier {
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        let drag: EdgeNotes.Drag?, id: Note.ID, index: Int
+
+        func body(content: Content) -> some View {
+            let isHeld = drag?.id == id, gap = isHeld ? 0 : drag?.gap(at: index) ?? 0
+            content.offset(y: gap).animation(drag == nil || reduceMotion ? nil : .snappy(duration: 0.22), value: gap)
+                .offset(y: isHeld ? drag?.shift ?? 0 : 0).zIndex(isHeld ? 1 : 0)
+        }
     }
 
     /// Un muelle por pestaña: si el puntero se va a medias, vuelve desde donde esté.

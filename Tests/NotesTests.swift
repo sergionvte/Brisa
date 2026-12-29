@@ -137,6 +137,38 @@ final class NotesTests: XCTestCase {
         XCTAssertTrue(book.toRead(all.map { .init(id: $0.id, stamp: $0.stamp) }).isEmpty)
     }
 
+    func testMovingANoteKeepsItsPlaceAfterWritingAndSyncing() throws {
+        var book = NoteBook()
+        let ids = ["A", "B", "C"].map { title in
+            let id = book.add()
+            book.edit(id, .init(title: title))
+            return id
+        }
+        book.move(ids[2], to: 0)
+        XCTAssertEqual(book.onEdge.map(\.content.title), ["C", "A", "B"])
+        book.edit(ids[1], .init(title: "B2"))
+        XCTAssertEqual(book.onEdge.map(\.content.title), ["C", "A", "B2"])
+        // Lo de Notas llega detrás, y el orden se guarda.
+        book.move(ids[2], to: 2)
+        sync(&book, [remote("x", "1", "X")])
+        XCTAssertEqual(book.onEdge.map(\.content.title), ["A", "B2", "C", "X"])
+        XCTAssertEqual(try JSONDecoder().decode(NoteBook.self, from: JSONEncoder().encode(book)).notes.map(\.id), book.notes.map(\.id))
+        // Fuera de sitio o desconocida: nada.
+        let before = book
+        book.move(ids[0], to: 9)
+        book.move(UUID(), to: 0)
+        XCTAssertEqual(book, before)
+    }
+
+    func testMovingLeavesTheNotesUnderMoreWhereTheyWere() {
+        var book = NoteBook()
+        sync(&book, (100..<112).map { remote("n\($0)", "\($0)", "\($0)") })
+        let edge = book.onEdge.map(\.id), others = book.others.map(\.id)
+        book.move(edge[7], to: 1)
+        XCTAssertEqual(book.onEdge.map(\.id), [edge[0], edge[7]] + edge[1...6])
+        XCTAssertEqual(book.others.map(\.id), others)
+    }
+
     func testChangingFolderLosesNothing() {
         var book = NoteBook()
         sync(&book, [remote("a", "1", "A"), remote("b", "1", "B")])

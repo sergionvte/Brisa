@@ -49,7 +49,7 @@ struct NoteBook: Codable, Equatable, Sendable {
     var pending: [Note] { notes.filter(\.isPending) }
     var hasWork: Bool { !deleted.isEmpty || !pending.isEmpty }
 
-    /// Las que asoman por el borde: las más recientes, pero siempre en el mismo orden para que no bailen al escribir.
+    /// Las que asoman por el borde: las más recientes, pero en el orden elegido, para que no bailen al escribir.
     var onEdge: [Note] {
         let recent = Set(notes.sorted { $0.modified > $1.modified }.prefix(Self.tabs).map(\.id))
         return notes.filter { recent.contains($0.id) }
@@ -74,6 +74,14 @@ struct NoteBook: Codable, Equatable, Sendable {
     }
     mutating func paint(_ id: Note.ID, _ tint: Note.Tint) {
         if let index = notes.firstIndex(where: { $0.id == id }) { notes[index].tint = tint }
+    }
+    /// La pone en ese sitio entre las que asoman; las que no asoman no se mueven.
+    mutating func move(_ id: Note.ID, to row: Int) {
+        var edge = onEdge
+        guard let old = edge.firstIndex(where: { $0.id == id }), edge.indices.contains(row), row != old else { return }
+        let slots = notes.indices.filter { index in edge.contains { $0.id == notes[index].id } }
+        edge.insert(edge.remove(at: old), at: row)
+        for (slot, note) in zip(slots, edge) { notes[slot] = note }
     }
     mutating func remove(_ id: Note.ID) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else { return }

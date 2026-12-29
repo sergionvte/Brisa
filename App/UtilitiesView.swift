@@ -205,6 +205,7 @@ private struct UtilityOptions: View {
                 Text("Lado de la pantalla").accessibilityHidden(true)
                 Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
             }
+            note(String(localized: "Para cambiar el orden, arrastra una pestaña hacia arriba o hacia abajo."))
             Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
             Toggle("Verlas también en el iPhone, con la app Notas", isOn: $store.isSyncing)
             if store.isSyncing {

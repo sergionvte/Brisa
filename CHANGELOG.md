@@ -2,6 +2,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.21.0]
+
+### Added
+- Edge notes can be reordered: drag a tab up or down and it stays there, also after syncing with the Notes app. A click still opens the note, and VoiceOver has “Move up” and “Move down”.
+
 ## [1.20.0]
 
 ### Added
