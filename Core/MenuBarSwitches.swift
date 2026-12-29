@@ -32,6 +32,16 @@ struct MenuBarSwitches {
         }
     }
 
+    /// macOS no apunta en la lista todo lo que sale en la barra. Con la misma forma que las demás y encendida.
+    mutating func add(_ id: String) {
+        let key: [String: Any] = ["bundle": ["_0": id]]
+        list += [key, ["isAllowed": true, "location": key, "menuItemLocations": [key]] as [String: Any]] as [Any]
+    }
+
+    mutating func remove(_ id: String) {
+        for index in stride(from: 0, to: list.count, by: 2).reversed() where Self.id(list[index]) == id { list.removeSubrange(index...index + 1) }
+    }
+
     private static func id(_ key: Any) -> String? { ((key as? [String: Any])?["bundle"] as? [String: Any])?["_0"] as? String }
 }
 
@@ -75,6 +85,7 @@ struct MenuBarStore: Sendable {
 /// al volver a abrirla sabe cuáles apagó ella. Los que estaban apagados de antes no los toca.
 struct MenuBarHider {
     static let key = "menuBarHidden"
+    static let addedKey = "menuBarAdded"
     var store: MenuBarStore
     let defaults: UserDefaults
 
@@ -108,6 +119,28 @@ struct MenuBarHider {
         }
         save([])
     }
+
+    /// Si no está en la lista, lo añade encendido y lo apunta para quitarlo al final.
+    func add(_ id: String) throws {
+        var switches = try MenuBarSwitches(store.read())
+        guard switches.states[id] == nil else { return }
+        defaults.set(Array(added.union([id])).sorted(), forKey: Self.addedKey)
+        switches.add(id)
+        try write(switches, expecting: [], [id])
+    }
+
+    /// Quita de la lista lo que añadió Brisa.
+    func removeAdded() throws {
+        let added = added
+        guard !added.isEmpty else { return }
+        var switches = try MenuBarSwitches(store.read())
+        added.forEach { switches.remove($0) }
+        try store.write(switches.data())
+        guard try added.isDisjoint(with: states().keys) else { throw MenuBarSwitches.Failure.notSaved }
+        defaults.removeObject(forKey: Self.addedKey)
+    }
+
+    var added: Set<String> { Set(defaults.stringArray(forKey: Self.addedKey) ?? []) }
 
     private func write(_ switches: MenuBarSwitches, expecting off: Set<String>, _ on: Set<String>) throws {
         try store.write(switches.data())

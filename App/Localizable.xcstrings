@@ -831,6 +831,26 @@
         }
       }
     },
+    "Aviso de privacidad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Privacy indicator"
+          }
+        }
+      }
+    },
+    "Aviso de que una app controla a otras": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicator that an app controls others"
+          }
+        }
+      }
+    },
     "Azul": {
       "localizations": {
         "en": {
@@ -1831,12 +1851,12 @@
         }
       }
     },
-    "El reloj, el Centro de control y los avisos de privacidad de macOS no se pueden esconder.": {
+    "El reloj, el Centro de control y los avisos de cámara y micrófono no se pueden esconder.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The clock, Control Center and macOS privacy indicators can’t be hidden."
+            "value": "The clock, Control Center and the camera and microphone indicators can’t be hidden."
           }
         }
       }
@@ -3717,6 +3737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lose their Git history"
+          }
+        }
+      }
+    },
+    "Piénsalo antes: con él escondido no verás cuándo una app controla a otras, aunque no la esperes. macOS lo vuelve a poner a veces, y Brisa tarda hasta medio minuto en quitarlo. Una actualización puede impedirlo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Think it over: while it’s hidden you won’t see when an app controls others, even one you don’t expect. macOS sometimes puts it back, and Brisa takes up to half a minute to remove it. An update could prevent this."
           }
         }
       }

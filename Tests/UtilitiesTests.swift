@@ -950,6 +950,23 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(hider.owned, ["a"])
     }
 
+    func testAnIconMissingFromTheListIsAddedAndRemovedAtTheEnd() throws {
+        let bar = try FakeBar([("a", true)]), hider = try hider(bar)
+        let before = try PropertyListSerialization.propertyList(from: bar.data, format: nil) as? NSArray
+        try hider.add("a")
+        XCTAssertEqual(bar.writes, 0)
+        try hider.add("notice")
+        XCTAssertEqual(try hider.states(), ["a": true, "notice": true])
+        try hider.hide(["a", "notice"])
+        XCTAssertEqual(try hider.states(), ["a": false, "notice": false])
+        // Tras un cierre de golpe también se sabe qué añadió.
+        let next = MenuBarHider(store: bar.store, defaults: hider.defaults)
+        try next.show()
+        try next.removeAdded()
+        XCTAssertEqual(try PropertyListSerialization.propertyList(from: bar.data, format: nil) as? NSArray, before)
+        XCTAssertEqual(next.added, [])
+    }
+
     private final class FakeSystem: @unchecked Sendable {
         var values: [SystemIcon: Int], writes = 0, isBroken = false
         init(_ values: [SystemIcon: Int]) { self.values = values }

@@ -262,13 +262,21 @@ private struct MenuBarOptions: View {
                 }
             }
             note(String(localized: "También puedes marcar los que ya tengas quitados: saldrán solo con la flecha."))
+            Text("Aviso de privacidad").lettering(.strong)
+            Toggle(isOn: Binding { icons.hidesNotice } set: { _ in icons.toggleNotice() }) {
+                HStack(spacing: 10) {
+                    Image(systemName: "square.3.layers.3d.top.filled").foregroundStyle(Palette.muted).frame(width: 20, height: 20).accessibilityHidden(true)
+                    Text("Aviso de que una app controla a otras")
+                }
+            }
+            note(String(localized: "Piénsalo antes: con él escondido no verás cuándo una app controla a otras, aunque no la esperes. macOS lo vuelve a poner a veces, y Brisa tarda hasta medio minuto en quitarlo. Una actualización puede impedirlo."))
             HStack(spacing: 12) {
                 Text("Volver a esconderlos").accessibilityHidden(true)
                 Segments(title: String(localized: "Volver a esconderlos"), options: MenuBarIcons.Delay.allCases, selection: $icons.delay) { $0.title }
             }
             note(String(localized: "La flecha ‹ de la barra los saca y los guarda. Para cambiarla de sitio, arrástrala con ⌘."))
         } else { note(String(localized: "Al encenderla, macOS te enseñará una carpeta: pulsa «Permitir». Solo lo pregunta la primera vez.")) }
-        note(String(localized: "El reloj, el Centro de control y los avisos de privacidad de macOS no se pueden esconder."))
+        note(String(localized: "El reloj, el Centro de control y los avisos de cámara y micrófono no se pueden esconder."))
         note(String(localized: "Al apagar esta opción o salir de Brisa, todo vuelve a como estaba."))
     }
 

@@ -7,7 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Added
 - Experimental, off by default: move one finger in from an edge of the trackpad towards the center to show your notes or do any of the corner actions. Turn it on in Utilities → Edges.
 - “Show notes” is also available for two taps in a corner.
-- “Hide menu bar icons”, in Utilities, off by default: choose which icons to put away, from your apps and from Apple (Wi-Fi, battery, sound, Bluetooth, AirDrop, Focus, Screen Mirroring, Display and Now Playing), and bring them out with an arrow in the menu bar. They hide again by themselves. It uses the switches in System Settings → Menu Bar, so macOS asks you to choose a folder the first time. The clock, Control Center and privacy indicators can’t be hidden.
+- “Hide menu bar icons”, in Utilities, off by default: choose which icons to put away, from your apps and from Apple (Wi-Fi, battery, sound, Bluetooth, AirDrop, Focus, Screen Mirroring, Display and Now Playing), and bring them out with an arrow in the menu bar. They hide again by themselves. It uses the switches in System Settings → Menu Bar, so macOS asks you to choose a folder the first time. The clock, Control Center and the camera and microphone indicators can’t be hidden.
+- The macOS 27.3 indicator that an app controls others can also be hidden. It’s off by default and comes with a warning, because it’s a privacy signal.
 
 ## [1.19.0]
 

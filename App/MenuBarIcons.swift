@@ -1,7 +1,7 @@
 import AppKit
 import Observation
 
-/// Esconde iconos de la barra de menús y pone una flecha para sacarlos. Con los iconos escondidos no hay nada en marcha.
+/// Esconde iconos de la barra de menús y pone una flecha para sacarlos. Con los iconos escondidos no hay nada en marcha, salvo la vigilancia del aviso de privacidad.
 @MainActor @Observable
 final class MenuBarIcons: NSObject {
     static let shared = MenuBarIcons()
@@ -27,7 +27,9 @@ final class MenuBarIcons: NSObject {
     private(set) var apps: [App] = []
     private(set) var chosen: Set<String>
     private(set) var chosenSystem: Set<SystemIcon>
-    var count: Int { chosen.count + chosenSystem.count }
+    /// El aviso de que una app controla a otras. Es de privacidad: solo si se pide.
+    private(set) var hidesNotice: Bool
+    var count: Int { chosen.count + chosenSystem.count + (hidesNotice ? 1 : 0) }
     var delay: Delay {
         didSet {
             defaults.set(delay.rawValue, forKey: "menuBarDelay")
@@ -42,10 +44,13 @@ final class MenuBarIcons: NSObject {
     @ObservationIgnored private var folder: URL?
     @ObservationIgnored private var arrow: NSStatusItem?
     @ObservationIgnored private var timer: Task<Void, Never>?
+    @ObservationIgnored private let notice = OverrideNotice()
+    @ObservationIgnored private var noticeTask: Task<Void, Never>?
 
     private override init() {
         chosen = Set(defaults.stringArray(forKey: "menuBarChosen") ?? [])
         chosenSystem = Set((defaults.stringArray(forKey: "menuBarSystemChosen") ?? []).compactMap(SystemIcon.init))
+        hidesNotice = defaults.bool(forKey: "menuBarNotice")
         delay = Delay(rawValue: defaults.object(forKey: "menuBarDelay") as? Int ?? Delay.ten.rawValue) ?? .ten
         super.init()
     }
@@ -53,14 +58,14 @@ final class MenuBarIcons: NSObject {
     /// Al abrir Brisa. Si la última vez se cerró de golpe, aquí vuelve lo que quedó escondido.
     func launch() {
         let wasOn = defaults.bool(forKey: "menuBarIcons")
-        guard wasOn || !hider.owned.isEmpty || !system.owned.isEmpty else { return }
+        guard wasOn || !hider.owned.isEmpty || !hider.added.isEmpty || !system.owned.isEmpty else { return }
         if !wasOn { try? system.restore() }
         guard openFolder() else {
             try? system.restore()
             (isOn, problem) = (wasOn, .noAccess)
             return
         }
-        if wasOn { start() } else if !hider.owned.isEmpty { attempt { try hider.show() } }
+        if wasOn { start() } else { attempt(bringBack) }
     }
 
     func turn(_ on: Bool) {
@@ -70,8 +75,10 @@ final class MenuBarIcons: NSObject {
             start()
         } else {
             timer?.cancel()
+            noticeTask?.cancel()
+            notice.stop()
             let isBack = (try? system.restore()) != nil
-            attempt { try hider.show() }
+            attempt(bringBack)
             if !isBack && problem == nil { problem = .failed }
             // Si no se pudieron devolver, sigue encendida y con su aviso: apagada parecería que ya están.
             guard isBack && (hider.owned.isEmpty || problem == .noAccess) else { return }
@@ -84,9 +91,11 @@ final class MenuBarIcons: NSObject {
     /// Al salir de Brisa vuelven todos.
     func stop() {
         timer?.cancel()
+        noticeTask?.cancel()
+        notice.stop()
         try? system.restore()
         guard folder != nil else { return }
-        try? hider.show()
+        try? bringBack()
     }
 
     func toggle(_ id: String) {
@@ -101,6 +110,15 @@ final class MenuBarIcons: NSObject {
         hide()
     }
 
+    func toggleNotice() {
+        hidesNotice.toggle()
+        defaults.set(hidesNotice, forKey: "menuBarNotice")
+        noticeTask?.cancel()
+        hide()
+        if !hidesNotice { attempt(hider.removeAdded) }
+        watchNotice()
+    }
+
     /// La falta de permiso o un fallo, otra vez.
     func retry() {
         if folder == nil { guard openFolder() || askForFolder() else { return } }
@@ -112,7 +130,7 @@ final class MenuBarIcons: NSObject {
         let open = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)), owned = hider.owned
         apps = states.compactMap { id, isAllowed -> App? in
             // Las apagadas en Ajustes del Sistema ya no salen: no hay nada que esconder.
-            guard id != Bundle.main.bundleIdentifier, isAllowed || owned.contains(id) || chosen.contains(id) else { return nil }
+            guard id != Bundle.main.bundleIdentifier, id != OverrideNotice.id, isAllowed || owned.contains(id) || chosen.contains(id) else { return nil }
             let path = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.path
             // macOS recuerda también programas internos y apps que ya no están.
             guard chosen.contains(id) || path.map({ open.contains(id) || $0.contains("/Applications/") }) == true else { return nil }
@@ -127,6 +145,8 @@ final class MenuBarIcons: NSObject {
     private func start() {
         isOn = true
         hide()
+        if !hidesNotice { attempt(hider.removeAdded) }
+        watchNotice()
         refresh()
     }
 
@@ -134,13 +154,16 @@ final class MenuBarIcons: NSObject {
         timer?.cancel()
         attempt {
             try system.hide(chosenSystem)
-            try hider.hide(chosen)
+            // El aviso, si ya está apagado, se queda así; si no, va aparte.
+            try hider.hide(isNoticeOff ? chosen.union([OverrideNotice.id]) : chosen)
         }
         isHiding = problem == nil && count > 0
+        if hidesNotice && !isNoticeOff { hideNotice() }
         updateArrow()
     }
 
     private func show() {
+        noticeTask?.cancel()
         let before = Self.windows(of: owners)
         attempt {
             try system.show()
@@ -149,6 +172,36 @@ final class MenuBarIcons: NSObject {
         isHiding = problem != nil && !hider.owned.isEmpty
         updateArrow()
         hideLater(ignoring: before)
+    }
+
+    private var isNoticeOff: Bool { hidesNotice && hider.owned.contains(OverrideNotice.id) }
+
+    /// macOS solo obedece al pasar de encendido a apagado, y necesita un momento entre los dos.
+    private func hideNotice() {
+        noticeTask?.cancel()
+        guard isHiding, folder != nil else { return }
+        noticeTask = Task { [hider, chosen] in
+            do {
+                try hider.hide(chosen)
+                try hider.add(OverrideNotice.id)
+                try? await Task.sleep(for: .milliseconds(300))
+                if !Task.isCancelled { try hider.hide(chosen.union([OverrideNotice.id])) }
+            } catch { problem = .failed }
+        }
+    }
+
+    private func watchNotice() {
+        guard isOn, hidesNotice, folder != nil else { return notice.stop() }
+        notice.start { [weak self] in
+            guard let self, isHiding else { return false }
+            hideNotice()
+            return true
+        }
+    }
+
+    private func bringBack() throws {
+        try hider.show()
+        try hider.removeAdded()
     }
 
     /// Se vuelven a esconder solos, salvo que se esté usando alguno.
@@ -170,7 +223,9 @@ final class MenuBarIcons: NSObject {
     }
 
     /// Las apps de esos iconos; los paneles de los de Apple son del Centro de control.
-    private var owners: Set<String> { chosenSystem.isEmpty ? chosen : chosen.union(["com.apple.controlcenter"]) }
+    private var owners: Set<String> {
+        chosen.union(chosenSystem.isEmpty ? [] : ["com.apple.controlcenter"]).union(hidesNotice ? [OverrideNotice.id] : [])
+    }
 
     /// Las que esas apps enseñan por encima de lo normal, como hacen los menús y los paneles de la barra.
     private static func windows(of ids: Set<String>) -> Set<Int> {
