@@ -234,7 +234,11 @@ final class Utilities {
         var failed = false
         if !wanted.isEmpty {
             let control = wanted.edges.map {
-                EdgeControl($0, perform: { command in DispatchQueue.main.async { MainActor.assumeIsolated { Utilities.shared.perform(command) } } },
+                EdgeControl($0, perform: { command in
+                    // Llega con cada movimiento del dedo: directo, sin esperar a la interfaz.
+                    if case .scroll(let points) = command { return Shortcuts.scroll(points) }
+                    DispatchQueue.main.async { MainActor.assumeIsolated { Utilities.shared.perform(command) } }
+                },
                             vibrate: wanted.edgesVibrate ? EdgeControl.vibration() : nil)
             }
             let new = InputTap(options: wanted, corners: wanted.usesCorners ? control?.corners : nil)
@@ -255,6 +259,9 @@ final class Utilities {
     /// Lo que piden los bordes y las esquinas del trackpad.
     private func perform(_ command: EdgeControl.Command) {
         switch command {
+        // Con el teclado bloqueado, nada debe escribirse.
+        case .tabs, .undo, .cursor: if !isKeyboardLocked { type(command) }
+        case .scroll(let points): Shortcuts.scroll(points)
         case .seek(let steps): MediaSeek.skip(seconds: Double(steps) * 5)
         case .desktop(let direction): DockSwipe.switchDesktop(direction)
         case .windows(let steps):
@@ -272,6 +279,15 @@ final class Utilities {
             typealias Lock = @convention(c) () -> Int32
             let lock: Lock? = Spaces.symbol("SACLockScreenImmediate", in: "/System/Library/PrivateFrameworks/login.framework/Versions/Current/login")
             if let lock { _ = lock() } else { NSSound.beep() }
+        }
+    }
+
+    private func type(_ command: EdgeControl.Command) {
+        switch command {
+        case .tabs(let steps): Shortcuts.tab(steps)
+        case .undo(let steps): Shortcuts.undo(steps)
+        case .cursor(let steps, let byLines): Shortcuts.cursor(steps, byLines: byLines)
+        default: break
         }
     }
 

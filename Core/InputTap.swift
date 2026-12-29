@@ -260,6 +260,8 @@ final class InputTap: @unchecked Sendable {
         case .tapDisabledByTimeout, .tapDisabledByUserInput:
             release()
             if let port, CFMachPortIsValid(port) { CGEvent.tapEnable(tap: port, enable: true) }
+        // Lo que desplaza Brisa desde un borde ya va en su sentido.
+        case .scrollWheel where event.getIntegerValueField(.eventSourceUserData) == Shortcuts.mark: break
         case .scrollWheel: if Self.isTrackpad(event) ? options.reversesTrackpad : options.reversesMouse { Self.reverse(event) }
         case .leftMouseDown:
             isConverting = options.threeFingers && Self.isTrackpadClick(event) && touch.withLock {

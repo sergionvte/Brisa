@@ -1161,6 +1161,16 @@
         }
       }
     },
+    "Cambiar de pestaña": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch tabs"
+          }
+        }
+      }
+    },
     "Cambiar de ventana": {
       "localizations": {
         "en": {
@@ -1381,6 +1391,16 @@
         }
       }
     },
+    "Con mucha luz en la habitación, macOS apaga la del teclado y no deja cambiarla.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In a bright room, macOS turns the keyboard light off and doesn’t let you change it."
+          }
+        }
+      }
+    },
     "Con tres dedos en el trackpad": {
       "localizations": {
         "en": {
@@ -1541,6 +1561,16 @@
         }
       }
     },
+    "Deshacer y rehacer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo and redo"
+          }
+        }
+      }
+    },
     "Deshaciendo…": {
       "localizations": {
         "en": {
@@ -1657,6 +1687,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The power button and Touch ID still work: don’t hold them down."
+          }
+        }
+      }
+    },
+    "El cursor va letra a letra en los bordes de arriba y abajo, y línea a línea en los laterales.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The cursor moves letter by letter on the top and bottom edges, and line by line on the sides."
           }
         }
       }
@@ -2057,6 +2097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It has changed since the search."
+          }
+        }
+      }
+    },
+    "Hacia la izquierda o hacia abajo deshace; al revés, rehace.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Left or down undoes; the other way redoes."
           }
         }
       }
@@ -2481,6 +2531,16 @@
         }
       }
     },
+    "Luz del teclado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard light"
+          }
+        }
+      }
+    },
     "Mac": {
       "localizations": {
         "en": {
@@ -2517,6 +2577,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hold %@ and press %@ to move forward; add Shift to go back. Release %@ to go to the chosen window."
+          }
+        }
+      }
+    },
+    "Mantén ⌥ para afinar el volumen y el brillo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hold ⌥ to fine-tune volume and brightness."
           }
         }
       }
@@ -2667,6 +2737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move to Trash"
+          }
+        }
+      }
+    },
+    "Mover el cursor del texto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the text cursor"
           }
         }
       }
@@ -2967,6 +3047,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Not everything could go back"
+          }
+        }
+      }
+    },
+    "Normal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
           }
         }
       }
@@ -3561,6 +3651,16 @@
         }
       }
     },
+    "Recorrer la página": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scroll the page"
+          }
+        }
+      }
+    },
     "Recupera espacio y memoria": {
       "localizations": {
         "en": {
@@ -3667,6 +3767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Pink"
+          }
+        }
+      }
+    },
+    "Rápida": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fast"
           }
         }
       }
@@ -3981,6 +4091,16 @@
         }
       }
     },
+    "Sensibilidad": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sensitivity"
+          }
+        }
+      }
+    },
     "Si macOS te pide permiso, acéptalo para continuar.": {
       "localizations": {
         "en": {
@@ -4197,6 +4317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Its app is installed again."
+          }
+        }
+      }
+    },
+    "Suave": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gentle"
           }
         }
       }

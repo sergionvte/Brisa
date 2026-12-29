@@ -35,6 +35,11 @@ extension EdgeActions.Slide: TrackpadAction {
         case .track: String(localized: "Cambiar de canción")
         case .desktop: String(localized: "Cambiar de escritorio")
         case .windows: String(localized: "Cambiar de ventana")
+        case .keyboardLight: String(localized: "Luz del teclado")
+        case .tabs: String(localized: "Cambiar de pestaña")
+        case .scroll: String(localized: "Recorrer la página")
+        case .undo: String(localized: "Deshacer y rehacer")
+        case .cursor: String(localized: "Mover el cursor del texto")
         }
     }
     var symbol: String {
@@ -45,6 +50,20 @@ extension EdgeActions.Slide: TrackpadAction {
         case .track: "forward.end.fill"
         case .desktop: "rectangle.split.3x1.fill"
         case .windows: "macwindow.on.rectangle"
+        case .keyboardLight: "light.max"
+        case .tabs: "square.on.square"
+        case .scroll: "arrow.up.and.down.text.horizontal"
+        case .undo: "arrow.uturn.backward"
+        case .cursor: "character.cursor.ibeam"
+        }
+    }
+}
+extension EdgeActions.Speed {
+    var name: String {
+        switch self {
+        case .slow: String(localized: "Suave")
+        case .normal: String(localized: "Normal")
+        case .fast: String(localized: "Rápida")
         }
     }
 }

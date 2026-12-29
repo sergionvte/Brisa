@@ -7,7 +7,7 @@ struct EdgeSlide {
     /// Los laterales se recorren de abajo arriba; el de arriba y el de abajo, de izquierda a derecha.
     enum Edge: String, CaseIterable, Sendable {
         case left, right, top, bottom
-        fileprivate var isSide: Bool { self == .left || self == .right }
+        var isSide: Bool { self == .left || self == .right }
         fileprivate var limits: Limits { isSide ? EdgeSlide.sides : EdgeSlide.topAndBottom }
         /// Lo recorrido a lo largo del borde y lo que lo separa de él.
         fileprivate func along(_ touch: Touch) -> Double { isSide ? touch.y : touch.x }
@@ -54,9 +54,13 @@ struct EdgeSlide {
         case sliding(Edge, id: Int32, from: Double)
     }
     private var state = State.idle
-    private let edges: [Edge]
+    private let edges: [Edge], steps: [Edge: Double]
+    /// Lo recorrido en el último movimiento, sin esperar a completar un paso.
+    private(set) var advance = 0.0
+    private var last = 0.0
 
-    init(edges: some Sequence<Edge> = [.left, .right]) { self.edges = Edge.allCases.filter(Set(edges).contains) }
+    /// `steps` cambia lo que mide el paso en algún borde.
+    init(edges: some Sequence<Edge> = [.left, .right], steps: [Edge: Double] = [:]) { (self.edges, self.steps) = (Edge.allCases.filter(Set(edges).contains), steps) }
 
     /// `canStart` solo se consulta cuando un dedo se apoya en el borde.
     mutating func update(_ touches: [Touch], canStart: () -> Bool) -> Output {
@@ -80,11 +84,13 @@ struct EdgeSlide {
                 return .none
             }
             state = .sliding(edge, id: touch.id, from: edge.along(touch))
+            (advance, last) = (edge.along(touch) - edge.along(start), edge.along(touch))
             return .slide(edge, steps: edge.along(touch) > edge.along(start) ? 1 : -1)
         case .sliding(let edge, let id, let from):
             guard touch.id == id, edge.distance(touch) <= edge.limits.keepWidth else { return finish(.ignored) }
-            let steps = Int((edge.along(touch) - from) / Self.step)
-            if steps != 0 { state = .sliding(edge, id: id, from: from + Double(steps) * Self.step) }
+            (advance, last) = (edge.along(touch) - last, edge.along(touch))
+            let step = self.steps[edge] ?? Self.step, steps = Int((edge.along(touch) - from) / step)
+            if steps != 0 { state = .sliding(edge, id: id, from: from + Double(steps) * step) }
             return .slide(edge, steps: steps)
         }
     }
@@ -100,9 +106,14 @@ struct EdgeSlide {
 /// teclado, así que macOS enseña su indicador y elige la salida de sonido, la pantalla y la app. Lo llama el hilo del trackpad.
 final class EdgeControl: Sendable {
     /// Teclas especiales de macOS (`NX_KEYTYPE_…`).
-    enum Key: Int { case soundUp = 0, soundDown = 1, brightnessUp = 2, brightnessDown = 3, mute = 7, playPause = 16, next = 17, previous = 18 }
+    enum Key: Int { case soundUp = 0, soundDown = 1, brightnessUp = 2, brightnessDown = 3, mute = 7, playPause = 16, next = 17, previous = 18, lightUp = 21, lightDown = 22 }
     /// Lo que no es una tecla. Los pasos son positivos hacia arriba o hacia la derecha.
-    enum Command: Equatable, Sendable { case seek(Int), desktop(Int), windows(Int), windowsEnd, lastWindow, missionControl, lockScreen }
+    enum Command: Equatable, Sendable {
+        case seek(Int), desktop(Int), windows(Int), windowsEnd, lastWindow, missionControl, lockScreen
+        case tabs(Int), undo(Int), cursor(Int, byLines: Bool)
+        /// En puntos; positivo sube.
+        case scroll(Int)
+    }
 
     private struct State {
         var slide: EdgeSlide
@@ -110,12 +121,17 @@ final class EdgeControl: Sendable {
         /// Lo que va una vez por gesto ya se ha hecho.
         var isSpent = false
         var picksWindow = false
+        /// Lo que queda por desplazar y no llega a un punto.
+        var scrollRest = 0.0
     }
     private let state: Mutex<State>
     private let actions: EdgeActions
     let corners: CornerWatch
     private let canStart: @Sendable () -> Bool
     private let press: @Sendable (Key) -> Void
+    /// Un cuarto de paso, mientras se pulsa ⌥.
+    private let pressFine: @Sendable (Key) -> Void
+    private let isFine: @Sendable () -> Bool
     private let perform: @Sendable (Command) -> Void
     /// Con `nil`, vuelve a soltarlo.
     private let hold: @Sendable (CGPoint?) -> Void
@@ -123,11 +139,13 @@ final class EdgeControl: Sendable {
     /// Se nota en el dedo a cada paso; nulo si no se quiere.
     private let vibrate: (@Sendable (Vibration) -> Void)?
 
-    init(_ actions: EdgeActions = .sides, canStart: @escaping @Sendable () -> Bool = EdgeControl.isFree, press: @escaping @Sendable (Key) -> Void = EdgeControl.post,
+    init(_ actions: EdgeActions = .sides, canStart: @escaping @Sendable () -> Bool = EdgeControl.isFree, press: @escaping @Sendable (Key) -> Void = { EdgeControl.post($0) },
+         pressFine: @escaping @Sendable (Key) -> Void = EdgeControl.postFine, isFine: @escaping @Sendable () -> Bool = EdgeControl.isOptionDown,
          perform: @escaping @Sendable (Command) -> Void = { _ in }, hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer,
          vibrate: (@Sendable (Vibration) -> Void)? = nil) {
-        state = Mutex(State(slide: EdgeSlide(edges: actions.edges.keys)))
+        state = Mutex(State(slide: EdgeSlide(edges: actions.edges.keys, steps: actions.steps)))
         corners = CornerWatch(active: Set(actions.corners.keys))
+        (self.pressFine, self.isFine) = (pressFine, isFine)
         (self.actions, self.canStart, self.press, self.perform, self.hold, self.vibrate) = (actions, canStart, press, perform, hold, vibrate)
     }
 
@@ -153,23 +171,40 @@ final class EdgeControl: Sendable {
             case .end:
                 hold(nil)
                 if state.picksWindow { perform(.windowsEnd) }
-                (state.isSpent, state.picksWindow) = (false, false)
+                (state.isSpent, state.picksWindow, state.scrollRest) = (false, false, 0)
                 vibrate?(.end)
             case .slide(let edge, let steps):
                 hold(pointer)
+                guard let action = actions.edges[edge] else { break }
+                if action == .scroll { scroll(edge, &state) }
                 // Una sola vibración aunque un deslizamiento rápido junte varios pasos.
-                if steps != 0, let action = actions.edges[edge], slid(action, steps, &state) { vibrate?(.step) }
+                else if steps != 0, slid(action, steps, edge, &state) { vibrate?(.step) }
             }
         }
     }
 
+    /// Sigue al dedo como una barra de desplazamiento: hacia abajo o hacia la derecha, la página avanza. No vibra: no hay pasos.
+    private func scroll(_ edge: EdgeSlide.Edge, _ state: inout State) {
+        let total = state.scrollRest + state.slide.advance * actions.scrollPoints * (edge.isSide ? 1 : -1), points = total.rounded(.towardZero)
+        state.scrollRest = total - points
+        if points != 0 { perform(.scroll(Int(points))) }
+    }
+
     /// `false` si ya no quedaba nada que hacer en este gesto.
-    private func slid(_ action: EdgeActions.Slide, _ steps: Int, _ state: inout State) -> Bool {
-        func press(_ up: Key, _ down: Key, times: Int) { for _ in 0..<times { self.press(steps > 0 ? up : down) } }
+    private func slid(_ action: EdgeActions.Slide, _ steps: Int, _ edge: EdgeSlide.Edge, _ state: inout State) -> Bool {
+        func press(_ up: Key, _ down: Key, times: Int, canBeFine: Bool = false) {
+            let press = canBeFine && isFine() ? pressFine : self.press
+            for _ in 0..<times { press(steps > 0 ? up : down) }
+        }
         switch action {
-        case .volume: press(.soundUp, .soundDown, times: abs(steps))
-        case .brightness: press(.brightnessUp, .brightnessDown, times: abs(steps))
+        case .volume: press(.soundUp, .soundDown, times: abs(steps), canBeFine: true)
+        case .brightness: press(.brightnessUp, .brightnessDown, times: abs(steps), canBeFine: true)
+        case .keyboardLight: press(.lightUp, .lightDown, times: abs(steps))
         case .seek: perform(.seek(steps))
+        case .tabs: perform(.tabs(steps))
+        case .undo: perform(.undo(steps))
+        case .cursor: perform(.cursor(steps, byLines: edge.isSide))
+        case .scroll: return false
         case .windows:
             state.picksWindow = true
             perform(.windows(steps))
@@ -200,6 +235,8 @@ final class EdgeControl: Sendable {
             && !CGEventSource.buttonState(.hidSystemState, button: .left)
     }
 
+    static func isOptionDown() -> Bool { CGEventSource.flagsState(.hidSystemState).contains(.maskAlternate) }
+
     /// Tras recolocar el puntero, macOS ignora el movimiento durante un cuarto de segundo: repetirlo lo deja quieto, y si
     /// algo se corta a medias se suelta solo.
     static func holdPointer(at point: CGPoint?) {
@@ -212,10 +249,18 @@ final class EdgeControl: Sendable {
         return { $0 == .step ? haptics.step(on: Trackpad.touched) : haptics.end() }
     }
 
-    static func post(_ key: Key) {
+    static func postFine(_ key: Key) {
+        switch key {
+        case .soundUp, .soundDown: FineVolume.change(up: key == .soundUp) { post(key) }
+        default: post(key, isFine: true)
+        }
+    }
+
+    /// Con Mayúsculas y ⌥, macOS avanza un cuarto de paso. Solo con ⌥ abriría sus Ajustes.
+    static func post(_ key: Key, isFine: Bool = false) {
         DispatchQueue.main.async {
             for phase in [0xA, 0xB] {
-                NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: .init(rawValue: UInt(phase << 8)), timestamp: 0, windowNumber: 0,
+                NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: .init(rawValue: UInt(phase << 8)).union(isFine ? [.shift, .option] : []), timestamp: 0, windowNumber: 0,
                                    context: nil, subtype: 8, data1: key.rawValue << 16 | phase << 8, data2: -1)?.cgEvent?.post(tap: .cghidEventTap)
             }
         }

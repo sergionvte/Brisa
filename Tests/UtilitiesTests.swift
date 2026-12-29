@@ -518,6 +518,88 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertTrue(run(.init(edges: [.left: .volume]), (0.99, 0.2), (0.99, 0.6)).1.isEmpty, "Un borde apagado no hace nada")
     }
 
+    /// Las acciones que avanzan con el dedo, y las teclas y el desplazamiento que mandan.
+    func testNewSlidesFollowTheFinger() {
+        func run(_ action: EdgeActions.Slide, on edge: EdgeSlide.Edge = .top, speed: EdgeActions.Speed = .normal, _ path: [Double]) -> [EdgeControl.Command] {
+            let seen = Mutex<[EdgeControl.Command]>([])
+            let control = EdgeControl(.init(edges: [edge: action], speed: speed), canStart: { true }, press: { _ in }, perform: { command in seen.withLock { $0.append(command) } }, hold: { _ in })
+            for at in path { control.touchesChanged([edge == .top ? .init(id: 1, x: at, y: 0.99) : .init(id: 1, x: 0.99, y: at)]) }
+            control.touchesChanged([])
+            return seen.withLock { $0 }
+        }
+        XCTAssertEqual(run(.tabs, [0.2, 0.3, 0.35, 0.39, 0.3]), [.tabs(1), .tabs(1), .tabs(-1)])
+        XCTAssertEqual(run(.undo, [0.5, 0.4]), [.undo(-1)])
+        XCTAssertEqual(run(.cursor, [0.5, 0.6, 0.64]), [.cursor(1, byLines: false), .cursor(1, byLines: false)])
+        XCTAssertEqual(run(.cursor, on: .right, [0.5, 0.4]), [.cursor(-1, byLines: true)])
+        // Un desplazamiento lento no pierde nada por el camino, y lateral y arriba van como una barra: abajo y derecha avanzan.
+        func points(_ commands: [EdgeControl.Command]) -> Int { commands.reduce(0) { if case .scroll(let points) = $1 { $0 + points } else { $0 } } }
+        let path = (0...3000).map { 0.2 + Double($0) / 5000 }
+        XCTAssertEqual(points(run(.scroll, on: .right, path)), 1800, accuracy: 1)
+        XCTAssertEqual(points(run(.scroll, path)), -1800, accuracy: 1)
+        XCTAssertEqual(points(run(.scroll, speed: .fast, path)), -2880, accuracy: 1)
+        XCTAssertTrue(run(.scroll, on: .right, [0.2, 0.22]).isEmpty, "Un roce no desplaza")
+    }
+
+    func testSpeedChangesTheStepAndOptionMakesItFine() {
+        let keys = Mutex((whole: 0, fine: 0))
+        func run(_ action: EdgeActions.Slide, _ speed: EdgeActions.Speed, isFine: Bool = false) -> [Int] {
+            keys.withLock { $0 = (0, 0) }
+            let control = EdgeControl(.init(edges: [.right: action], speed: speed), canStart: { true }, press: { _ in keys.withLock { $0.whole += 1 } },
+                                      pressFine: { _ in keys.withLock { $0.fine += 1 } }, isFine: { isFine }, hold: { _ in })
+            for (_, y) in vertical(x: 0.99, from: 0.1, to: 0.9) { control.touchesChanged([.init(id: 1, x: 0.99, y: y)]) }
+            control.touchesChanged([])
+            return keys.withLock { [$0.whole, $0.fine] }
+        }
+        let slow = run(.volume, .slow)[0], normal = run(.volume, .normal)[0], fast = run(.volume, .fast)[0]
+        XCTAssertTrue(slow < normal && normal < fast, "\(slow) \(normal) \(fast)")
+        XCTAssertEqual(run(.volume, .normal, isFine: true), [0, normal])
+        XCTAssertEqual(run(.brightness, .normal, isFine: true), [0, normal])
+        XCTAssertEqual(run(.keyboardLight, .normal, isFine: true), [normal, 0])
+    }
+
+    func testFineVolumeStaysInRange() {
+        XCTAssertEqual(FineVolume.next(after: 0.5, up: true), 0.515625)
+        XCTAssertEqual(FineVolume.next(after: 0.5, up: false), 0.484375)
+        XCTAssertEqual([FineVolume.next(after: 0.99, up: true), FineVolume.next(after: 0.01, up: false)], [1, 0])
+    }
+
+    func testShortcutsSendOnlyTheirOwnModifiers() {
+        var sent: [(key: Int64, flags: CGEventFlags, isDown: Bool)] = []
+        let post: Shortcuts.Post = { sent.append(($0.getIntegerValueField(.keyboardEventKeycode), $0.flags.intersection([.maskCommand, .maskShift, .maskControl, .maskAlternate]), $0.type == .keyDown)) }
+        func keys(_ run: () -> Void) -> [Int64] {
+            sent = []
+            run()
+            XCTAssertEqual(sent.map(\.isDown), sent.indices.map { $0 % 2 == 0 }, "Cada tecla se suelta")
+            return sent.filter(\.isDown).map(\.key)
+        }
+        XCTAssertEqual(keys { Shortcuts.tab(2, post: post) }, [48, 48])
+        XCTAssertEqual(sent.last?.flags, .maskControl)
+        _ = keys { Shortcuts.tab(-1, post: post) }
+        XCTAssertEqual(sent.last?.flags, [.maskControl, .maskShift])
+        XCTAssertEqual(keys { Shortcuts.undo(-1, post: post) }, [Int64(Shortcuts.key(for: "z") ?? 6)])
+        XCTAssertEqual(sent.last?.flags, .maskCommand)
+        _ = keys { Shortcuts.undo(1, post: post) }
+        XCTAssertEqual(sent.last?.flags, [.maskCommand, .maskShift])
+        XCTAssertEqual(keys { Shortcuts.cursor(1, byLines: false, post: post); Shortcuts.cursor(-1, byLines: false, post: post) }, [124, 123])
+        XCTAssertEqual(keys { Shortcuts.cursor(1, byLines: true, post: post); Shortcuts.cursor(-1, byLines: true, post: post) }, [126, 125])
+        XCTAssertEqual(sent.last?.flags, [])
+        var points: [Int64] = []
+        Shortcuts.scroll(-12) { points.append($0.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)) }
+        Shortcuts.scroll(0) { points.append($0.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)) }
+        XCTAssertEqual(points, [-12])
+    }
+
+    /// «Invertir» no da la vuelta a lo que desplaza la propia Brisa.
+    func testReversingLeavesOurOwnScrollAlone() throws {
+        let tap = InputTap(options: .init(reversesMouse: true, reversesTrackpad: true))
+        for (mark, expected) in [(Shortcuts.mark, Int64(9)), (0, -9)] {
+            let event = try XCTUnwrap(CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: 9, wheel2: 0, wheel3: 0))
+            event.setIntegerValueField(.eventSourceUserData, value: mark)
+            XCTAssertTrue(tap.handle(.scrollWheel, event))
+            XCTAssertEqual(event.getIntegerValueField(.scrollWheelEventPointDeltaAxis1), expected)
+        }
+    }
+
     /// Con dos bordes que se juntan decide la dirección.
     func testNeighbouringEdgesDoNotMix() {
         func slide(_ points: (Double, Double)...) -> EdgeSlide.Output {
@@ -615,7 +697,7 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(EdgeActions.load(from: defaults), .sides)
         defaults.set(true, forKey: "edgesAreHorizontal")
         XCTAssertEqual(EdgeActions.load(from: defaults), .topAndBottom)
-        for actions in [EdgeActions(edges: [.left: .seek, .top: .windows], corners: [.bottomRight: .lockScreen]), EdgeActions()] {
+        for actions in [EdgeActions(edges: [.left: .seek, .top: .windows], corners: [.bottomRight: .lockScreen]), EdgeActions(edges: [.top: .scroll], speed: .fast), EdgeActions()] {
             actions.save(to: defaults)
             XCTAssertEqual(EdgeActions.load(from: defaults), actions)
         }
