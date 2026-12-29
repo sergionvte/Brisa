@@ -80,6 +80,9 @@ final class CornerWatch: Sendable {
     private let tap: Mutex<CornerTap>
     init(active: Set<CornerTap.Corner>) { tap = Mutex(CornerTap(active: active)) }
 
+    /// Otra app, otras esquinas.
+    func activate(_ corners: Set<CornerTap.Corner>) { tap.withLock { if $0.active != corners { $0 = CornerTap(active: corners) } } }
+
     static var now: TimeInterval { ProcessInfo.processInfo.systemUptime }
 
     func contains(_ touch: EdgeSlide.Touch) -> Bool { tap.withLock { $0.corner(at: touch) != nil } }

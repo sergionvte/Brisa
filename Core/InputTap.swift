@@ -49,7 +49,7 @@ final class InputTap: @unchecked Sendable {
         var pausedVideos = false
         /// Los bordes y las esquinas del trackpad, que atiende `EdgeControl`. Aquí solo se descartan los clics de tocar una esquina.
         var edges: EdgeActions?
-        var usesCorners: Bool { edges?.corners.isEmpty == false }
+        var usesCorners: Bool { edges?.taps.isEmpty == false }
         /// Una vibración corta a cada paso de los bordes.
         var edgesVibrate = false
         var usesButtons: Bool { buttonChord || buttonGestures }

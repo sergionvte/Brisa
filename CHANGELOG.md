@@ -2,6 +2,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.19.0]
+
+### Added
+- The edges and corners of the trackpad can do something different in each app. Add an app in Utilities → Edges and change only what you want; the rest stays as in all apps.
+
 ## [1.18.0]
 
 ### Added

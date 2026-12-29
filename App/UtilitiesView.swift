@@ -101,7 +101,7 @@ private struct UtilityWarnings: View {
         case .windows:
             if utilities.switcherFailed { Notice(String(localized: "macOS no deja usar ese atajo. Elige otro.")) }
             picturesNotice
-        case .edges: if utilities.edgeActions.edges.values.contains(.windows) { picturesNotice }
+        case .edges: if utilities.edgeActions.slides.contains(.windows) { picturesNotice }
         case .notes:
             if store.isSyncing, case .failed(let failure) = store.status {
                 switch failure {
@@ -173,14 +173,14 @@ private struct UtilityOptions: View {
             }
             Toggle("Vibrar un poco a cada paso", isOn: $utilities.edgesVibrate)
             note(String(localized: "Desliza justo por el borde. El puntero no se mueve mientras tanto."))
-            let edges = Set(utilities.edgeActions.edges.values)
+            let edges = utilities.edgeActions.slides
             if !edges.isDisjoint(with: [.volume, .brightness]) { note(String(localized: "Mantén ⌥ para afinar el volumen y el brillo.")) }
             if edges.contains(.undo) { note(String(localized: "Hacia la izquierda o hacia abajo deshace; al revés, rehace.")) }
             if edges.contains(.cursor) { note(String(localized: "El cursor va letra a letra en los bordes de arriba y abajo, y línea a línea en los laterales.")) }
             if edges.contains(.keyboardLight) { note(String(localized: "Con mucha luz en la habitación, macOS apaga la del teclado y no deja cambiarla.")) }
             if edges.contains(.seek) { note(String(localized: "Adelantar va de 5 en 5 segundos y mueve lo que salga en «Ahora suena». Con Música o Spotify, macOS puede pedir permiso la primera vez. Otras apps pueden no permitirlo.")) }
             if edges.contains(.windows) { note(String(localized: "Al deslizar recorres las ventanas; al levantar el dedo vas a la elegida.")) }
-            if !utilities.edgeActions.corners.isEmpty { note(String(localized: "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.")) }
+            if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.")) }
         case .windows:
             ShortcutField()
             let held = utilities.switcherShortcut.modifierSymbols, key = utilities.switcherShortcut.keyName

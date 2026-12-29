@@ -116,7 +116,12 @@ final class EdgeControl: Sendable {
     }
 
     private struct State {
+        /// Lo de la app que estaba delante al empezar el gesto: no cambia a mitad.
+        var actions: EdgeActions
         var slide: EdgeSlide
+        var isTouching = false
+        /// Lo de la app que ha pasado delante, hasta el gesto siguiente.
+        var next: EdgeActions?
         var pointer = CGPoint.zero
         /// Lo que va una vez por gesto ya se ha hecho.
         var isSpent = false
@@ -125,7 +130,7 @@ final class EdgeControl: Sendable {
         var scrollRest = 0.0
     }
     private let state: Mutex<State>
-    private let actions: EdgeActions
+    private let all: EdgeActions
     let corners: CornerWatch
     private let canStart: @Sendable () -> Bool
     private let press: @Sendable (Key) -> Void
@@ -144,15 +149,35 @@ final class EdgeControl: Sendable {
          pressFine: @escaping @Sendable (Key) -> Void = EdgeControl.postFine, isFine: @escaping @Sendable () -> Bool = EdgeControl.isOptionDown,
          perform: @escaping @Sendable (Command) -> Void = { _ in }, hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer,
          isNatural: @escaping @Sendable () -> Bool = { EdgeControl.isNatural() }, vibrate: (@Sendable (Vibration) -> Void)? = nil) {
-        state = Mutex(State(slide: EdgeSlide(edges: actions.edges.keys, steps: actions.steps)))
-        corners = CornerWatch(active: Set(actions.corners.keys))
+        let first = actions.resolved(for: nil)
+        state = Mutex(State(actions: first, slide: EdgeSlide(edges: first.edges.keys, steps: first.steps)))
+        corners = CornerWatch(active: Set(first.corners.keys))
         (self.pressFine, self.isFine, self.isNatural) = (pressFine, isFine, isNatural)
-        (self.actions, self.canStart, self.press, self.perform, self.hold, self.vibrate) = (actions, canStart, press, perform, hold, vibrate)
+        (self.all, self.canStart, self.press, self.perform, self.hold, self.vibrate) = (actions, canStart, press, perform, hold, vibrate)
+    }
+
+    /// La app que está delante.
+    func frontChanged(to app: String?) {
+        let actions = all.resolved(for: app)
+        state.withLock { $0.next = actions == $0.actions ? nil : actions }
+    }
+
+    /// Con el primer dedo se decide qué toca hasta levantarlos todos.
+    private func begin(_ touches: [EdgeSlide.Touch]) -> EdgeActions {
+        state.withLock { state in
+            if !state.isTouching, !touches.isEmpty, let next = state.next {
+                (state.actions, state.next, state.slide) = (next, nil, EdgeSlide(edges: next.edges.keys, steps: next.steps))
+                corners.activate(Set(next.corners.keys))
+            }
+            state.isTouching = !touches.isEmpty
+            return state.actions
+        }
     }
 
     func touchesChanged(_ touches: [EdgeSlide.Touch]) { touchesChanged(touches, at: CornerWatch.now) }
 
     func touchesChanged(_ touches: [EdgeSlide.Touch], at time: TimeInterval) {
+        let actions = begin(touches)
         if !actions.corners.isEmpty, let corner = corners.update(touches, at: time, canStart: canStart), let action = actions.corners[corner] {
             tapped(action)
             vibrate?(.step)
@@ -186,7 +211,7 @@ final class EdgeControl: Sendable {
 
     /// En los laterales va en el mismo sentido que con dos dedos; arriba y abajo, hacia la derecha avanza. No vibra: no hay pasos.
     private func scroll(_ edge: EdgeSlide.Edge, _ state: inout State) {
-        let total = state.scrollRest + state.slide.advance * actions.scrollPoints * (edge.isSide && !isNatural() ? 1 : -1), points = total.rounded(.towardZero)
+        let total = state.scrollRest + state.slide.advance * all.scrollPoints * (edge.isSide && !isNatural() ? 1 : -1), points = total.rounded(.towardZero)
         state.scrollRest = total - points
         if points != 0 { perform(.scroll(Int(points))) }
     }

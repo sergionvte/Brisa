@@ -791,6 +791,26 @@
         }
       }
     },
+    "Añadir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add"
+          }
+        }
+      }
+    },
+    "Añadir app": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add app"
+          }
+        }
+      }
+    },
     "Bienvenida a Brisa": {
       "localizations": {
         "en": {
@@ -1357,6 +1377,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Like Alt + Tab on Windows, with every window in view."
+          }
+        }
+      }
+    },
+    "Como en todas: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "As in all apps: %@"
           }
         }
       }
@@ -2521,6 +2551,16 @@
         }
       }
     },
+    "Lo marcado solo cambia con %@ delante.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What’s highlighted only changes with %@ in front."
+          }
+        }
+      }
+    },
     "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.": {
       "localizations": {
         "en": {
@@ -3601,6 +3641,16 @@
         }
       }
     },
+    "Quitar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove %@"
+          }
+        }
+      }
+    },
     "Qué apps ver": {
       "localizations": {
         "en": {
@@ -4457,6 +4507,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "My whole home folder"
+          }
+        }
+      }
+    },
+    "Todas las apps": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All apps"
           }
         }
       }

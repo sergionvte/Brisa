@@ -40,7 +40,7 @@ final class Utilities {
     var mouseGestures: Bool { didSet { save(mouseGestures, "mouseGestures") } }
     var trackpadEdges: Bool {
         didSet {
-            if trackpadEdges && edgeActions.isEmpty { edgeActions = .sides }
+            if trackpadEdges && edgeActions.isEmpty { edgeActions.edges = EdgeActions.sides.edges }
             save(trackpadEdges, "trackpadEdges")
         }
     }
@@ -133,6 +133,8 @@ final class Utilities {
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var tap: InputTap?
     @ObservationIgnored private let trackpad = Trackpad()
+    /// Solo existe si hay bordes distintos en alguna app.
+    @ObservationIgnored private var frontWatch: NSObjectProtocol?
     @ObservationIgnored private var tapOptions = InputTap.Options()
     /// Con un dedo en un borde, si ya se están eligiendo ventanas.
     @ObservationIgnored private var isPickingWindow = false
@@ -226,6 +228,7 @@ final class Utilities {
         wanted.pausedVideos = isTrusted
         guard wanted != tapOptions else { return }
         trackpad.stop()
+        watchFront(nil)
         tap?.stop()
         tap = nil
         tapOptions = .init()
@@ -249,12 +252,25 @@ final class Utilities {
                 if wanted.threeFingers || wanted.edges != nil {
                     var touches: Trackpad.TouchHandler?, fingers: Trackpad.Handler?
                     if let control { touches = { control.touchesChanged($0) } }
+                    if wanted.edges?.apps.isEmpty == false { watchFront(control) }
                     if wanted.threeFingers { fingers = { new.trackpadChanged(fingers: $0, center: $1) } }
                     failed = !trackpad.start(fingers, touches: touches)
                 }
             } else { failed = true }
         }
         if failed != hasFailed { hasFailed = failed }
+    }
+
+    /// macOS avisa al cambiar de app: no hace falta ir mirando.
+    private func watchFront(_ control: EdgeControl?) {
+        let center = NSWorkspace.shared.notificationCenter
+        if let frontWatch { center.removeObserver(frontWatch) }
+        frontWatch = control.map { control in
+            control.frontChanged(to: NSWorkspace.shared.frontmostApplication?.bundleIdentifier)
+            return center.addObserver(forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: nil) {
+                control.frontChanged(to: ($0.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication)?.bundleIdentifier)
+            }
+        }
     }
 
     /// Lo que piden los bordes y las esquinas del trackpad.

@@ -709,10 +709,58 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(EdgeActions.load(from: defaults), .sides)
         defaults.set(true, forKey: "edgesAreHorizontal")
         XCTAssertEqual(EdgeActions.load(from: defaults), .topAndBottom)
-        for actions in [EdgeActions(edges: [.left: .seek, .top: .windows], corners: [.bottomRight: .lockScreen]), EdgeActions(edges: [.top: .scroll], speed: .fast), EdgeActions()] {
+        for actions in [EdgeActions(edges: [.left: .seek, .top: .windows], corners: [.bottomRight: .lockScreen]), EdgeActions(edges: [.top: .scroll], speed: .fast),
+                        EdgeActions(edges: [.top: .volume], apps: [.init(id: "b", name: "B", edges: [.top: .off, .left: .does(.tabs)]), .init(id: "a", name: "A", corners: [.topLeft: .does(.mute)])]), EdgeActions()] {
             actions.save(to: defaults)
             XCTAssertEqual(EdgeActions.load(from: defaults), actions)
         }
+    }
+
+    /// Lo que una versión más nueva guarde y esta no conozca queda como en todas.
+    func testUnknownAppChoicesAreIgnored() throws {
+        let name = "BrisaTests.\(UUID().uuidString)", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        EdgeActions.sides.save(to: defaults)
+        defaults.set([["id": "a", "name": "A", "edges": ["left": "teleport", "top": "off", "middle": "volume"]], ["name": "sin id"]], forKey: "edgeApps")
+        XCTAssertEqual(EdgeActions.load(from: defaults).apps, [.init(id: "a", name: "A", edges: [.top: .off])])
+    }
+
+    func testAppsOnlyChangeWhatTheyChoose() {
+        let actions = EdgeActions(edges: [.right: .volume, .left: .brightness], corners: [.topLeft: .mute],
+                                  apps: [.init(id: "safari", name: "Safari", edges: [.right: .does(.scroll), .left: .off, .bottom: .does(.tabs)], corners: [.topRight: .does(.next)])])
+        XCTAssertEqual(actions.resolved(for: "safari"), EdgeActions(edges: [.right: .scroll, .bottom: .tabs], corners: [.topLeft: .mute, .topRight: .next]))
+        for other in ["notas", nil] { XCTAssertEqual(actions.resolved(for: other), EdgeActions(edges: actions.edges, corners: actions.corners)) }
+        XCTAssertEqual(actions.slides, [.volume, .brightness, .scroll, .tabs])
+        XCTAssertFalse(EdgeActions(apps: [.init(id: "a", name: "A", edges: [.top: .does(.tabs)])]).isEmpty)
+        XCTAssertTrue(EdgeActions(apps: [.init(id: "a", name: "A", edges: [.top: .off])]).isEmpty)
+    }
+
+    /// Cuenta la app que estaba delante al apoyar el dedo, aunque cambie a mitad.
+    func testTheFrontAppDecidesWhenTheGestureStarts() {
+        let seen = Mutex<[EdgeControl.Command]>([]), keys = Mutex<[EdgeControl.Key]>([])
+        let control = EdgeControl(.init(edges: [.right: .volume], apps: [.init(id: "safari", name: "Safari", edges: [.right: .does(.tabs)], corners: [.topRight: .does(.mute)])]),
+                                  canStart: { true }, press: { key in keys.withLock { $0.append(key) } }, isFine: { false }, perform: { command in seen.withLock { $0.append(command) } }, hold: { _ in })
+        func move(_ ys: Double...) { for y in ys { control.touchesChanged([.init(id: 1, x: 0.99, y: y)]) } }
+        move(0.3, 0.4)
+        control.frontChanged(to: "safari")
+        move(0.46)
+        control.touchesChanged([])
+        XCTAssertEqual(keys.withLock { $0 }, [.soundUp, .soundUp], "El gesto empezado sigue igual")
+        XCTAssertTrue(seen.withLock { $0 }.isEmpty)
+        XCTAssertFalse(control.corners.contains(.init(id: 1, x: 0.99, y: 0.99)))
+        move(0.3, 0.4)
+        control.touchesChanged([])
+        XCTAssertEqual(seen.withLock { $0 }, [.tabs(1)])
+        XCTAssertTrue(control.corners.contains(.init(id: 1, x: 0.99, y: 0.99)))
+        // Ida y vuelta sin tocar: no cambia nada.
+        control.frontChanged(to: "notas")
+        control.frontChanged(to: "safari")
+        move(0.3, 0.4)
+        control.touchesChanged([])
+        XCTAssertEqual(seen.withLock { $0 }, [.tabs(1), .tabs(1)])
+        control.frontChanged(to: nil)
+        move(0.3, 0.4)
+        XCTAssertEqual(keys.withLock { $0 }.count, 3)
     }
 
     // MARK: Bloqueo del teclado
