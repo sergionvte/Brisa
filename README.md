@@ -41,7 +41,7 @@ Brisa is for anyone who wants a lighter Mac without having to know about compute
 | **Organize** | Sorts files by type or projects by technology, and can be undone. |
 | **Apps → Open** | First the ones you haven’t used for over 30 minutes, then the rest by memory use. |
 | **Apps → Installed** | Uninstalls an app together with the leftovers it leaves behind. |
-| **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, control volume, brightness, music and windows from the edges and corners of the trackpad, switch windows like Alt + Tab, keep notes at the edge of the screen, and lock the keyboard to clean it. |
+| **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, control volume, brightness, music and windows from the edges and corners of the trackpad, switch windows like Alt + Tab, keep notes at the edge of the screen, hide icons from the menu bar, and lock the keyboard to clean it. |
 
 It also has a **menu bar** panel to organize a folder, quit apps and turn on utilities without opening the window; six color themes and a light, dark or automatic appearance. It’s available in English and Spanish and follows your Mac’s language; to change it for Brisa only, go to **System Settings → General → Language & Region → Applications**.
 
@@ -74,8 +74,9 @@ See [Releases](#releases): it includes the steps and a warning about signing.
 ### Uninstall
 
 1. Turn off “Open at login”.
-2. Quit from the ⋯ menu in the menu bar panel.
-3. Move `~/Applications/Brisa.app`, `~/Library/Application Support/Brisa` and `~/Library/Preferences/com.sergionvte.brisa.plist` to the Trash.
+2. Turn off “Hide menu bar icons” if you use it, so they all come back.
+3. Quit from the ⋯ menu in the menu bar panel.
+4. Move `~/Applications/Brisa.app`, `~/Library/Application Support/Brisa` and `~/Library/Preferences/com.sergionvte.brisa.plist` to the Trash.
 
 ## Permissions
 
@@ -87,6 +88,7 @@ See [Releases](#releases): it includes the steps and a warning about signing.
 | Screen Recording | The previews in “Switch windows”. Brisa only takes one picture of each window when the panel opens and keeps the latest in memory to show it right away next time; nothing is written to disk or sent | No; without it, the panel shows icons |
 | Automation (Notes) | Syncing “Edge notes” with one folder of the Notes app. Brisa only reads and writes in that folder | Only if you turn on syncing |
 | Automation (Music and Spotify) | Skipping forward or back from a trackpad edge. Brisa only asks whether they’re playing and the position, and changes it | Only if you choose that gesture |
+| The Control Center settings folder | “Hide menu bar icons”. macOS keeps there which apps may show an icon. Brisa only changes that switch for the apps you choose, and you pick the folder yourself in a macOS window | Only for that |
 | Open at login | Starting with the Mac | No |
 
 Full Disk Access is granted in **System Settings → Privacy & Security → Full Disk Access**. You then need to reopen Brisa.
@@ -214,6 +216,7 @@ Turn them on in the Utilities section or from the menu bar. Each one has its own
 | **Trackpad edges** | Slide a finger along an edge, or tap a corner twice, to do what you choose for each one. Edges: volume, brightness, keyboard light, skip forward or back in what’s playing, change track, switch tabs, windows or desktops, scroll the page, undo and redo, or move the text cursor. Corners: pause, next or previous track, mute, previous window, Mission Control or lock the screen. Any of them can be off. To start with, the right edge is volume and the left one brightness. Hold ⌥ to change volume and brightness in quarter steps, and choose how sensitive the edges are. Each app can have its own: add it and change only the edges or corners you want; the rest stay as in all apps. You feel a short vibration at each step, which can be turned off | Discards fingers that don’t start on an edge or corner in use at first contact |
 | **Switch windows** | Hold ⌘ and press Tab to see a preview of every window, most recent first; release ⌘ to go to the chosen one. It includes windows on other desktops, in full screen and minimized. You can change the shortcut | macOS reports when the shortcut is pressed; Brisa doesn’t watch the keyboard |
 | **Edge notes** | Thin colored tabs at the edge of the screen, on the right or the left. Move the pointer there to see their names and click one to write, with checkboxes and lists. If you want, they sync with a folder of the Notes app, so you have them on your iPhone. They can also hide when an app is in full screen | macOS reports when the pointer arrives. Notes doesn’t need to be open: Brisa opens it hidden for a few seconds when you open a note or save changes |
+| **Hide menu bar icons** | Choose which apps’ icons to put away. An arrow in the menu bar brings them out with a click, and they hide again by themselves after 5, 10 or 30 seconds, or only when you click. Right-clicking the arrow opens its options | Nothing runs while they’re hidden. Brisa only looks at whether you’re using one of them while they’re out |
 | **Lock the keyboard** | Turns off every key, including volume and brightness, so you can clean it. The mouse and trackpad keep working, and you unlock it from the same switch, in the window or in the menu bar panel | macOS hands the keys to Brisa, which discards them. If Brisa closes, the keyboard works again |
 
 - Scrolling, middle click, gestures, switching windows and locking the keyboard need the **Accessibility** permission. macOS asks for it when you turn them on.
@@ -233,6 +236,7 @@ Turn them on in the Utilities section or from the menu bar. Each one has its own
 - Up to 8 tabs are shown; the rest are under “More…”, up to the 30 most recent notes in the folder. Checkboxes are the characters ☐ and ☑: click them on the Mac; on the iPhone, change the character by hand. Notes with photos, lists, checklists or formatting made in the Notes app are read-only in Brisa, because Apple gives no way to save them back intact. Photos aren’t shown: only the text.
 - Mouse gestures imitate trackpad events, which Apple doesn’t document: a future version of macOS could change them. They respect the gestures you have enabled in System Settings. While they’re on, the two buttons can’t be used to drag with the middle button.
 - The three-finger gesture, the trackpad edges and their vibration use `MultitouchSupport`, a private Apple framework, because macOS offers no other way. A future version of macOS could change it.
+- Hiding icons uses the same switches as **System Settings → Menu Bar**, through macOS functions that aren’t documented, so a future version could change them. It’s been tested on macOS 27.3. Apple’s own icons, such as Wi-Fi, the battery, the clock or Accessibility, can’t be hidden from Brisa. The icons you had already turned off in System Settings stay off. If Brisa were to close unexpectedly, the hidden ones come back when you turn the utility off or quit; you can also turn them on in System Settings.
 - “Look up” and “Three-finger drag”, in the trackpad settings, use the same gesture.
 - When you turn off a utility, it stops running at that moment. Quitting Brisa turns them all off; just closing the window doesn’t, because Brisa stays in the menu bar.
 - “Keep awake” turns off when you quit Brisa and isn’t remembered when you open it again.

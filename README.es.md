@@ -41,7 +41,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
 | **Apps → Abiertas** | Primero las que llevas más de 30 minutos sin usar y después las demás, por consumo de memoria. |
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
-| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, controlar volumen, brillo, música y ventanas desde los bordes y las esquinas del trackpad, cambiar de ventana como con Alt + Tab, tener notas en el borde de la pantalla y bloquear el teclado para limpiarlo. |
+| **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, controlar volumen, brillo, música y ventanas desde los bordes y las esquinas del trackpad, cambiar de ventana como con Alt + Tab, tener notas en el borde de la pantalla, esconder iconos de la barra de menús y bloquear el teclado para limpiarlo. |
 
 También tiene un panel en la **barra de menús** para ordenar una carpeta, cerrar apps y encender utilidades sin abrir la ventana; seis temas de color y aspecto claro, oscuro o automático. Está en español e inglés y sigue el idioma del Mac; para cambiarlo solo en Brisa, ve a **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
 
@@ -74,8 +74,9 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 ### Desinstalar
 
 1. Apaga «Abrir al iniciar sesión».
-2. Sal desde el menú ⋯ del panel de la barra de menús.
-3. Lleva a la papelera `~/Applications/Brisa.app`, `~/Library/Application Support/Brisa` y `~/Library/Preferences/com.sergionvte.brisa.plist`.
+2. Apaga «Esconder iconos de la barra» si la usas, para que vuelvan todos.
+3. Sal desde el menú ⋯ del panel de la barra de menús.
+4. Lleva a la papelera `~/Applications/Brisa.app`, `~/Library/Application Support/Brisa` y `~/Library/Preferences/com.sergionvte.brisa.plist`.
 
 ## Permisos
 
@@ -87,6 +88,7 @@ Consulta [Releases](#releases): incluye los pasos y una advertencia sobre la fir
 | Grabación de pantalla | Las miniaturas de «Cambiar de ventana». Brisa solo toma una imagen de cada ventana al abrir el panel y conserva la última en memoria para enseñarla al momento la próxima vez; no escribe nada en el disco ni envía nada | No; sin él, el panel enseña iconos |
 | Automatización (Notas) | Sincronizar «Notas en el borde» con una carpeta de la app Notas. Brisa solo lee y escribe en esa carpeta | Solo si activas la sincronización |
 | Automatización (Música y Spotify) | Adelantar o retroceder desde un borde del trackpad. Brisa solo les pregunta si están sonando y por dónde van, y lo cambia | Solo si eliges ese gesto |
+| La carpeta de ajustes del Centro de control | «Esconder iconos de la barra». macOS guarda ahí qué apps pueden enseñar un icono. Brisa solo cambia ese interruptor en las apps que elijas, y la carpeta la eliges tú en una ventana de macOS | Solo para eso |
 | Abrir al iniciar sesión | Arrancar con el Mac | No |
 
 El acceso total al disco se da en **Ajustes del Sistema → Privacidad y seguridad → Acceso total al disco**. Después hay que volver a abrir Brisa.
@@ -214,6 +216,7 @@ Se activan en la sección Utilidades o desde la barra de menús. Cada una tiene 
 | **Bordes del trackpad** | Desliza un dedo por un borde, o toca dos veces una esquina, para hacer lo que elijas en cada uno. Bordes: volumen, brillo, luz del teclado, adelantar o retroceder lo que suena, cambiar de canción, de pestaña, de ventana o de escritorio, recorrer la página, deshacer y rehacer o mover el cursor del texto. Esquinas: pausar, canción siguiente o anterior, silenciar, ventana anterior, Mission Control o bloquear la pantalla. Cualquiera puede estar apagado. Al principio, el borde derecho es el volumen y el izquierdo, el brillo. Con ⌥ pulsada, el volumen y el brillo cambian de cuarto en cuarto de paso, y puedes elegir la sensibilidad de los bordes. Cada app puede tener los suyos: la añades y cambias solo los bordes o esquinas que quieras; el resto sigue como en todas. A cada paso se nota una vibración corta, que se puede quitar | Descarta en el primer contacto los dedos que no empiezan en un borde o una esquina en uso |
 | **Cambiar de ventana** | Mantén ⌘ y pulsa Tab para ver todas las ventanas en miniatura, de la más reciente a la más antigua; al soltar ⌘ vas a la elegida. Incluye las de otros escritorios, las que están a pantalla completa y las minimizadas. El atajo se puede cambiar | macOS avisa al pulsar el atajo; Brisa no vigila el teclado |
 | **Notas en el borde** | Pestañas finas de color en el borde de la pantalla, a la derecha o a la izquierda. Acerca el puntero para ver los nombres y pulsa una para escribir, con casillas y listas. Si quieres, se sincronizan con una carpeta de la app Notas y las tienes en el iPhone. También pueden ocultarse cuando hay una app a pantalla completa | macOS avisa cuando llega el puntero. No hace falta tener Notas abierta: Brisa la abre escondida unos segundos al abrir una nota o guardar cambios |
+| **Esconder iconos de la barra** | Elige de qué apps guardar los iconos. Una flecha en la barra de menús los saca con un clic, y se vuelven a esconder solos a los 5, 10 o 30 segundos, o solo cuando pulses. Con el clic derecho en la flecha se abren sus opciones | Con los iconos escondidos no hay nada en marcha. Brisa solo mira si estás usando alguno mientras están a la vista |
 | **Bloquear el teclado** | Apaga todas las teclas, también las de volumen y brillo, para poder limpiarlo. El ratón y el trackpad siguen funcionando, y se desbloquea con el mismo interruptor, en la ventana o en el panel de la barra de menús | macOS le da las teclas a Brisa, que las descarta. Si Brisa se cierra, el teclado vuelve |
 
 - El desplazamiento, el clic central, los gestos, cambiar de ventana y bloquear el teclado necesitan el permiso de **Accesibilidad**. macOS lo pide al activarlos.
@@ -233,6 +236,7 @@ Se activan en la sección Utilidades o desde la barra de menús. Cada una tiene 
 - Se ven hasta 8 pestañas; las demás están en «Más…», hasta las 30 notas más recientes de la carpeta. Las casillas son los símbolos ☐ y ☑: en el Mac se marcan con un clic; en el iPhone hay que cambiar el símbolo a mano. Las notas con fotos, listas, casillas o formato hechos en la app Notas son de solo lectura en Brisa, porque Apple no permite devolverlas intactas. Las fotos no se ven: solo el texto.
 - Los gestos con el ratón imitan los eventos del trackpad, que Apple no documenta: una versión futura de macOS podría cambiarlos. Respetan los gestos que tengas activados en Ajustes del Sistema. Mientras están encendidos, los dos botones ya no sirven para arrastrar con el botón central.
 - El gesto de tres dedos, los bordes del trackpad y su vibración usan `MultitouchSupport`, un framework privado de Apple, porque macOS no ofrece otra forma. Una versión futura de macOS podría cambiarlo.
+- Esconder iconos usa los mismos interruptores que **Ajustes del Sistema → Barra de menús**, con funciones de macOS sin documentar, así que una versión futura podría cambiarlas. Está probado en macOS 27.3. Los iconos de Apple, como el wifi, la batería, la hora o Accesibilidad, no se pueden esconder desde Brisa. Los que ya tenías apagados en Ajustes del Sistema siguen apagados. Si Brisa se cerrara de golpe, los escondidos vuelven al apagar la utilidad o salir de Brisa; también puedes encenderlos en Ajustes del Sistema.
 - «Consultar» y «Arrastrar con tres dedos», en los ajustes del trackpad, usan el mismo gesto.
 - Al apagar una utilidad deja de ejecutarse en ese momento. Al salir de Brisa se apagan todas; cerrar solo la ventana no las apaga, porque Brisa sigue en la barra de menús.
 - «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.

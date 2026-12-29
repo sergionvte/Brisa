@@ -879,4 +879,74 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertTrue(Spaces.isFullScreen([display("Main", 4)], main: "A"))
         XCTAssertFalse(Spaces.isFullScreen([], main: "A"))
     }
+
+    // MARK: Iconos de la barra de menús
+
+    /// Como los guarda macOS: la app, lo que sabe de ella y otra vez.
+    private final class FakeBar: @unchecked Sendable {
+        var data = Data(), writes = 0, isBroken = false
+        init(_ apps: [(String, Bool)]) throws {
+            var list: [Any] = []
+            for (id, isAllowed) in apps { list += [["bundle": ["_0": id]], ["isAllowed": isAllowed, "location": ["bundle": ["_0": id]], "extra": 7] as [String: Any]] as [Any] }
+            list += [["other": "x"], ["isAllowed": true]] as [Any]
+            data = try PropertyListSerialization.data(fromPropertyList: list, format: .binary, options: 0)
+        }
+        var store: MenuBarStore { MenuBarStore { self.data } write: { if !self.isBroken { (self.data, self.writes) = ($0, self.writes + 1) } } }
+    }
+    private func hider(_ bar: FakeBar, _ name: String = #function) throws -> MenuBarHider {
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defaults.removePersistentDomain(forName: name)
+        addTeardownBlock { UserDefaults.standard.removePersistentDomain(forName: name) }
+        return MenuBarHider(store: bar.store, defaults: defaults)
+    }
+
+    func testHidingAnIconAndBringingItBackLeavesTheBarAsItWas() throws {
+        let bar = try FakeBar([("a", true), ("b", true), ("off", false)]), hider = try hider(bar)
+        let before = try PropertyListSerialization.propertyList(from: bar.data, format: nil) as? NSArray
+        try hider.hide(["a"])
+        XCTAssertEqual(try hider.states(), ["a": false, "b": true, "off": false])
+        XCTAssertEqual(hider.owned, ["a"])
+        try hider.show()
+        XCTAssertEqual(try PropertyListSerialization.propertyList(from: bar.data, format: nil) as? NSArray, before)
+        XCTAssertEqual(hider.owned, [])
+    }
+
+    func testIconsTurnedOffInSystemSettingsAreNeverTurnedOn() throws {
+        let bar = try FakeBar([("a", true), ("off", false)]), hider = try hider(bar)
+        try hider.hide(["a", "off", "missing"])
+        XCTAssertEqual(hider.owned, ["a"])
+        try hider.show()
+        XCTAssertEqual(try hider.states(), ["a": true, "off": false])
+    }
+
+    func testChangingWhichIconsAreHiddenBringsBackTheRest() throws {
+        let bar = try FakeBar([("a", true), ("b", true)]), hider = try hider(bar)
+        try hider.hide(["a"])
+        try hider.hide(["b"])
+        XCTAssertEqual(try hider.states(), ["a": true, "b": false])
+        XCTAssertEqual(hider.owned, ["b"])
+        // Repetirlo no escribe nada.
+        let writes = bar.writes
+        try hider.hide(["b"])
+        XCTAssertEqual(bar.writes, writes)
+    }
+
+    func testAfterAnUnexpectedQuitTheHiddenIconsAreStillKnown() throws {
+        let bar = try FakeBar([("a", true)]), first = try hider(bar)
+        try first.hide(["a"])
+        let next = MenuBarHider(store: bar.store, defaults: first.defaults)
+        try next.show()
+        XCTAssertEqual(try next.states(), ["a": true])
+    }
+
+    func testIfMacOSDoesNotSaveTheChangeItIsAnError() throws {
+        let bar = try FakeBar([("a", true)]), hider = try hider(bar)
+        bar.isBroken = true
+        XCTAssertThrowsError(try hider.hide(["a"]))
+        // Sigue apuntado, por si el cambio llegó a hacerse.
+        XCTAssertEqual(hider.owned, ["a"])
+        bar.data = Data("nada".utf8)
+        XCTAssertThrowsError(try hider.show())
+        XCTAssertEqual(hider.owned, ["a"])
+    }
 }

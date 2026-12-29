@@ -331,6 +331,16 @@
         }
       }
     },
+    "10 s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "10 s"
+          }
+        }
+      }
+    },
     "2 horas": {
       "localizations": {
         "en": {
@@ -347,6 +357,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "30 min"
+          }
+        }
+      }
+    },
+    "30 s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "30 s"
+          }
+        }
+      }
+    },
+    "5 s": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 s"
           }
         }
       }
@@ -591,6 +621,16 @@
         }
       }
     },
+    "Al apagar esta opción o salir de Brisa vuelven todos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They all come back when you turn this off or quit Brisa."
+          }
+        }
+      }
+    },
     "Al cerrar la tapa se duerme igual.": {
       "localizations": {
         "en": {
@@ -607,6 +647,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Slide to go through your windows; lift your finger to go to the one you picked."
+          }
+        }
+      }
+    },
+    "Al encenderla, macOS te enseñará una carpeta: pulsa «Permitir». Solo lo pregunta la primera vez.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When you turn it on, macOS will show you a folder: click “Allow”. It only asks the first time."
           }
         }
       }
@@ -807,6 +857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add app"
+          }
+        }
+      }
+    },
+    "Barra": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar"
           }
         }
       }
@@ -1037,6 +1097,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brisa is already organizing."
+          }
+        }
+      }
+    },
+    "Brisa ya no puede usar la carpeta de macOS con los iconos de la barra.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa can no longer use the macOS folder with the menu bar icons."
           }
         }
       }
@@ -1791,6 +1861,16 @@
         }
       }
     },
+    "Elige cuáles se esconden": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose which ones to hide"
+          }
+        }
+      }
+    },
     "Elige qué limpiar": {
       "localizations": {
         "en": {
@@ -1937,6 +2017,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Esc to leave it as it is"
+          }
+        }
+      }
+    },
+    "Esconder iconos de la barra": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide menu bar icons"
+          }
+        }
+      }
+    },
+    "Esconder los iconos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide the icons"
           }
         }
       }
@@ -2127,6 +2227,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Holds the commits; it can’t be recreated"
+          }
+        }
+      }
+    },
+    "Guarda los que no miras y sácalos con un clic.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Put away the ones you don’t look at and bring them back with a click."
           }
         }
       }
@@ -2421,6 +2531,16 @@
         }
       }
     },
+    "La flecha ‹ de la barra los saca y los guarda. Para cambiarla de sitio, arrástrala con ⌘.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The ‹ arrow in the menu bar brings them out and puts them away. To move it, drag it while holding ⌘."
+          }
+        }
+      }
+    },
     "La memoria %@": {
       "localizations": {
         "en": {
@@ -2577,6 +2697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What’s highlighted only changes with %@ in front."
+          }
+        }
+      }
+    },
+    "Los del sistema, como el wifi, la batería o la hora, se quitan en Ajustes del Sistema → Barra de menús.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "System ones, like Wi-Fi, the battery or the clock, are removed in System Settings → Menu Bar."
           }
         }
       }
@@ -2791,6 +2921,16 @@
         }
       }
     },
+    "Mostrar los iconos escondidos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show the hidden icons"
+          }
+        }
+      }
+    },
     "Mover a la papelera": {
       "localizations": {
         "en": {
@@ -2867,6 +3007,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nobody has touched them in 3 days. They go to the Trash."
+          }
+        }
+      }
+    },
+    "Ninguna app tiene iconos en la barra ahora mismo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No app has icons in the menu bar right now."
           }
         }
       }
@@ -3211,6 +3361,16 @@
         }
       }
     },
+    "Nunca": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never"
+          }
+        }
+      }
+    },
     "Ocultarlas cuando haya una app a pantalla completa": {
       "localizations": {
         "en": {
@@ -3477,6 +3637,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "You’ll lose anything you haven’t saved in that app."
+          }
+        }
+      }
+    },
+    "Permitir": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow"
           }
         }
       }
@@ -4971,6 +5141,16 @@
         }
       }
     },
+    "Volver a esconderlos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide them again"
+          }
+        }
+      }
+    },
     "Volver a ⌘ Tab": {
       "localizations": {
         "en": {
@@ -5211,12 +5391,42 @@
         }
       }
     },
+    "escondido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden"
+          }
+        }
+      }
+    },
+    "escondidos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "hidden"
+          }
+        }
+      }
+    },
     "libres": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "free"
+          }
+        }
+      }
+    },
+    "macOS guarda en esta carpeta qué iconos salen en la barra de menús. Pulsa «Permitir» para que Brisa pueda esconderlos.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS keeps in this folder which icons appear in the menu bar. Click “Allow” so Brisa can hide them."
           }
         }
       }
@@ -5237,6 +5447,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS didn’t allow it to be turned on"
+          }
+        }
+      }
+    },
+    "macOS no ha dejado cambiar los iconos. También puedes hacerlo en Ajustes del Sistema → Barra de menús.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS didn’t allow changing the icons. You can also do it in System Settings → Menu Bar."
           }
         }
       }

@@ -183,7 +183,7 @@ private struct CleanRow: View {
 /// Los interruptores, en dos filas de cuatro: el panel no crece, y una tercera taparía lo de abajo.
 private struct UtilityGrid: View {
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 4), spacing: 8) { ForEach(Utility.allCases) { UtilityCell(utility: $0) } }
+        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 4), spacing: 8) { ForEach(Utility.quick) { UtilityCell(utility: $0) } }
     }
 }
 

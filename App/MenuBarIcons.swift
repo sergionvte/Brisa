@@ -1,0 +1,229 @@
+import AppKit
+import Observation
+
+/// Esconde iconos de la barra de menús y pone una flecha para sacarlos. Con los iconos escondidos no hay nada en marcha.
+@MainActor @Observable
+final class MenuBarIcons: NSObject {
+    static let shared = MenuBarIcons()
+
+    enum Delay: Int, CaseIterable {
+        case five = 5, ten = 10, thirty = 30, never = 0
+        var title: String {
+            switch self {
+            case .five: String(localized: "5 s")
+            case .ten: String(localized: "10 s")
+            case .thirty: String(localized: "30 s")
+            case .never: String(localized: "Nunca")
+            }
+        }
+    }
+    enum Problem { case noAccess, failed }
+    struct App: Identifiable { let id: String, name: String, path: String?, isOpen: Bool }
+
+    private(set) var isOn = false
+    private(set) var isHiding = false
+    private(set) var problem: Problem?
+    /// Las que tienen icono en la barra, con las abiertas primero.
+    private(set) var apps: [App] = []
+    private(set) var chosen: Set<String>
+    var delay: Delay {
+        didSet {
+            defaults.set(delay.rawValue, forKey: "menuBarDelay")
+            if isOn && !isHiding { hideLater() }
+        }
+    }
+
+    @ObservationIgnored private let defaults = UserDefaults.standard
+    @ObservationIgnored private let hider = MenuBarHider(store: .system, defaults: .standard)
+    /// La carpeta de macOS que se eligió; mientras esté aquí, Brisa puede usarla.
+    @ObservationIgnored private var folder: URL?
+    @ObservationIgnored private var arrow: NSStatusItem?
+    @ObservationIgnored private var timer: Task<Void, Never>?
+
+    private override init() {
+        chosen = Set(defaults.stringArray(forKey: "menuBarChosen") ?? [])
+        delay = Delay(rawValue: defaults.object(forKey: "menuBarDelay") as? Int ?? Delay.ten.rawValue) ?? .ten
+        super.init()
+    }
+
+    /// Al abrir Brisa. Si la última vez se cerró de golpe, aquí vuelve lo que quedó escondido.
+    func launch() {
+        let wasOn = defaults.bool(forKey: "menuBarIcons")
+        guard wasOn || !hider.owned.isEmpty else { return }
+        guard openFolder() else {
+            (isOn, problem) = (wasOn, .noAccess)
+            return
+        }
+        if wasOn { start() } else { attempt { try hider.show() } }
+    }
+
+    func turn(_ on: Bool) {
+        guard on != isOn else { return }
+        if on {
+            guard openFolder() || askForFolder() else { return }
+            start()
+        } else {
+            timer?.cancel()
+            attempt { try hider.show() }
+            // Si no se pudieron devolver, sigue encendida y con su aviso: apagada parecería que ya están.
+            guard hider.owned.isEmpty || problem == .noAccess else { return }
+            (isOn, isHiding, problem) = (false, false, nil)
+            updateArrow()
+        }
+        defaults.set(isOn, forKey: "menuBarIcons")
+    }
+
+    /// Al salir de Brisa vuelven todos.
+    func stop() {
+        timer?.cancel()
+        guard folder != nil else { return }
+        try? hider.show()
+    }
+
+    func toggle(_ id: String) {
+        if chosen.remove(id) == nil { chosen.insert(id) }
+        defaults.set(chosen.sorted(), forKey: "menuBarChosen")
+        hide()
+    }
+
+    /// La falta de permiso o un fallo, otra vez.
+    func retry() {
+        if folder == nil { guard openFolder() || askForFolder() else { return } }
+        start()
+    }
+
+    func refresh() {
+        guard isOn, folder != nil, let states = try? hider.states() else { return }
+        let open = Set(NSWorkspace.shared.runningApplications.compactMap(\.bundleIdentifier)), owned = hider.owned
+        apps = states.compactMap { id, isAllowed -> App? in
+            // Las apagadas en Ajustes del Sistema ya no salen: no hay nada que esconder.
+            guard id != Bundle.main.bundleIdentifier, isAllowed || owned.contains(id) || chosen.contains(id) else { return nil }
+            let path = NSWorkspace.shared.urlForApplication(withBundleIdentifier: id)?.path
+            // macOS recuerda también programas internos y apps que ya no están.
+            guard chosen.contains(id) || path.map({ open.contains(id) || $0.contains("/Applications/") }) == true else { return nil }
+            let name = path.map { FileManager.default.displayName(atPath: $0).replacing(/\.app$/, with: "") } ?? id
+            return App(id: id, name: name, path: path, isOpen: open.contains(id))
+        }
+        .sorted { $0.isOpen != $1.isOpen ? $0.isOpen : $0.name.localizedStandardCompare($1.name) == .orderedAscending }
+    }
+
+    // MARK: Esconder y sacar
+
+    private func start() {
+        isOn = true
+        hide()
+        refresh()
+    }
+
+    private func hide() {
+        timer?.cancel()
+        attempt { try hider.hide(chosen) }
+        isHiding = problem == nil && !chosen.isEmpty
+        updateArrow()
+    }
+
+    private func show() {
+        let before = Self.windows(of: chosen)
+        attempt { try hider.show() }
+        isHiding = problem != nil && !hider.owned.isEmpty
+        updateArrow()
+        hideLater(ignoring: before)
+    }
+
+    /// Se vuelven a esconder solos, salvo que se esté usando alguno.
+    private func hideLater(ignoring before: Set<Int> = []) {
+        timer?.cancel()
+        guard delay != .never, !chosen.isEmpty else { return }
+        timer = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(self?.delay.rawValue ?? 0), tolerance: .milliseconds(500))
+            while !Task.isCancelled, self?.isInUse(ignoring: before) == true { try? await Task.sleep(for: .seconds(2), tolerance: .milliseconds(500)) }
+            if !Task.isCancelled { self?.hide() }
+        }
+    }
+
+    /// El puntero en la barra, o el menú o la ventana de uno de ellos abiertos.
+    private func isInUse(ignoring before: Set<Int>) -> Bool {
+        let pointer = NSEvent.mouseLocation
+        if let screen = NSScreen.screens.first(where: { NSMouseInRect(pointer, $0.frame, false) }), pointer.y >= screen.visibleFrame.maxY, screen.visibleFrame.maxY < screen.frame.maxY { return true }
+        return !Self.windows(of: chosen).subtracting(before).isEmpty
+    }
+
+    /// Las que esas apps enseñan por encima de lo normal, como hacen los menús y los paneles de la barra.
+    private static func windows(of ids: Set<String>) -> Set<Int> {
+        let owners = Set(NSWorkspace.shared.runningApplications.filter { ids.contains($0.bundleIdentifier ?? "") }.map { Int($0.processIdentifier) })
+        let all = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID) as? [[String: Any]] ?? []
+        return Set(all.compactMap { window in
+            guard let owner = window[kCGWindowOwnerPID as String] as? Int, owners.contains(owner), (window[kCGWindowLayer as String] as? Int ?? 0) > 0 else { return nil }
+            return window[kCGWindowNumber as String] as? Int
+        })
+    }
+
+    private func attempt(_ change: () throws -> Void) {
+        guard folder != nil else { return problem = .noAccess }
+        do {
+            try change()
+            problem = nil
+        } catch { problem = .failed }
+    }
+
+    // MARK: La flecha
+
+    private func updateArrow() {
+        guard isOn, !chosen.isEmpty else {
+            arrow.map(NSStatusBar.system.removeStatusItem)
+            arrow = nil
+            return
+        }
+        if arrow == nil {
+            let new = NSStatusBar.system.statusItem(withLength: 20)
+            new.autosaveName = "flecha"
+            new.button?.target = self
+            new.button?.action = #selector(clicked)
+            new.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+            arrow = new
+        }
+        let text = isHiding ? String(localized: "Mostrar los iconos escondidos") : String(localized: "Esconder los iconos")
+        arrow?.button?.image = NSImage(systemSymbolName: isHiding ? "chevron.left" : "chevron.right", accessibilityDescription: text)?
+            .withSymbolConfiguration(.init(pointSize: 11, weight: .semibold))
+        arrow?.button?.toolTip = text
+    }
+
+    @objc private func clicked() {
+        if NSApp.currentEvent?.type == .rightMouseUp { AppDelegate.open(.tools, .menuBar) } else if isHiding { show() } else { hide() }
+    }
+
+    // MARK: El permiso
+
+    /// La que se eligió otra vez; macOS la recuerda entre arranques.
+    private func openFolder() -> Bool {
+        if folder != nil { return true }
+        var isStale = false
+        guard let mark = defaults.data(forKey: "menuBarFolder"),
+              let url = try? URL(resolvingBookmarkData: mark, options: .withSecurityScope, relativeTo: nil, bookmarkDataIsStale: &isStale) else { return false }
+        return use(url, saving: isStale)
+    }
+
+    private func askForFolder() -> Bool {
+        let panel = NSOpenPanel()
+        panel.message = String(localized: "macOS guarda en esta carpeta qué iconos salen en la barra de menús. Pulsa «Permitir» para que Brisa pueda esconderlos.")
+        panel.prompt = String(localized: "Permitir")
+        (panel.canChooseDirectories, panel.canChooseFiles) = (true, false)
+        panel.directoryURL = MenuBarStore.folder
+        NSApp.activate()
+        guard panel.runModal() == .OK, let url = panel.url else { return false }
+        guard use(url, saving: true) else {
+            NSSound.beep()
+            return false
+        }
+        return true
+    }
+
+    private func use(_ url: URL, saving: Bool) -> Bool {
+        guard url.standardizedFileURL.path == MenuBarStore.folder.standardizedFileURL.path else { return false }
+        // Antes de empezar a usarla: la marca lleva dentro el permiso.
+        if saving, let mark = try? url.bookmarkData(options: .withSecurityScope) { defaults.set(mark, forKey: "menuBarFolder") }
+        guard url.startAccessingSecurityScopedResource() else { return false }
+        folder = url
+        return true
+    }
+}

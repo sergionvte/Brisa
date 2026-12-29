@@ -56,8 +56,12 @@ private extension View {
         onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             Utilities.shared.refreshPermission()
             Utilities.shared.refreshRivals()
+            MenuBarIcons.shared.refresh()
         }
-        .onAppear { Utilities.shared.refreshRivals() }
+        .onAppear {
+            Utilities.shared.refreshRivals()
+            MenuBarIcons.shared.refresh()
+        }
     }
 }
 
@@ -72,6 +76,7 @@ private extension Utility {
         case .windows: String(localized: "Como Alt + Tab en Windows, con todas las ventanas a la vista.")
         case .notes: Utilities.shared.notesOnLeft ? String(localized: "Acerca el puntero al borde izquierdo de la pantalla.")
             : String(localized: "Acerca el puntero al borde derecho de la pantalla.")
+        case .menuBar: String(localized: "Guarda los que no miras y sácalos con un clic.")
         case .keyboard: String(localized: "Para limpiarlo sin escribir nada. El ratón sigue funcionando.")
         }
     }
@@ -83,6 +88,8 @@ private extension Utility {
         case .scroll where isOn:
             utilities.reversesMouse && utilities.reversesTrackpad ? String(localized: "Ratón y trackpad") : utilities.reversesMouse ? String(localized: "Ratón") : String(localized: "Trackpad")
         case .windows: utilities.switcherShortcut.title
+        case .menuBar where isOn && !MenuBarIcons.shared.chosen.isEmpty:
+            counted(MenuBarIcons.shared.chosen.count, String(localized: "escondido"), String(localized: "escondidos"))
         case .keyboard where isOn: String(localized: "Bloqueado")
         default: nil
         }
@@ -110,6 +117,12 @@ private struct UtilityWarnings: View {
                 case .noFolder: Notice(String(localized: "La carpeta ya no está en Notas. Elige otra."))
                 case .noAnswer: Notice(String(localized: "Notas no ha respondido. Lo que escribas sigue guardado en este Mac."), action: String(localized: "Reintentar")) { store.sync() }
                 }
+            }
+        case .menuBar:
+            switch MenuBarIcons.shared.problem {
+            case .noAccess: Notice(String(localized: "Brisa ya no puede usar la carpeta de macOS con los iconos de la barra."), action: String(localized: "Dar acceso…")) { MenuBarIcons.shared.retry() }
+            case .failed: Notice(String(localized: "macOS no ha dejado cambiar los iconos. También puedes hacerlo en Ajustes del Sistema → Barra de menús."), action: String(localized: "Reintentar")) { MenuBarIcons.shared.retry() }
+            case nil: EmptyView()
             }
         case .keyboard:
             if utilities.keyboardGetsThrough { Notice(String(localized: "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.")) }
@@ -205,11 +218,46 @@ private struct UtilityOptions: View {
                 .task { await store.loadFolders() }
                 note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez."))
             } else { note(String(localized: "Ahora se guardan solo en este Mac.")) }
+        case .menuBar: MenuBarOptions()
         case .keyboard:
             note(String(localized: "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús."))
             note(String(localized: "También se desbloquea solo al bloquear la pantalla, al dormirse el Mac y al salir de Brisa."))
             note(String(localized: "El botón de encendido y Touch ID siguen funcionando: no los mantengas pulsados."))
         }
+    }
+
+    private func note(_ text: String) -> some View { Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+}
+
+/// Qué apps se esconden y cuánto tardan en volver a esconderse.
+private struct MenuBarOptions: View {
+    private let icons = MenuBarIcons.shared
+
+    var body: some View {
+        @Bindable var icons = icons
+        if icons.isOn {
+            if icons.apps.isEmpty { note(String(localized: "Ninguna app tiene iconos en la barra ahora mismo.")) } else {
+                Text("Elige cuáles se esconden").lettering(.strong)
+                VStack(alignment: .leading, spacing: 10) {
+                    ForEach(icons.apps) { app in
+                        Toggle(isOn: Binding { icons.chosen.contains(app.id) } set: { _ in icons.toggle(app.id) }) {
+                            HStack(spacing: 10) {
+                                if let path = app.path { Image(nsImage: Icons.icon(for: path)).resizable().frame(width: 20, height: 20).accessibilityHidden(true) }
+                                Text(app.name).lineLimit(1).truncationMode(.middle)
+                                if !app.isOpen { Text("Cerrada").foregroundStyle(Palette.muted) }
+                            }
+                        }
+                    }
+                }
+            }
+            HStack(spacing: 12) {
+                Text("Volver a esconderlos").accessibilityHidden(true)
+                Segments(title: String(localized: "Volver a esconderlos"), options: MenuBarIcons.Delay.allCases, selection: $icons.delay) { $0.title }
+            }
+            note(String(localized: "La flecha ‹ de la barra los saca y los guarda. Para cambiarla de sitio, arrástrala con ⌘."))
+        } else { note(String(localized: "Al encenderla, macOS te enseñará una carpeta: pulsa «Permitir». Solo lo pregunta la primera vez.")) }
+        note(String(localized: "Los del sistema, como el wifi, la batería o la hora, se quitan en Ajustes del Sistema → Barra de menús."))
+        note(String(localized: "Al apagar esta opción o salir de Brisa vuelven todos."))
     }
 
     private func note(_ text: String) -> some View { Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }

@@ -180,6 +180,7 @@ final class Utilities {
         applySwitcher()
         (notes.hidesInFullScreen, notes.isOnLeft) = (notesHideInFullScreen, notesOnLeft)
         if edgeNotes { notes.start() }
+        MenuBarIcons.shared.launch()
     }
 
     // MARK: Ratón y trackpad
@@ -317,6 +318,7 @@ final class Utilities {
         switcher.stop()
         SystemSwitcher.recover()
         if edgeNotes { notes.stop() }
+        MenuBarIcons.shared.stop()
         lockKeyboard(false)
         stopAwake()
     }

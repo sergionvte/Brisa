@@ -2,8 +2,10 @@ import SwiftUI
 
 /// Las utilidades, en el orden en que se ven en la ventana y en el panel de la barra.
 @MainActor enum Utility: String, CaseIterable, Identifiable {
-    case awake, scroll, middleClick, gestures, edges, windows, notes, keyboard
+    case awake, scroll, middleClick, gestures, edges, windows, notes, menuBar, keyboard
     nonisolated var id: Self { self }
+    /// Las del panel, en dos filas de cuatro. La barra de menús ya tiene su flecha.
+    static let quick = allCases.filter { $0 != .menuBar }
 
     var icon: BrisaIcon {
         switch self {
@@ -14,6 +16,7 @@ import SwiftUI
         case .edges: .edges
         case .windows: .windows
         case .notes: .notes
+        case .menuBar: .menuBar
         case .keyboard: .keyboard
         }
     }
@@ -26,6 +29,7 @@ import SwiftUI
         case .edges: String(localized: "Bordes del trackpad")
         case .windows: String(localized: "Cambiar de ventana")
         case .notes: String(localized: "Notas en el borde")
+        case .menuBar: String(localized: "Esconder iconos de la barra")
         case .keyboard: String(localized: "Bloquear el teclado")
         }
     }
@@ -39,6 +43,7 @@ import SwiftUI
         case .edges: String(localized: "Bordes")
         case .windows: String(localized: "Ventanas")
         case .notes: String(localized: "Notas")
+        case .menuBar: String(localized: "Barra")
         case .keyboard: String(localized: "Teclado")
         }
     }
@@ -54,6 +59,7 @@ import SwiftUI
             case .edges: all.trackpadEdges
             case .windows: all.windowSwitcher
             case .notes: all.edgeNotes
+            case .menuBar: MenuBarIcons.shared.isOn
             case .keyboard: all.isKeyboardLocked
             }
         }
@@ -67,11 +73,12 @@ import SwiftUI
             case .edges: all.trackpadEdges = newValue
             case .windows: all.windowSwitcher = newValue
             case .notes: all.edgeNotes = newValue
+            case .menuBar: MenuBarIcons.shared.turn(newValue)
             case .keyboard: all.lockKeyboard(newValue)
             }
         }
     }
 
     /// Encendida, pero sin el permiso de macOS que necesita: no hace nada.
-    var isBlocked: Bool { self != .awake && self != .notes && self != .keyboard && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
+    var isBlocked: Bool { self != .awake && self != .notes && self != .menuBar && self != .keyboard && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
 }
