@@ -255,8 +255,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
-| **1.19.0** | macOS 26 o posterior | Bordes del trackpad distintos en cada app: [ver cambios](CHANGELOG.md#1190) |
-| **1.18.0** | macOS 26 o posterior | Más acciones desde los bordes del trackpad, como cambiar de pestaña o deshacer: [ver cambios](CHANGELOG.md#1180) |
+| **1.19.0** | macOS 26 o posterior | Más acciones en los bordes del trackpad, y distintas en cada app: [ver cambios](CHANGELOG.md#1190) |
 | **1.17.0** | macOS 26 o posterior | Liberar espacio en dos clics: [ver cambios](CHANGELOG.md#1170) |
 | **1.16.1** | macOS 26 o posterior | Las notas del borde ya se ocultan a pantalla completa: [ver cambios](CHANGELOG.md#1161) |
 | **1.16.0** | macOS 26 o posterior | Elegir el lado de las notas del borde y ocultarlas a pantalla completa: [ver cambios](CHANGELOG.md#1160) |
