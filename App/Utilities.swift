@@ -233,13 +233,14 @@ final class Utilities {
         perform(.windowsEnd)
         var failed = false
         if !wanted.isEmpty {
+            let isReversed = wanted.reversesTrackpad
             let control = wanted.edges.map {
                 EdgeControl($0, perform: { command in
                     // Llega con cada movimiento del dedo: directo, sin esperar a la interfaz.
                     if case .scroll(let points) = command { return Shortcuts.scroll(points) }
                     DispatchQueue.main.async { MainActor.assumeIsolated { Utilities.shared.perform(command) } }
                 },
-                            vibrate: wanted.edgesVibrate ? EdgeControl.vibration() : nil)
+                            isNatural: { EdgeControl.isNatural(isReversed: isReversed) }, vibrate: wanted.edgesVibrate ? EdgeControl.vibration() : nil)
             }
             let new = InputTap(options: wanted, corners: wanted.usesCorners ? control?.corners : nil)
             if new.start() {

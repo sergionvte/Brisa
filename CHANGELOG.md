@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [1.18.0]
 
 ### Added
-- More things to do from the edges of the trackpad: switch tabs, undo and redo, move the text cursor, scroll the page and change the keyboard light. Your current edges stay as they are until you choose.
+- More things to do from the edges of the trackpad: switch tabs, undo and redo, move the text cursor, scroll the page (on the sides, in the same direction as your trackpad) and change the keyboard light. Your current edges stay as they are until you choose.
 - Hold ⌥ while sliding to change volume and brightness in quarter steps.
 - Choose how sensitive the edges are: gentle, normal or fast.
 

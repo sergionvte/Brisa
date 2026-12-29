@@ -520,9 +520,9 @@ final class UtilitiesTests: XCTestCase {
 
     /// Las acciones que avanzan con el dedo, y las teclas y el desplazamiento que mandan.
     func testNewSlidesFollowTheFinger() {
-        func run(_ action: EdgeActions.Slide, on edge: EdgeSlide.Edge = .top, speed: EdgeActions.Speed = .normal, _ path: [Double]) -> [EdgeControl.Command] {
+        func run(_ action: EdgeActions.Slide, on edge: EdgeSlide.Edge = .top, speed: EdgeActions.Speed = .normal, isNatural: Bool = false, _ path: [Double]) -> [EdgeControl.Command] {
             let seen = Mutex<[EdgeControl.Command]>([])
-            let control = EdgeControl(.init(edges: [edge: action], speed: speed), canStart: { true }, press: { _ in }, perform: { command in seen.withLock { $0.append(command) } }, hold: { _ in })
+            let control = EdgeControl(.init(edges: [edge: action], speed: speed), canStart: { true }, press: { _ in }, perform: { command in seen.withLock { $0.append(command) } }, hold: { _ in }, isNatural: { isNatural })
             for at in path { control.touchesChanged([edge == .top ? .init(id: 1, x: at, y: 0.99) : .init(id: 1, x: 0.99, y: at)]) }
             control.touchesChanged([])
             return seen.withLock { $0 }
@@ -531,11 +531,13 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(run(.undo, [0.5, 0.4]), [.undo(-1)])
         XCTAssertEqual(run(.cursor, [0.5, 0.6, 0.64]), [.cursor(1, byLines: false), .cursor(1, byLines: false)])
         XCTAssertEqual(run(.cursor, on: .right, [0.5, 0.4]), [.cursor(-1, byLines: true)])
-        // Un desplazamiento lento no pierde nada por el camino, y lateral y arriba van como una barra: abajo y derecha avanzan.
+        // Un desplazamiento lento no pierde nada por el camino. Los laterales siguen el sentido del trackpad; arriba, la derecha siempre avanza.
         func points(_ commands: [EdgeControl.Command]) -> Int { commands.reduce(0) { if case .scroll(let points) = $1 { $0 + points } else { $0 } } }
         let path = (0...3000).map { 0.2 + Double($0) / 5000 }
         XCTAssertEqual(points(run(.scroll, on: .right, path)), 1800, accuracy: 1)
+        XCTAssertEqual(points(run(.scroll, on: .right, isNatural: true, path)), -1800, accuracy: 1)
         XCTAssertEqual(points(run(.scroll, path)), -1800, accuracy: 1)
+        XCTAssertEqual(points(run(.scroll, isNatural: true, path)), -1800, accuracy: 1)
         XCTAssertEqual(points(run(.scroll, speed: .fast, path)), -2880, accuracy: 1)
         XCTAssertTrue(run(.scroll, on: .right, [0.2, 0.22]).isEmpty, "Un roce no desplaza")
     }
@@ -555,6 +557,16 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(run(.volume, .normal, isFine: true), [0, normal])
         XCTAssertEqual(run(.brightness, .normal, isFine: true), [0, normal])
         XCTAssertEqual(run(.keyboardLight, .normal, isFine: true), [normal, 0])
+    }
+
+    func testScrollDirectionComesFromMacOSAndFromBrisa() throws {
+        let name = "BrisaTests.\(UUID().uuidString)", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        for system in [true, false] {
+            defaults.set(system, forKey: "com.apple.swipescrolldirection")
+            XCTAssertEqual(EdgeControl.isNatural(defaults: defaults), system)
+            XCTAssertEqual(EdgeControl.isNatural(isReversed: true, defaults: defaults), !system)
+        }
     }
 
     func testFineVolumeStaysInRange() {

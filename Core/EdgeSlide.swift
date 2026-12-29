@@ -133,6 +133,7 @@ final class EdgeControl: Sendable {
     private let pressFine: @Sendable (Key) -> Void
     private let isFine: @Sendable () -> Bool
     private let perform: @Sendable (Command) -> Void
+    private let isNatural: @Sendable () -> Bool
     /// Con `nil`, vuelve a soltarlo.
     private let hold: @Sendable (CGPoint?) -> Void
     enum Vibration { case step, end }
@@ -142,10 +143,10 @@ final class EdgeControl: Sendable {
     init(_ actions: EdgeActions = .sides, canStart: @escaping @Sendable () -> Bool = EdgeControl.isFree, press: @escaping @Sendable (Key) -> Void = { EdgeControl.post($0) },
          pressFine: @escaping @Sendable (Key) -> Void = EdgeControl.postFine, isFine: @escaping @Sendable () -> Bool = EdgeControl.isOptionDown,
          perform: @escaping @Sendable (Command) -> Void = { _ in }, hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer,
-         vibrate: (@Sendable (Vibration) -> Void)? = nil) {
+         isNatural: @escaping @Sendable () -> Bool = { EdgeControl.isNatural() }, vibrate: (@Sendable (Vibration) -> Void)? = nil) {
         state = Mutex(State(slide: EdgeSlide(edges: actions.edges.keys, steps: actions.steps)))
         corners = CornerWatch(active: Set(actions.corners.keys))
-        (self.pressFine, self.isFine) = (pressFine, isFine)
+        (self.pressFine, self.isFine, self.isNatural) = (pressFine, isFine, isNatural)
         (self.actions, self.canStart, self.press, self.perform, self.hold, self.vibrate) = (actions, canStart, press, perform, hold, vibrate)
     }
 
@@ -183,9 +184,9 @@ final class EdgeControl: Sendable {
         }
     }
 
-    /// Sigue al dedo como una barra de desplazamiento: hacia abajo o hacia la derecha, la página avanza. No vibra: no hay pasos.
+    /// En los laterales va en el mismo sentido que con dos dedos; arriba y abajo, hacia la derecha avanza. No vibra: no hay pasos.
     private func scroll(_ edge: EdgeSlide.Edge, _ state: inout State) {
-        let total = state.scrollRest + state.slide.advance * actions.scrollPoints * (edge.isSide ? 1 : -1), points = total.rounded(.towardZero)
+        let total = state.scrollRest + state.slide.advance * actions.scrollPoints * (edge.isSide && !isNatural() ? 1 : -1), points = total.rounded(.towardZero)
         state.scrollRest = total - points
         if points != 0 { perform(.scroll(Int(points))) }
     }
@@ -233,6 +234,11 @@ final class EdgeControl: Sendable {
     static func isFree() -> Bool {
         CGEventSource.secondsSinceLastEventType(.hidSystemState, eventType: .keyDown) > 0.5
             && !CGEventSource.buttonState(.hidSystemState, button: .left)
+    }
+
+    /// «Desplazamiento natural» de macOS, encendido de serie: la página sigue al dedo. `isReversed` es si Brisa le da la vuelta.
+    static func isNatural(isReversed: Bool = false, defaults: UserDefaults = .standard) -> Bool {
+        (defaults.object(forKey: "com.apple.swipescrolldirection") as? Bool ?? true) != isReversed
     }
 
     static func isOptionDown() -> Bool { CGEventSource.flagsState(.hidSystemState).contains(.maskAlternate) }
