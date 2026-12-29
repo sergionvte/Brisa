@@ -140,10 +140,7 @@ struct TrackpadMap: View {
         VStack(alignment: .leading, spacing: 16) {
             EdgeAppsRow(actions: $actions, selected: $selected)
             map.frame(maxWidth: .infinity)
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 28) { lists }
-                VStack(alignment: .leading, spacing: 16) { lists }
-            }
+            Columns(spacing: 28, lineSpacing: 16) { lists }
             if let app {
                 HStack(spacing: 12) {
                     Text("Lo marcado solo cambia con \(app.name) delante.").foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
@@ -155,10 +152,7 @@ struct TrackpadMap: View {
                     .buttonStyle(.pill)
                 }
             } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(alignment: .top, spacing: 28) { flicks }
-                    VStack(alignment: .leading, spacing: 10) { flicks }
-                }
+                Columns(spacing: 28, lineSpacing: 10) { flicks }
             }
         }
     }
@@ -174,7 +168,7 @@ struct TrackpadMap: View {
             Slot(choice: Binding { actions.flicks[edge].map { .does($0) } ?? .off } set: { actions.flicks[edge] = $0?.action }, shared: nil, isApp: false)
         }
         Text("Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo. Se parece a mover el puntero: si salta sin querer, apágalo.")
-            .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).frame(minWidth: 220, idealWidth: 280, maxWidth: .infinity, alignment: .leading)
+            .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private func edgeSlot(_ edge: EdgeSlide.Edge) -> Slot<EdgeActions.Slide> { slot(edge, \.edges, \.edges) }
@@ -246,5 +240,32 @@ struct TrackpadMap: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// Columnas iguales si caben, y si no, una debajo de otra. `ViewThatFits` haría las dos versiones enteras para quedarse con una.
+private struct Columns: Layout {
+    let spacing: Double, lineSpacing: Double
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.replacingUnspecifiedDimensions().width, sizes = sizes(subviews, in: width)
+        let height = isWide(width, subviews) ? sizes.map(\.height).max() ?? 0 : sizes.map(\.height).reduce(0, +) + lineSpacing * Double(max(0, sizes.count - 1))
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var origin = bounds.origin
+        for (view, size) in zip(subviews, sizes(subviews, in: bounds.width)) {
+            view.place(at: origin, proposal: ProposedViewSize(size))
+            if isWide(bounds.width, subviews) { origin.x += size.width + spacing } else { origin.y += size.height + lineSpacing }
+        }
+    }
+
+    private func column(_ width: Double, _ count: Int) -> Double { (width - spacing * Double(count - 1)) / Double(max(1, count)) }
+    /// Con un ancho de cero, cada columna dice lo mínimo que necesita.
+    private func isWide(_ width: Double, _ views: Subviews) -> Bool { views.allSatisfy { $0.sizeThatFits(.zero).width <= column(width, views.count) } }
+    private func sizes(_ views: Subviews, in width: Double) -> [CGSize] {
+        let column = isWide(width, views) ? column(width, views.count) : width
+        return views.map { CGSize(width: column, height: $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height) }
     }
 }
