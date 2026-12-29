@@ -18,15 +18,18 @@ if [[ "${1:-}" == "--publicar" ]]; then
 fi
 
 Tools/test.sh
+# Sin la firma de desarrollo, que lleva dentro el correo de la cuenta de Apple: aunque se firme encima, quedan restos.
+rm -rf build/release/Build/Products/Release/Brisa.app
 xcodebuild build -project Brisa.xcodeproj -scheme Brisa -configuration Release -destination 'generic/platform=macOS' \
-  -derivedDataPath build/release -quiet
+  -derivedDataPath build/release -quiet CODE_SIGNING_ALLOWED=NO
 app=build/release/Build/Products/Release/Brisa.app
-# La firma de desarrollo lleva dentro el correo de la cuenta de Apple; lo que se publica va con firma anónima.
+# Lo que se publica va con el certificado «Brisa», que no dice de quién es. Tiene que ser siempre el mismo: las versiones instaladas solo aceptan ese al actualizarse.
 # Los símbolos de depuración guardan las rutas del equipo donde se compiló.
 strip -S -x "$app/Contents/MacOS/Brisa"
-codesign --force --deep --options runtime --entitlements App/Brisa.entitlements --sign - "$app"
-codesign --verify --deep --strict "$app"
-if codesign -dvv "$app" 2>&1 | grep -q "^Authority=" || grep -rqaE "Apple Development: |$HOME/" "$app"; then
+codesign --force --deep --options runtime --entitlements App/Brisa.entitlements --timestamp=none --sign Brisa "$app"
+signer=$(sed -n 's/.*static let signer = #"\(.*\)"#$/\1/p' Core/UpdateInstaller.swift)
+[[ -n "$signer" ]] && codesign --verify --deep --strict -R="$signer" "$app" || { echo "La firma no es la que espera Brisa al actualizarse."; exit 1; }
+if codesign -dvv "$app" 2>&1 | grep "^Authority=" | grep -qvx "Authority=Brisa" || grep -rqaE "Apple Development: |$HOME/" "$app"; then
   echo "La app contiene datos personales; no se publica."; exit 1
 fi
 

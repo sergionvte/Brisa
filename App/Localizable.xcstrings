@@ -4800,6 +4800,56 @@
           }
         }
       }
+    },
+    "Podrás actualizar cuando Brisa termine lo que está haciendo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can update when Brisa finishes what it’s doing."
+          }
+        }
+      }
+    },
+    "La versión %@ está lista. Brisa se cerrará y se volverá a abrir.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version %@ is ready. Brisa will quit and open again."
+          }
+        }
+      }
+    },
+    "Instalando la versión %@…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installing version %@…"
+          }
+        }
+      }
+    },
+    "No se ha podido instalar. Tu versión sigue como estaba.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t install it. Your version hasn’t changed."
+          }
+        }
+      }
+    },
+    "Actualizar Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Brisa"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

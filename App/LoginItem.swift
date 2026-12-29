@@ -2,16 +2,21 @@ import AppKit
 import ServiceManagement
 import SwiftUI
 
+extension Bundle {
+    /// En una de las carpetas Aplicaciones, no en la de compilar ni en Descargas.
+    var isInstalled: Bool {
+        let folder = bundleURL.deletingLastPathComponent().path
+        return folder == "/Applications" || folder == NSHomeDirectory() + "/Applications"
+    }
+}
+
 /// macOS guarda el ajuste, no Brisa: se lee cada vez por si se cambió en Ajustes del Sistema.
 struct LoginToggle: View {
     @State private var status = SMAppService.mainApp.status
     @State private var error: String?
 
     /// Registrar una copia de compilación dejaría un arranque roto al recompilar.
-    private var isInstalled: Bool {
-        let folder = Bundle.main.bundleURL.deletingLastPathComponent().path
-        return folder == "/Applications" || folder == NSHomeDirectory() + "/Applications"
-    }
+    private var isInstalled: Bool { Bundle.main.isInstalled }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {

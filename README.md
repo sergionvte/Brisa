@@ -12,7 +12,7 @@
   <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can recover and the folders to organize and the memory, processor and disk status">
 </p>
 
-Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It only connects to the internet when you ask it to check for updates (if you sync your notes, the Notes app does that), doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
+Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It only connects to the internet when you ask it to check for updates or install one (if you sync your notes, the Notes app does that), doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
 
 ## Contents
 
@@ -229,7 +229,7 @@ Turn them on in the Utilities section or from the menu bar.
 - When you turn off a utility, it stops running at that moment. Quitting Brisa turns them all off; just closing the window doesn’t, because Brisa stays in the menu bar.
 - “Keep awake” turns off when you quit Brisa and isn’t remembered when you open it again.
 - If another app that does the same is open, such as Scroll Reverser or MiddleClick, Brisa tells you: use only one, because reversing twice leaves it as it was.
-- Releases have a local signature, so macOS may ask for the permission again when you update.
+- When you go to 1.12.0 from an earlier version, macOS asks for the permissions once more, because the signature changes. From then on it’s always the same.
 
 ## Safety
 
@@ -239,7 +239,7 @@ Turn them on in the Utilities section or from the menu bar.
 - **Trash first.** Only simulators, their systems and emptying the Trash are permanent.
 - **System processes locked.** Closing an app is a normal quit, which lets you save. Forcing it is separate and asks for confirmation.
 - **Leftovers that may contain your data** appear unselected when uninstalling.
-- **No telemetry.** Brisa makes a single connection, and only when you click “Check for updates”: it asks GitHub for the number of the latest version. It sends no data about you or your Mac, though GitHub sees your IP address, as with any website.
+- **No telemetry.** Brisa only connects to GitHub, and only when you click: to ask for the number of the latest version and, if you choose to update, to download it. It sends no data about you or your Mac, though GitHub sees your IP address, as with any website.
 
 ## Releases
 
@@ -247,7 +247,9 @@ Published versions are in the repository’s **Releases** tab, and the changes i
 
 ### Check for updates
 
-Click **Check for updates** in Settings, or choose it from the Brisa menu or the ⋯ menu in the menu bar panel. If there’s a new version, **View download** opens its page on GitHub. Brisa never checks on its own, and doesn’t download or install anything: quit it and replace the app with the new one, as explained below.
+Click **Check for updates** in Settings, or choose it from the Brisa menu or the ⋯ menu in the menu bar panel. If there’s a new version, **Update Brisa** downloads it, replaces the app and opens it again. Brisa never checks or updates on its own.
+
+Before replacing anything, it checks that the new app is signed with the same certificate as Brisa’s releases, hasn’t been changed, and is the version announced. If anything doesn’t match, your version stays as it was. It works with Brisa in `/Applications` or `~/Applications`, from version 1.12.0; to go from an earlier one, install it by hand once, as explained below.
 
 ### Download and install
 
@@ -261,7 +263,7 @@ Click **Check for updates** in Settings, or choose it from the Brisa menu or the
 3. Unzip it and move `Brisa.app` to your Applications folder.
 
 > [!IMPORTANT]
-> Releases have a local signature, with no identity (*ad hoc*), and **aren’t notarized by Apple**, so macOS may block them on other Macs. Distributing them without warnings requires a *Developer ID* certificate and notarization. Until then, on another computer it’s best to [build from source](#from-source).
+> Releases are signed with Brisa’s own certificate, which isn’t from Apple, and **aren’t notarized by Apple**, so macOS may block them on other Macs. Distributing them without warnings requires a *Developer ID* certificate and notarization. Until then, on another computer it’s best to [build from source](#from-source).
 
 ### Version numbers
 
@@ -275,13 +277,14 @@ They follow [SemVer](https://semver.org), `MAJOR.MINOR.PATCH`:
 
 1. Change `MARKETING_VERSION` in `project.yml` and add 1 to `CURRENT_PROJECT_VERSION`.
 2. Add the `## [X.Y.Z]` section to `CHANGELOG.md`; it becomes the release text.
-3. Prepare the files in `dist/`, without publishing anything:
+3. Have the “Brisa” certificate in your keychain: releases must always be signed with the same one, set in `Core/UpdateInstaller.swift`, or installed versions will refuse to update.
+4. Prepare the files in `dist/`, without publishing anything:
 
    ```bash
    Tools/release.sh
    ```
 
-4. Commit, push to `main` and publish. This needs the [GitHub CLI](https://cli.github.com), signed in:
+5. Commit, push to `main` and publish. This needs the [GitHub CLI](https://cli.github.com), signed in:
 
    ```bash
    Tools/release.sh --publicar

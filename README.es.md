@@ -12,7 +12,7 @@
   <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede recuperar y las carpetas para ordenar y el estado de la memoria, el procesador y el disco">
 </p>
 
-Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. Solo se conecta a internet cuando le pides que busque actualizaciones (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
+Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. Solo se conecta a internet cuando le pides que busque actualizaciones o instale una (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
 
 ## Contenido
 
@@ -229,7 +229,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - Al apagar una utilidad deja de ejecutarse en ese momento. Al salir de Brisa se apagan todas; cerrar solo la ventana no las apaga, porque Brisa sigue en la barra de menús.
 - «Mantener despierto» se apaga al salir de Brisa y no se recuerda al volver a abrirla.
 - Si tienes abierta otra app que haga lo mismo, como Scroll Reverser o MiddleClick, Brisa te avisa: usa solo una, porque invertir dos veces lo deja como estaba.
-- Las releases llevan firma local, así que al actualizar puede que macOS vuelva a pedir el permiso.
+- Al pasar a la 1.12.0 desde una versión anterior, macOS pide los permisos una vez más, porque cambia la firma. A partir de ahí es siempre la misma.
 
 ## Seguridad
 
@@ -239,7 +239,7 @@ Se activan en la sección Utilidades o desde la barra de menús.
 - **Papelera primero.** Solo son definitivos los simuladores, sus sistemas y vaciar la papelera.
 - **Procesos del sistema bloqueados.** Cerrar una app es un cierre normal, que te deja guardar. Forzarlo es aparte y pide confirmación.
 - **Restos con posibles datos tuyos** aparecen sin marcar al desinstalar.
-- **Sin telemetría.** Brisa hace una sola conexión, y solo cuando pulsas «Buscar actualizaciones»: pregunta a GitHub el número de la última versión. No envía datos tuyos ni de tu Mac, aunque GitHub ve tu dirección IP, como cualquier web.
+- **Sin telemetría.** Brisa solo se conecta a GitHub, y solo cuando lo pulsas: para preguntar el número de la última versión y, si decides actualizar, para descargarla. No envía datos tuyos ni de tu Mac, aunque GitHub ve tu dirección IP, como cualquier web.
 
 ## Releases
 
@@ -247,6 +247,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.12.0** | macOS 26 o posterior | Brisa se actualiza al pulsar un botón: [ver cambios](CHANGELOG.md#1120) |
 | **1.11.1** | macOS 26 o posterior | Cambiar de ventana rápido ya no se queda en la misma: [ver cambios](CHANGELOG.md#1111) |
 | **1.11.0** | macOS 26 o posterior | Buscar actualizaciones: [ver cambios](CHANGELOG.md#1110) |
 | **1.10.1** | macOS 26 o posterior | Lo que borras en Notas desaparece antes del borde: [ver cambios](CHANGELOG.md#1101) |
@@ -268,7 +269,9 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 ### Buscar actualizaciones
 
-Pulsa **Buscar actualizaciones** en Ajustes, o elígelo en el menú Brisa o en el menú ⋯ del panel de la barra. Si hay una versión nueva, **Ver descarga** abre su página en GitHub. Brisa nunca busca por su cuenta, y no descarga ni instala nada: ciérrala y cambia la app por la nueva, como se explica a continuación.
+Pulsa **Buscar actualizaciones** en Ajustes, o elígelo en el menú Brisa o en el menú ⋯ del panel de la barra. Si hay una versión nueva, **Actualizar Brisa** la descarga, cambia la app y la vuelve a abrir. Brisa nunca busca ni se actualiza por su cuenta.
+
+Antes de cambiar nada comprueba que la app nueva lleva el mismo certificado que las releases de Brisa, que nadie la ha modificado y que es la versión anunciada. Si algo no encaja, tu versión se queda como estaba. Funciona con Brisa en `/Applications` o `~/Applications`, desde la versión 1.12.0; para pasar de una anterior, instálala a mano una vez, como se explica a continuación.
 
 ### Descargar e instalar
 
@@ -282,7 +285,7 @@ Pulsa **Buscar actualizaciones** en Ajustes, o elígelo en el menú Brisa o en e
 3. Descomprímelo y mueve `Brisa.app` a tu carpeta Aplicaciones.
 
 > [!IMPORTANT]
-> Las releases llevan una firma local, sin identidad (*ad hoc*), y **no están notarizadas por Apple**, así que macOS puede bloquearlas en otros Mac. Distribuirlas sin avisos requiere un certificado *Developer ID* y notarización. Mientras tanto, en otro equipo lo recomendable es [compilar desde el código](#desde-el-código).
+> Las releases van firmadas con un certificado propio de Brisa, que no es de Apple, y **no están notarizadas por Apple**, así que macOS puede bloquearlas en otros Mac. Distribuirlas sin avisos requiere un certificado *Developer ID* y notarización. Mientras tanto, en otro equipo lo recomendable es [compilar desde el código](#desde-el-código).
 
 ### Numeración
 
@@ -297,13 +300,14 @@ Se usa [SemVer](https://semver.org/lang/es/), `MAYOR.MENOR.PARCHE`:
 1. Cambia `MARKETING_VERSION` en `project.yml` y suma 1 a `CURRENT_PROJECT_VERSION`.
 2. Añade la sección `## [X.Y.Z]` a `CHANGELOG.md`; será el texto de la release.
 3. Actualiza la tabla de arriba.
-4. Prepara los archivos en `dist/`, sin publicar nada:
+4. Ten el certificado «Brisa» en el llavero: las releases se firman siempre con el mismo, indicado en `Core/UpdateInstaller.swift`; si no, las versiones instaladas se negarán a actualizarse.
+5. Prepara los archivos en `dist/`, sin publicar nada:
 
    ```bash
    Tools/release.sh
    ```
 
-5. Guarda los cambios, súbelos a `main` y publica. Necesita [GitHub CLI](https://cli.github.com) con la sesión iniciada:
+6. Guarda los cambios, súbelos a `main` y publica. Necesita [GitHub CLI](https://cli.github.com) con la sesión iniciada:
 
    ```bash
    Tools/release.sh --publicar

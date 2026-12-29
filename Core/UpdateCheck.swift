@@ -1,7 +1,7 @@
 import Foundation
 
-/// Pregunta a GitHub cuál es la última versión publicada. Es la única conexión de Brisa y solo se hace cuando la persona la pide:
-/// no se programa, no descarga nada y no envía datos del Mac.
+/// Pregunta a GitHub cuál es la última versión publicada. Junto con `UpdateInstaller`, es la única conexión de Brisa, y solo
+/// cuando la persona la pide: no se programa y no envía datos del Mac.
 struct UpdateCheck: Sendable {
     enum Result: Equatable, Sendable {
         case current

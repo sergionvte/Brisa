@@ -2,6 +2,14 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.12.0]
+
+### Added
+- “Update Brisa” button, in Settings: when there’s a new version, it downloads it, replaces the app and opens it again. It first checks that the new app is signed by Brisa and is the version announced; if not, nothing changes.
+
+### Changed
+- Releases are now always signed with the same certificate, so macOS keeps the permissions from one version to the next. It asks for them one last time when you go to this version, which you need to install by hand.
+
 ## [1.11.1]
 
 ### Fixed
