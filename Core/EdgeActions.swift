@@ -19,8 +19,8 @@ struct EdgeActions: Equatable, Sendable {
         case slow, normal, fast
         fileprivate var factor: Double { switch self { case .slow: 0.6; case .normal: 1; case .fast: 1.6 } }
     }
-    /// Con dos toques.
-    enum Tap: String, CaseIterable, Sendable { case playPause, next, previous, mute, lastWindow, missionControl, lockScreen }
+    /// Con dos toques, o al entrar desde un borde.
+    enum Tap: String, CaseIterable, Sendable { case playPause, next, previous, mute, lastWindow, missionControl, lockScreen, notes }
 
     /// Lo que cambia en una app: hacer otra cosa o nada. Lo que no está sigue como en todas.
     enum Choice<Action: Hashable & Sendable>: Hashable, Sendable {
@@ -38,13 +38,15 @@ struct EdgeActions: Equatable, Sendable {
 
     var edges: [EdgeSlide.Edge: Slide] = [:]
     var corners: [CornerTap.Corner: Tap] = [:]
+    /// Al entrar rápido desde el borde hacia el centro. En pruebas: igual en todas las apps.
+    var flicks: [EdgeSlide.Edge: Tap] = [:]
     var speed = Speed.normal
     /// En el orden en que se añadieron.
     var apps: [App] = []
     /// Recorrer un borde entero mueve unas tres pantallas.
     var scrollPoints: Double { 3000 * speed.factor }
     var steps: [EdgeSlide.Edge: Double] { edges.mapValues { $0.step / speed.factor } }
-    var isEmpty: Bool { slides.isEmpty && taps.isEmpty }
+    var isEmpty: Bool { slides.isEmpty && taps.isEmpty && flicks.isEmpty }
     /// Lo que se usa en alguna app.
     var slides: Set<Slide> { Set(edges.values).union(apps.flatMap { $0.edges.values.compactMap(\.action) }) }
     var taps: Set<Tap> { Set(corners.values).union(apps.flatMap { $0.corners.values.compactMap(\.action) }) }
@@ -62,22 +64,22 @@ struct EdgeActions: Equatable, Sendable {
     static let sides = EdgeActions(edges: [.right: .volume, .left: .brightness])
     static let topAndBottom = EdgeActions(edges: [.top: .volume, .bottom: .brightness])
 
-    private static let keys = (edges: "edgeActions", corners: "cornerActions", speed: "edgeSpeed", apps: "edgeApps")
+    private static let keys = (edges: "edgeActions", corners: "cornerActions", flicks: "inwardActions", speed: "edgeSpeed", apps: "edgeApps")
 
     /// Antes de la 1.15 solo se elegía entre los laterales y los de arriba y abajo: se respeta lo que hubiera.
     static func load(from defaults: UserDefaults) -> EdgeActions {
-        guard let edges = defaults.dictionary(forKey: keys.edges) as? [String: String] else { return defaults.bool(forKey: "edgesAreHorizontal") ? topAndBottom : sides }
-        let corners = defaults.dictionary(forKey: keys.corners) as? [String: String] ?? [:]
-        func read<Place: RawRepresentable<String> & Hashable, Action: RawRepresentable<String>>(_ saved: [String: String]) -> [Place: Action] {
-            Dictionary(uniqueKeysWithValues: saved.compactMap { place, action in Place(rawValue: place).flatMap { place in Action(rawValue: action).map { (place, $0) } } })
+        guard defaults.dictionary(forKey: keys.edges) is [String: String] else { return defaults.bool(forKey: "edgesAreHorizontal") ? topAndBottom : sides }
+        func read<Place: RawRepresentable<String> & Hashable, Action: RawRepresentable<String>>(_ key: String) -> [Place: Action] {
+            Dictionary(uniqueKeysWithValues: (defaults.dictionary(forKey: key) as? [String: String] ?? [:]).compactMap { place, action in Place(rawValue: place).flatMap { place in Action(rawValue: action).map { (place, $0) } } })
         }
-        return EdgeActions(edges: read(edges), corners: read(corners), speed: defaults.string(forKey: keys.speed).flatMap(Speed.init) ?? .normal,
+        return EdgeActions(edges: read(keys.edges), corners: read(keys.corners), flicks: read(keys.flicks), speed: defaults.string(forKey: keys.speed).flatMap(Speed.init) ?? .normal,
                            apps: (defaults.array(forKey: keys.apps) as? [[String: Any]] ?? []).compactMap(App.init))
     }
 
     func save(to defaults: UserDefaults) {
         defaults.set(Dictionary(uniqueKeysWithValues: edges.map { ($0.rawValue, $1.rawValue) }), forKey: Self.keys.edges)
         defaults.set(Dictionary(uniqueKeysWithValues: corners.map { ($0.rawValue, $1.rawValue) }), forKey: Self.keys.corners)
+        defaults.set(Dictionary(uniqueKeysWithValues: flicks.map { ($0.rawValue, $1.rawValue) }), forKey: Self.keys.flicks)
         defaults.set(speed.rawValue, forKey: Self.keys.speed)
         defaults.set(apps.map(\.saved), forKey: Self.keys.apps)
     }

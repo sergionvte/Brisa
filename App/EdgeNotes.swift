@@ -204,6 +204,20 @@ extension Note {
         }
     }
 
+    /// Con un gesto del trackpad: las saca, y si nadie se acerca se recogen solas.
+    func toggle() {
+        guard tabs != nil, !isAway else { return }
+        waiting?.cancel()
+        waiting = nil
+        guard !model.isRevealed else { return reveal(false) }
+        reveal(true)
+        waiting = Task {
+            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            waiting = nil
+            reveal(false)
+        }
+    }
+
     private func reveal(_ shows: Bool) {
         guard shows != model.isRevealed else { return }
         shrinking?.cancel()

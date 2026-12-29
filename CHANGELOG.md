@@ -2,6 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [1.20.0]
+
+### Added
+- Experimental, off by default: move one finger in from an edge of the trackpad towards the center to show your notes or do any of the corner actions. Turn it on in Utilities → Edges.
+- “Show notes” is also available for two taps in a corner.
+
 ## [1.19.0]
 
 ### Added

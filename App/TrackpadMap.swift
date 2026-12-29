@@ -77,6 +77,7 @@ extension EdgeActions.Tap: TrackpadAction {
         case .lastWindow: String(localized: "Ventana anterior")
         case .missionControl: String(localized: "Mission Control")
         case .lockScreen: String(localized: "Bloquear la pantalla")
+        case .notes: String(localized: "Ver las notas")
         }
     }
     var symbol: String {
@@ -88,6 +89,7 @@ extension EdgeActions.Tap: TrackpadAction {
         case .lastWindow: "arrow.uturn.backward"
         case .missionControl: "rectangle.3.group.fill"
         case .lockScreen: "lock.fill"
+        case .notes: "note.text"
         }
     }
 }
@@ -152,6 +154,11 @@ struct TrackpadMap: View {
                     }
                     .buttonStyle(.pill)
                 }
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(alignment: .top, spacing: 28) { flicks }
+                    VStack(alignment: .leading, spacing: 10) { flicks }
+                }
             }
         }
     }
@@ -159,6 +166,15 @@ struct TrackpadMap: View {
     @ViewBuilder private var lists: some View {
         list(String(localized: "Bordes: desliza un dedo"), EdgeSlide.Edge.allCases, \.name, edgeSlot)
         list(String(localized: "Esquinas: toca dos veces"), CornerTap.Corner.allCases, \.name, cornerSlot)
+    }
+
+    /// Aún en pruebas: vale para todas las apps y viene apagado.
+    @ViewBuilder private var flicks: some View {
+        list(String(localized: "Hacia dentro (en pruebas)"), EdgeSlide.Edge.allCases, \.name) { edge in
+            Slot(choice: Binding { actions.flicks[edge].map { .does($0) } ?? .off } set: { actions.flicks[edge] = $0?.action }, shared: nil, isApp: false)
+        }
+        Text("Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo. Se parece a mover el puntero: si salta sin querer, apágalo.")
+            .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).frame(minWidth: 220, idealWidth: 280, maxWidth: .infinity, alignment: .leading)
     }
 
     private func edgeSlot(_ edge: EdgeSlide.Edge) -> Slot<EdgeActions.Slide> { slot(edge, \.edges, \.edges) }

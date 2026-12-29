@@ -9,6 +9,8 @@ struct EdgeSlide {
         case left, right, top, bottom
         var isSide: Bool { self == .left || self == .right }
         fileprivate var limits: Limits { isSide ? EdgeSlide.sides : EdgeSlide.topAndBottom }
+        /// Si el dedo se apoya justo en el borde.
+        func touches(_ touch: Touch) -> Bool { distance(touch) <= limits.startWidth }
         /// Lo recorrido a lo largo del borde y lo que lo separa de él.
         fileprivate func along(_ touch: Touch) -> Double { isSide ? touch.y : touch.x }
         fileprivate func distance(_ touch: Touch) -> Double {
@@ -109,7 +111,7 @@ final class EdgeControl: Sendable {
     enum Key: Int { case soundUp = 0, soundDown = 1, brightnessUp = 2, brightnessDown = 3, mute = 7, playPause = 16, next = 17, previous = 18, lightUp = 21, lightDown = 22 }
     /// Lo que no es una tecla. Los pasos son positivos hacia arriba o hacia la derecha.
     enum Command: Equatable, Sendable {
-        case seek(Int), desktop(Int), windows(Int), windowsEnd, lastWindow, missionControl, lockScreen
+        case seek(Int), desktop(Int), windows(Int), windowsEnd, lastWindow, missionControl, lockScreen, notes
         case tabs(Int), undo(Int), cursor(Int, byLines: Bool)
         /// En puntos; positivo sube.
         case scroll(Int)
@@ -119,6 +121,7 @@ final class EdgeControl: Sendable {
         /// Lo de la app que estaba delante al empezar el gesto: no cambia a mitad.
         var actions: EdgeActions
         var slide: EdgeSlide
+        var flick: InwardFlick
         var isTouching = false
         /// Lo de la app que ha pasado delante, hasta el gesto siguiente.
         var next: EdgeActions?
@@ -150,7 +153,7 @@ final class EdgeControl: Sendable {
          perform: @escaping @Sendable (Command) -> Void = { _ in }, hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer,
          isNatural: @escaping @Sendable () -> Bool = { EdgeControl.isNatural() }, vibrate: (@Sendable (Vibration) -> Void)? = nil) {
         let first = actions.resolved(for: nil)
-        state = Mutex(State(actions: first, slide: EdgeSlide(edges: first.edges.keys, steps: first.steps)))
+        state = Mutex(State(actions: first, slide: EdgeSlide(edges: first.edges.keys, steps: first.steps), flick: InwardFlick(edges: actions.flicks.keys)))
         corners = CornerWatch(active: Set(first.corners.keys))
         (self.pressFine, self.isFine, self.isNatural) = (pressFine, isFine, isNatural)
         (self.all, self.canStart, self.press, self.perform, self.hold, self.vibrate) = (actions, canStart, press, perform, hold, vibrate)
@@ -179,6 +182,13 @@ final class EdgeControl: Sendable {
     func touchesChanged(_ touches: [EdgeSlide.Touch], at time: TimeInterval) {
         let actions = begin(touches)
         if !actions.corners.isEmpty, let corner = corners.update(touches, at: time, canStart: canStart), let action = actions.corners[corner] {
+            tapped(action)
+            vibrate?(.step)
+            vibrate?(.end)
+        }
+        if !actions.flicks.isEmpty, let edge = state.withLock({ state in
+            state.flick.update(touches, at: time) { !(touches.first.map(corners.contains) ?? false) && canStart() }
+        }), let action = actions.flicks[edge] {
             tapped(action)
             vibrate?(.step)
             vibrate?(.end)
@@ -251,6 +261,7 @@ final class EdgeControl: Sendable {
         case .lastWindow: perform(.lastWindow)
         case .missionControl: perform(.missionControl)
         case .lockScreen: perform(.lockScreen)
+        case .notes: perform(.notes)
         }
     }
 

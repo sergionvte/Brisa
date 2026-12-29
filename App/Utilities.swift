@@ -296,6 +296,7 @@ final class Utilities {
             typealias Lock = @convention(c) () -> Int32
             let lock: Lock? = Spaces.symbol("SACLockScreenImmediate", in: "/System/Library/PrivateFrameworks/login.framework/Versions/Current/login")
             if let lock { _ = lock() } else { NSSound.beep() }
+        case .notes: if edgeNotes { notes.toggle() } else { NSSound.beep() }
         }
     }
 

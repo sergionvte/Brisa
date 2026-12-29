@@ -1891,6 +1891,16 @@
         }
       }
     },
+    "Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo. Se parece a mover el puntero: si salta sin querer, apágalo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move one finger in from the edge towards the center, quickly and in a straight line, then lift it. It’s similar to moving the pointer: if it goes off by accident, turn it off."
+          }
+        }
+      }
+    },
     "Enviando a Notas…": {
       "localizations": {
         "en": {
@@ -2127,6 +2137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It has changed since the search."
+          }
+        }
+      }
+    },
+    "Hacia dentro (en pruebas)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inwards (experimental)"
           }
         }
       }
@@ -3407,6 +3427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "To sync, turn on Notes under Brisa in Automation."
+          }
+        }
+      }
+    },
+    "Para ver las notas, enciende también Notas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To show notes, turn on Notes too."
           }
         }
       }
@@ -4777,6 +4807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show in Finder"
+          }
+        }
+      }
+    },
+    "Ver las notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show notes"
           }
         }
       }

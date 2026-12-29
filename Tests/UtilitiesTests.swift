@@ -763,6 +763,77 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(keys.withLock { $0 }.count, 3)
     }
 
+    // MARK: Hacia dentro
+
+    /// Un dedo que pasa por esos puntos, a uno cada `every` segundos, y se levanta.
+    private func flick(_ points: [(Double, Double)], every: Double = 0.02, edges: [EdgeSlide.Edge] = EdgeSlide.Edge.allCases, canStart: Bool = true) -> EdgeSlide.Edge? {
+        var flick = InwardFlick(edges: edges)
+        for (index, point) in points.enumerated() {
+            XCTAssertNil(flick.update([.init(id: 1, x: point.0, y: point.1)], at: Double(index) * every) { canStart }, "Solo se sabe al levantar el dedo")
+        }
+        return flick.update([], at: Double(points.count) * every) { canStart }
+    }
+
+    func testInwardFlickWorksFromEveryEdge() {
+        let path = [0.01, 0.06, 0.14, 0.22, 0.3]
+        XCTAssertEqual(flick(path.map { ($0, 0.5) }), .left)
+        XCTAssertEqual(flick(path.map { (1 - $0, 0.5) }), .right)
+        XCTAssertEqual(flick(path.map { (0.5, $0) }), .bottom)
+        XCTAssertEqual(flick(path.map { (0.5, 1 - $0) }), .top)
+        XCTAssertNil(flick(path.map { ($0, 0.5) }, edges: [.right]), "Ese borde está apagado")
+        XCTAssertNil(flick(path.map { ($0, 0.5) }, canStart: false))
+    }
+
+    func testMovingThePointerIsNotAnInwardFlick() {
+        let path = [0.01, 0.06, 0.14, 0.22, 0.3]
+        XCTAssertNil(flick(path.map { ($0, 0.5) }, every: 0.08), "Despacio")
+        XCTAssertNil(flick(path.map { ($0 / 3, 0.5) }), "Corto")
+        XCTAssertNil(flick(path.map { ($0, 0.5 + $0) }), "Torcido")
+        XCTAssertNil(flick(path.map { ($0 + 0.2, 0.5) }), "No empieza en el borde")
+        XCTAssertNil(flick((path + [0.2]).map { ($0, 0.5) }), "Vuelve atrás")
+        XCTAssertNil(flick([0.3, 0.4, 0.5, 0.6, 0.7].map { (0.01, $0) }), "A lo largo del borde")
+        XCTAssertNil(flick((path + Array(repeating: 0.3, count: 12)).map { ($0, 0.5) }), "Se queda apoyado")
+    }
+
+    /// Con dos dedos es el centro de notificaciones de macOS.
+    func testTwoFingersAreNeverAnInwardFlick() {
+        var flick = InwardFlick(edges: [.right])
+        _ = flick.update([.init(id: 1, x: 0.99, y: 0.5)], at: 0) { true }
+        _ = flick.update([.init(id: 1, x: 0.9, y: 0.5), .init(id: 2, x: 0.95, y: 0.6)], at: 0.02) { true }
+        _ = flick.update([.init(id: 1, x: 0.7, y: 0.5)], at: 0.04) { true }
+        XCTAssertNil(flick.update([], at: 0.06) { true })
+    }
+
+    func testInwardFlickAndSlideDoNotMix() {
+        let keys = Mutex<[EdgeControl.Key]>([]), seen = Mutex<[EdgeControl.Command]>([])
+        let control = EdgeControl(.init(edges: [.right: .volume], corners: [.topRight: .mute], flicks: [.right: .notes]), canStart: { true }, press: { key in keys.withLock { $0.append(key) } },
+                                  isFine: { false }, perform: { command in seen.withLock { $0.append(command) } }, hold: { _ in })
+        func run(_ points: [(Double, Double)]) {
+            for (index, point) in points.enumerated() { control.touchesChanged([.init(id: 1, x: point.0, y: point.1)], at: Double(index) * 0.02) }
+            control.touchesChanged([], at: Double(points.count) * 0.02)
+        }
+        run([0.3, 0.36, 0.42, 0.5].map { (0.99, $0) })
+        XCTAssertFalse(keys.withLock { $0 }.isEmpty)
+        XCTAssertTrue(seen.withLock { $0 }.isEmpty)
+        keys.withLock { $0 = [] }
+        for _ in 0..<2 { run([0.99, 0.94, 0.86, 0.78, 0.7].map { ($0, 0.5) }) }
+        XCTAssertEqual(seen.withLock { $0 }, [.notes, .notes])
+        run([0.99, 0.94, 0.86, 0.78, 0.7].map { ($0, 0.99) })
+        XCTAssertEqual(seen.withLock { $0 }.count, 2, "Empieza en una esquina en uso")
+        XCTAssertTrue(keys.withLock { $0 }.isEmpty)
+    }
+
+    func testInwardFlicksAreOffUntilChosenAndSaved() throws {
+        let name = "BrisaTests.\(UUID().uuidString)", defaults = try XCTUnwrap(UserDefaults(suiteName: name))
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertTrue(EdgeActions.load(from: defaults).flicks.isEmpty)
+        let actions = EdgeActions(flicks: [.left: .notes])
+        XCTAssertFalse(actions.isEmpty)
+        actions.save(to: defaults)
+        XCTAssertEqual(EdgeActions.load(from: defaults), actions)
+        XCTAssertEqual(actions.resolved(for: "a").flicks, [.left: .notes])
+    }
+
     // MARK: Bloqueo del teclado
 
     @MainActor func testKeyboardLockDropsKeysAndNothingElse() throws {

@@ -223,6 +223,7 @@ Se activan en la sección Utilidades o desde la barra de menús. Cada una tiene 
 - Cambiar de canción y de escritorio ocurre una vez por deslizamiento. Con las ventanas, eliges al deslizar y vas a la elegida al levantar el dedo. Si una esquina está en uso, los toques ahí no hacen clic en lo que haya debajo, pero apretar sí, y un deslizamiento que empieza en ella no cuenta como borde.
 - Cambiar de pestaña, deshacer y mover el cursor mandan los atajos de siempre (⌃ Tab, ⌘ Z, ⇧ ⌘ Z y las flechas) a la app que está delante, así que dependen de ella: algunas rehacen con otro. Con el teclado bloqueado no se manda nada. Recorrer la página mueve lo que haya bajo el puntero. En los laterales va en el mismo sentido que con dos dedos, según el «Desplazamiento natural» de macOS y lo que invierta Brisa; en los de arriba y abajo, avanza hacia la derecha.
 - Si una app tiene bordes propios, cuenta la que está delante al apoyar el dedo, aunque aparezca otra a mitad del gesto. macOS avisa a Brisa de cuál es al cambiar; si no has añadido ninguna, Brisa ni siquiera escucha. Al añadir un navegador, el borde de abajo empieza cambiando de pestaña, y en una app que abre texto sin formato, deshaciendo; se puede cambiar.
+- En pruebas y apagado de serie: entra con un dedo desde un borde hacia el centro, rápido y recto, y levántalo para ver las notas o hacer cualquiera de las acciones de las esquinas, igual en todas las apps. Se parece mucho a mover el puntero; ante la duda, Brisa no hace nada.
 - Con ⌥, el volumen cambia sin el indicador de macOS: macOS no hace caso a los cuartos de paso que piden otras apps, así que Brisa pone el nivel directamente. Con mucha luz en la habitación, macOS apaga la del teclado y no deja cambiarla.
 - Adelantar va de 5 en 5 segundos. Se lo pide a lo que macOS tenga en «Ahora suena», con `MediaRemote`, un framework privado de Apple, y depende de que la app lo acepte. Si Música o Spotify no lo aceptan, Brisa se lo pide directamente, y macOS pide el permiso de Automatización la primera vez. Si no lo acepta YouTube en Safari, mueve la barra del vídeo, que tiene que estar en la pestaña visible de alguna ventana. Brisa no puede ver qué está sonando.
 - Al cambiar de ventana, un toque rápido vuelve a la anterior sin que se vea el panel. Con el panel abierto: Mayúsculas va hacia atrás, las flechas se mueven, Intro o Espacio eligen, Esc cancela y Suprimir cierra la ventana. También se puede elegir o cerrar con el ratón.
@@ -255,6 +256,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **1.20.0** | macOS 26 o posterior | Entrar desde un borde del trackpad, en pruebas: [ver cambios](CHANGELOG.md#1200) |
 | **1.19.0** | macOS 26 o posterior | Más acciones en los bordes del trackpad, y distintas en cada app: [ver cambios](CHANGELOG.md#1190) |
 | **1.17.0** | macOS 26 o posterior | Liberar espacio en dos clics: [ver cambios](CHANGELOG.md#1170) |
 | **1.16.1** | macOS 26 o posterior | Las notas del borde ya se ocultan a pantalla completa: [ver cambios](CHANGELOG.md#1161) |
