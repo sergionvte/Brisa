@@ -201,6 +201,16 @@
         }
       }
     },
+    "%lld elementos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld items"
+          }
+        }
+      }
+    },
     "%lld simuladores lo necesitan": {
       "localizations": {
         "en": {
@@ -237,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 unpushed commit"
+          }
+        }
+      }
+    },
+    "1 elemento": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 item"
           }
         }
       }
@@ -711,6 +731,26 @@
         }
       }
     },
+    "Arrastra archivos hasta aquí": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag files here"
+          }
+        }
+      }
+    },
+    "Arrastra archivos hasta el borde para tenerlos a mano. Se quedan en su sitio, y al moverlos el estante los sigue.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag files to the edge to keep them at hand. They stay where they are, and the shelf follows them when you move them."
+          }
+        }
+      }
+    },
     "Arriba derecha": {
       "localizations": {
         "en": {
@@ -727,6 +767,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Top left"
+          }
+        }
+      }
+    },
+    "Arrástralo para sacarlos todos juntos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag it to take them all out together"
           }
         }
       }
@@ -1971,6 +2021,16 @@
         }
       }
     },
+    "En %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In %@"
+          }
+        }
+      }
+    },
     "En Notas, al día": {
       "localizations": {
         "en": {
@@ -2141,6 +2201,46 @@
         }
       }
     },
+    "Estante": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shelf"
+          }
+        }
+      }
+    },
+    "Estante de archivos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File shelf"
+          }
+        }
+      }
+    },
+    "Estante, %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shelf, %lld"
+          }
+        }
+      }
+    },
+    "Estante, vacío": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shelf, empty"
+          }
+        }
+      }
+    },
     "Está al límite": {
       "localizations": {
         "en": {
@@ -2157,6 +2257,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It’s locked in Finder."
+          }
+        }
+      }
+    },
+    "Está en la papelera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s in the Trash"
           }
         }
       }
@@ -2817,6 +2927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "What’s highlighted only changes with %@ in front."
+          }
+        }
+      }
+    },
+    "Los archivos se quedan donde están.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files stay where they are."
           }
         }
       }
@@ -4151,6 +4271,26 @@
         }
       }
     },
+    "Quitar del estante": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from shelf"
+          }
+        }
+      }
+    },
+    "Quitar los que no están": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove missing ones"
+          }
+        }
+      }
+    },
     "Qué apps ver": {
       "localizations": {
         "en": {
@@ -4351,6 +4491,16 @@
         }
       }
     },
+    "Sacar todos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take all out"
+          }
+        }
+      }
+    },
     "Salir de Brisa": {
       "localizations": {
         "en": {
@@ -4457,6 +4607,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stays in the menu bar without opening the window."
+          }
+        }
+      }
+    },
+    "Se quedan en su sitio. Luego los sacas a donde quieras.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They stay where they are. Then take them out wherever you like."
           }
         }
       }
@@ -4941,6 +5101,16 @@
         }
       }
     },
+    "Suelta aquí": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drop here"
+          }
+        }
+      }
+    },
     "Sus simuladores no funcionarán hasta que los descargues otra vez en Xcode.": {
       "localizations": {
         "en": {
@@ -5281,6 +5451,16 @@
         }
       }
     },
+    "Vaciar el estante": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty the shelf"
+          }
+        }
+      }
+    },
     "Ventana anterior": {
       "localizations": {
         "en": {
@@ -5597,6 +5777,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It’s no longer where it was."
+          }
+        }
+      }
+    },
+    "Ya no se encuentra": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t be found anymore"
           }
         }
       }

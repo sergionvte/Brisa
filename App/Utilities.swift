@@ -82,6 +82,12 @@ final class Utilities {
             notes.isOnLeft = notesOnLeft
         }
     }
+    var edgeShelf: Bool {
+        didSet {
+            defaults.set(edgeShelf, forKey: "edgeShelf")
+            notes.hasShelf = edgeShelf
+        }
+    }
     var notesHideInFullScreen: Bool {
         didSet {
             defaults.set(notesHideInFullScreen, forKey: "notesHideInFullScreen")
@@ -158,6 +164,7 @@ final class Utilities {
         edgesVibrate = defaults.object(forKey: "edgesVibrate") as? Bool ?? true
         edgeNotes = defaults.bool(forKey: "edgeNotes")
         notesOnLeft = defaults.bool(forKey: "notesOnLeft")
+        edgeShelf = defaults.object(forKey: "edgeShelf") as? Bool ?? true
         notesHideInFullScreen = defaults.bool(forKey: "notesHideInFullScreen")
         windowSwitcher = defaults.bool(forKey: "windowSwitcher")
         if let key = defaults.object(forKey: "switcherKey") as? Int {
@@ -178,7 +185,7 @@ final class Utilities {
         applyInput()
         SystemSwitcher.recover()
         applySwitcher()
-        (notes.hidesInFullScreen, notes.isOnLeft) = (notesHideInFullScreen, notesOnLeft)
+        (notes.hidesInFullScreen, notes.isOnLeft, notes.hasShelf) = (notesHideInFullScreen, notesOnLeft, edgeShelf)
         if edgeNotes { notes.start() }
         MenuBarIcons.shared.launch()
     }

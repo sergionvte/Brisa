@@ -2,6 +2,19 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.2.0]
+
+Edge notes now have a shelf next to them, to keep files at hand while you move them around.
+
+### Added
+- File shelf: drag files or folders to the edge of the screen and drop them on “Shelf”. They stay where they are; Brisa only remembers them.
+- Drag them out of the shelf, one by one or all together, to a folder, an email or a chat. They stay on the shelf, which follows them to their new place, even if they’re renamed.
+- Double-click to open one, or right-click to show it in Finder or remove it from the shelf. Removing it never deletes the file.
+- It can be turned off in Utilities → Edge notes.
+
+### Changed
+- Edge notes open taller, with room for more lines.
+
 ## [2.1.0]
 
 Checkboxes in edge notes are now real checkboxes in the Notes app.

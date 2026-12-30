@@ -1,0 +1,132 @@
+import Darwin
+import Foundation
+import Observation
+
+/// Un archivo del estante. Se guarda una marca, no el archivo: si se mueve o cambia de nombre en el mismo disco, la marca lo encuentra.
+struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
+    enum State: String, Codable, Sendable { case here, trashed, missing }
+    var id = UUID()
+    var bookmark: Data
+    var path: String
+    /// El número que le da el disco, que no cambia al moverlo ni se repite.
+    var number: UInt64
+    var state = State.here
+
+    var url: URL { URL(filePath: path) }
+    var name: String { FileManager.default.displayName(atPath: path) }
+
+    init?(_ url: URL) {
+        guard url.isFileURL, let mark = try? url.bookmarkData(), let info = Self.info(url.path) else { return nil }
+        (bookmark, path, number) = (mark, url.standardizedFileURL.path, info.st_ino)
+    }
+
+    private static func info(_ path: String) -> stat? {
+        var info = stat()
+        return lstat(path, &info) == 0 ? info : nil
+    }
+    /// macOS prefiere lo que haya en el sitio de antes, aunque sea otro archivo. Si el nuestro sigue en ese disco, manda el nuestro.
+    private static func path(of number: UInt64, on disk: dev_t) -> String? {
+        let handle = open("/.vol/\(disk)/\(number)", O_EVTONLY | O_NOFOLLOW)
+        guard handle >= 0 else { return nil }
+        defer { close(handle) }
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        guard fcntl(handle, F_GETPATH, &buffer) == 0 else { return nil }
+        return String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+    }
+    /// La versión de antes, que algunas apps apartan un momento al guardar.
+    private static func isLeftover(_ url: URL) -> Bool { url.pathComponents.contains { $0.hasPrefix(".DocumentRevisions") || $0 == "TemporaryItems" || $0.hasPrefix("(A Document Being Saved") } }
+    private static func isTrashed(_ url: URL) -> Bool { url.pathComponents.contains { $0 == ".Trash" || $0 == ".Trashes" } }
+
+    /// Dónde está ahora. Nunca pide contraseñas ni conecta discos.
+    func located() -> ShelfItem {
+        var item = self, isStale = false
+        guard let found = try? URL(resolvingBookmarkData: bookmark, options: [.withoutUI, .withoutMounting], bookmarkDataIsStale: &isStale),
+              let info = Self.info(found.path) else {
+            item.state = .missing
+            return item
+        }
+        var place = found
+        if info.st_ino != number {
+            if let moved = Self.path(of: number, on: info.st_dev).map({ URL(filePath: $0) }), !Self.isTrashed(moved), !Self.isLeftover(moved) { place = moved } else {
+                // Guardado de nuevo por su app: el de ahora es el bueno.
+                item.number = info.st_ino
+            }
+            isStale = true
+        }
+        item.path = place.standardizedFileURL.path
+        item.state = Self.isTrashed(place) ? .trashed : .here
+        if isStale, let fresh = try? place.bookmarkData() { item.bookmark = fresh }
+        return item
+    }
+}
+
+/// Los archivos que se tienen a mano en el borde. Quitar uno del estante nunca toca el archivo.
+@MainActor @Observable final class ShelfStore {
+    static let shared = ShelfStore(file: .applicationSupportDirectory.appending(path: "Brisa/estante.json"))
+
+    private(set) var items: [ShelfItem] = []
+    @ObservationIgnored private let file: URL
+    @ObservationIgnored private var isLoaded = false
+    @ObservationIgnored private var checking: Task<Void, Never>?
+
+    init(file: URL) { self.file = file }
+
+    /// Solo lee la lista: los archivos no se miran hasta abrir el estante.
+    func load() {
+        guard !isLoaded else { return }
+        isLoaded = true
+        guard let data = try? Data(contentsOf: file) else { return }
+        if let saved = try? JSONDecoder().decode([ShelfItem].self, from: data) { items = saved } else {
+            // No se entiende: se aparta en vez de escribir encima.
+            try? FileManager.default.moveItem(at: file, to: file.deletingPathExtension().appendingPathExtension("\(Int(Date.now.timeIntervalSince1970)).json"))
+        }
+    }
+    private func save() {
+        guard isLoaded, let data = try? JSONEncoder().encode(items) else { return }
+        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try? data.write(to: file, options: .atomic)
+        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+    }
+
+    /// Los nuevos van delante. Uno que ya estaba no se repite.
+    func add(_ urls: [URL]) async {
+        let new = await inBackground(.userInitiated) { urls.compactMap(ShelfItem.init) }
+        await locate()
+        var paths = Set(items.map(\.path))
+        let added = new.filter { paths.insert($0.path).inserted }
+        guard !added.isEmpty else { return }
+        items = added + items
+        save()
+    }
+    func remove(_ ids: Set<ShelfItem.ID>) {
+        items.removeAll { ids.contains($0.id) }
+        save()
+    }
+
+    /// Vuelve a buscar cada archivo.
+    func locate() async {
+        let old = items
+        guard !old.isEmpty else { return }
+        let found = await inBackground(.userInitiated) { old.map { $0.located() } }
+        // Entretanto se pudo quitar o añadir alguno.
+        let fresh = Dictionary(found.map { ($0.id, $0) }) { first, _ in first }, now = items.map { fresh[$0.id] ?? $0 }
+        guard now != items else { return }
+        items = now
+        save()
+    }
+    /// Tras soltarlos en otro sitio: Finder tarda en moverlos, y más si son grandes.
+    func locateSoon() {
+        checking?.cancel()
+        checking = Task { [weak self] in
+            for wait in [0.4, 1.6, 6] {
+                guard (try? await Task.sleep(for: .seconds(wait))) != nil else { return }
+                await self?.locate()
+            }
+        }
+    }
+
+    /// Los que se pueden arrastrar, buscados en este momento.
+    func ready(_ ids: [ShelfItem.ID]) -> [ShelfItem] {
+        items.filter { ids.contains($0.id) }.map { $0.located() }.filter { $0.state == .here }
+    }
+}

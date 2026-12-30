@@ -38,6 +38,10 @@ extension Note {
         /// Todo se refleja: el dibujo, el movimiento y dónde cuenta el puntero.
         fileprivate(set) var isOnLeft = false
         fileprivate(set) var drag: Drag?
+        fileprivate(set) var hasShelf = true
+        fileprivate(set) var isShelfOpen = false
+        /// Hay archivos encima, a punto de soltarse.
+        fileprivate(set) var isReceiving = false
     }
     /// La pestaña que se está arrastrando: de dónde salió, cuánto se ha movido y el sitio que le toca.
     @MainActor struct Drag: Equatable {
@@ -53,7 +57,7 @@ extension Note {
 
     private static let shut = EdgeTabs.mark, wide = 170.0
     let model = Model()
-    private let store = NotesStore.shared
+    private let store = NotesStore.shared, shelf = ShelfStore.shared
     private var tabs: NSPanel?
     private var note: NotePanel?
     private var waiting: Task<Void, Never>?
@@ -73,6 +77,13 @@ extension Note {
         set { if newValue != isOnLeft { remake { model.isOnLeft = newValue } } }
     }
 
+    var hasShelf: Bool {
+        get { model.hasShelf }
+        set { if newValue != hasShelf { remake { model.hasShelf = newValue } } }
+    }
+    /// Se está sacando algo del estante: la tarjeta espera aunque se pulse en otra ventana.
+    private var isTakingOut = false
+
     private func remake(_ change: () -> Void) {
         let isShown = tabs != nil
         if isShown {
@@ -86,6 +97,7 @@ extension Note {
     func start() {
         guard tabs == nil else { return }
         store.load()
+        shelf.load()
         store.watchVisits()
         Pointer.worksInBackground
         showTabs()
@@ -134,13 +146,14 @@ extension Note {
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, false)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
-        let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() },
+        let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, shelf: shelf, openShelf: { [weak self] in self?.openShelf() }, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() },
                                                        drag: { [weak self] in self?.drag($0, by: $1) }, drop: { [weak self] in self?.drop() },
                                                        move: { [weak self] in self?.store.move($0, to: $1) }).themed()))
         view.sizingOptions = []
         view.isOnLeft = isOnLeft
         view.pointer = { [weak self] in self?.pointer($0) }
         view.isRevealed = { [weak self] in self.map { $0.model.isRevealed || $0.isLeaving } ?? false }
+        if hasShelf { view.drops = drops { [weak self] in self?.receive($0) } }
         panel.contentView = view
         tabs = panel
         place()
@@ -156,7 +169,7 @@ extension Note {
         tabs?.contentView = nil
         tabs = nil
         settle()
-        (model.isRevealed, model.hovered) = (false, nil)
+        (model.isRevealed, model.hovered, model.isReceiving) = (false, nil, false)
     }
 
     func stop() {
@@ -191,15 +204,20 @@ extension Note {
     private func place() {
         guard let tabs, let area = screen?.visibleFrame else { return }
         let resting = EdgeTabs.height(of: max(store.book.onEdge.count, 1)), top = (area.midY + resting / 2).rounded() + EdgeTabs.air
-        let rows = store.book.onEdge.count + 1 + (store.book.others.isEmpty ? 0 : 1)
-        let height = (model.isRevealed ? EdgeTabs.height(of: rows) : resting) + 2 * EdgeTabs.air, width = model.isRevealed ? Self.wide : Self.shut
+        // En reposo el estante también asoma, así que el panel llega hasta él.
+        let height = (model.isRevealed || hasShelf ? EdgeTabs.height(of: shelfRow + (hasShelf ? 1 : 0)) : resting) + 2 * EdgeTabs.air, width = model.isRevealed ? Self.wide : Self.shut
         tabs.setFrame(NSRect(x: isOnLeft ? area.minX : area.maxX - width, y: top - height, width: width, height: height), display: true)
     }
+
+    /// Debajo de las notas, de «Más…» y de «Nueva».
+    private var shelfRow: Int { store.book.onEdge.count + 1 + (store.book.others.isEmpty ? 0 : 1) }
 
     // MARK: Puntero
 
     /// Distancia desde arriba, o nulo al salir.
     private func pointer(_ y: Double?) {
+        // Con archivos en la mano manda `receive`.
+        if model.isReceiving { return }
         if model.drag != nil {
             // Con una pestaña en la mano no se recogen. Si macOS cortó el gesto sin avisar, se suelta aquí.
             if !isDropping && NSEvent.pressedMouseButtons & 1 == 0 { drop() }
@@ -306,6 +324,55 @@ extension Note {
         }
     }
 
+    // MARK: Estante
+
+    private func drops(_ entered: @escaping (Bool) -> Void) -> Drops {
+        Drops(entered: entered) { [weak self] urls in
+            guard let self else { return }
+            entered(false)
+            Task {
+                await self.shelf.add(urls)
+                // Que se vea que han llegado; si el puntero se queda cerca, siguen fuera.
+                guard self.model.isRevealed else { return }
+                (self.tabs?.contentView as? EdgeView)?.look()
+                self.peek(for: 2)
+            }
+        }
+    }
+
+    /// Al llegar con archivos salen al momento, para que haya dónde soltarlos.
+    private func receive(_ isIn: Bool) {
+        waiting?.cancel()
+        waiting = nil
+        (model.isReceiving, model.hovered) = (isIn, isIn ? shelfRow : model.hovered)
+        if isIn { return reveal(true) }
+        waiting = Task {
+            guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
+            waiting = nil
+            reveal(false)
+        }
+    }
+
+    private func openShelf() {
+        waiting?.cancel()
+        waiting = nil
+        let row = shelfRow, wasOpen = model.isShelfOpen
+        reveal(false)
+        close()
+        if wasOpen { return }
+        model.isShelfOpen = true
+        Task { await shelf.locate() }
+        let host = present(AnyView(ShelfView(store: shelf, model: model, pin: { [weak self] in self?.model.isPinned.toggle() }, close: { [weak self] in self?.close() },
+                                             dragging: { [weak self] in self?.takeOut($0) }).themed()), size: ShelfView.size, row: row) {}
+        host?.drops = drops { [weak self] in self?.model.isReceiving = $0 }
+    }
+
+    private func takeOut(_ isStarting: Bool) {
+        isTakingOut = isStarting
+        // Se soltó en una app que ahora está delante: la tarjeta ya no pinta nada ahí.
+        if !isStarting, !model.isPinned, note?.isKeyWindow == false { close() }
+    }
+
     // MARK: Nota
 
     private func add() {
@@ -321,18 +388,26 @@ extension Note {
         reveal(false)
         if store.openID == id, note != nil { return close() }
         close()
-        guard let area = screen?.visibleFrame else { return }
+        guard screen != nil else { return }
         store.opened(id)
-        let size = NoteView.size, panel = NotePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
+        present(AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
+                                 move: { [weak self] in self?.move(id, by: $0) }, close: { [weak self] in self?.close() }).themed()), size: NoteView.size, row: row) { [weak self] in self?.store.attended() }
+        // Una nota nueva empieza por el título; Intro pasa al texto.
+        if store.book[id]?.content.isBlank == true, let title = note?.contentView.flatMap(Self.titleField) { note?.makeFirstResponder(title) }
+    }
+
+    /// La tarjeta sale de su pestaña y se queda junto al borde.
+    @discardableResult private func present(_ view: AnyView, size: CGSize, row: Int?, approached: @escaping () -> Void) -> NoteHost? {
+        guard let area = screen?.visibleFrame else { return nil }
+        let host = NoteHost(rootView: view, approached: approached), panel = NotePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .floating
         panel.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, true)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
         panel.isMovableByWindowBackground = true
-        panel.leave = { [weak self] in if self?.model.isPinned == false { self?.close() } }
+        panel.leave = { [weak self] in if self?.model.isPinned == false, self?.isTakingOut == false { self?.close() } }
         panel.cancel = { [weak self] in self?.close() }
-        panel.contentView = NoteHost(rootView: AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
-                                                                      move: { [weak self] in self?.move(id, by: $0) }, close: { [weak self] in self?.close() }).themed()), approached: { [weak self] in self?.store.attended() })
+        panel.contentView = host
         let place = NSRect(x: isOnLeft ? area.minX + 18 : area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height)
         panel.setFrame(place, display: false)
         panel.alphaValue = 0
@@ -341,10 +416,9 @@ extension Note {
         panel.displayIfNeeded()
         note = panel
         panel.makeKeyAndOrderFront(nil)
-        // Una nota nueva empieza por el título; Intro pasa al texto.
-        if store.book[id]?.content.isBlank == true, let title = panel.contentView.flatMap(Self.titleField) { panel.makeFirstResponder(title) }
         panel.motion = NoteMotion(panel, from: away(from: place, row: row), isOnLeft: isOnLeft)
         panel.motion?.run(to: 1)
+        return host
     }
 
     private func close() {
@@ -356,10 +430,11 @@ extension Note {
         note.makeFirstResponder(nil)
         // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
         note.contentView = note.contentView.flatMap(Self.picture)
-        let id = store.openID
-        store.closed()
+        let from = model.isShelfOpen ? shelfRow : store.openID.flatMap(row)
+        (model.isShelfOpen, model.isReceiving, isTakingOut) = (false, false, false)
+        if store.openID != nil { store.closed() }
         place()
-        note.motion?.leave(to: away(from: note.frame, row: id.flatMap(row))) {
+        note.motion?.leave(to: away(from: note.frame, row: from)) {
             note.orderOut(nil)
             note.contentView = nil
             note.motion = nil
@@ -392,6 +467,35 @@ extension Note {
     /// Los botones responden al primer clic aunque la ventana no sea la activa.
     fileprivate class FirstClickView: NSHostingView<AnyView> {
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        /// Archivos que se arrastran hasta aquí desde otra app.
+        var drops: Drops? { didSet { if drops == nil { unregisterDraggedTypes() } else { registerForDraggedTypes([.fileURL]) } } }
+        /// Nunca «mover»: el archivo se queda donde está. Lo que sale del propio estante no vuelve a entrar.
+        private func answer(_ info: NSDraggingInfo) -> NSDragOperation {
+            guard drops != nil, info.draggingSource == nil else { return [] }
+            return [.generic, .link, .copy].first { info.draggingSourceOperationMask.contains($0) } ?? []
+        }
+        override func draggingEntered(_ info: NSDraggingInfo) -> NSDragOperation {
+            let answer = answer(info)
+            if answer != [] { drops?.entered(true) }
+            return answer
+        }
+        override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { answer(info) }
+        override func draggingExited(_ info: NSDraggingInfo?) { if info?.draggingSource == nil { drops?.entered(false) } }
+        override func prepareForDragOperation(_ info: NSDraggingInfo) -> Bool { answer(info) != [] }
+        override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
+            let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+            guard !urls.isEmpty else {
+                drops?.entered(false)
+                return false
+            }
+            drops?.dropped(urls)
+            return true
+        }
+    }
+    fileprivate struct Drops {
+        let entered: (Bool) -> Void
+        let dropped: ([URL]) -> Void
     }
 
     private final class EdgeView: FirstClickView {
@@ -614,6 +718,8 @@ struct EdgeTabs: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let model: EdgeNotes.Model
     let store: NotesStore
+    let shelf: ShelfStore
+    let openShelf: () -> Void
     let open: (Note.ID) -> Void
     let add: () -> Void
     let drag: (Note.ID, Double) -> Void
@@ -644,6 +750,21 @@ struct EdgeTabs: View {
             // Sin notas es la que asoma, para enseñar dónde están.
             Button(action: add) { label(notes.isEmpty ? theme.accent : nil) { Label("Nueva", systemImage: "plus") } }
                 .modifier(slide(notes.count + more, hides: !notes.isEmpty))
+            if model.hasShelf {
+                let count = shelf.items.count
+                Button(action: openShelf) {
+                    label(theme.accent) {
+                        HStack(spacing: 6) {
+                            Image(systemName: count == 0 ? "tray" : "tray.full")
+                            Text(model.isReceiving ? "Suelta aquí" : "Estante").lineLimit(1)
+                            if count > 0 && !model.isReceiving { Text(verbatim: "\(count)").foregroundStyle(Palette.muted).monospacedDigit() }
+                        }
+                    }
+                }
+                .accessibilityLabel(count == 0 ? String(localized: "Estante, vacío") : String(localized: "Estante, \(count)"))
+                .accessibilityAddTraits(model.isShelfOpen ? .isSelected : [])
+                .modifier(slide(notes.count + more + 1, isOpen: model.isShelfOpen || model.isReceiving && !model.isShelfOpen))
+            }
         }
         // Si una se borra en Notas con las pestañas a la vista, las demás ocupan su sitio.
         .animation(model.isRevealed && !reduceMotion ? .smooth(duration: 0.3) : nil, value: notes.map(\.id))
@@ -733,7 +854,7 @@ struct EdgeTabs: View {
 // MARK: Nota
 
 struct NoteView: View {
-    static let size = CGSize(width: 340, height: 350)
+    static let size = CGSize(width: 340, height: 430)
 
     @Environment(\.theme) private var theme
     let id: Note.ID
@@ -843,7 +964,7 @@ struct NoteView: View {
 }
 
 /// Los botones que van juntos comparten su fondo.
-private struct ButtonGroup: ViewModifier {
+struct ButtonGroup: ViewModifier {
     @Environment(\.theme) private var theme
     // El realce al pasar el puntero va sobre `chip`, no sobre la tarjeta.
     func body(content: Content) -> some View { content.environment(\.isOnCard, false).padding(2).background(theme.chip, in: .rect(cornerRadius: 11, style: .continuous)) }
