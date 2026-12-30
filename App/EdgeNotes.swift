@@ -878,9 +878,10 @@ struct NoteView: View {
         return VStack(alignment: .leading, spacing: 14) {
             header(note)
             if note.isReadOnly {
-                Notice(String(localized: "Tiene fotos, listas, casillas o formato de Notas. Aquí solo se lee el texto, para no estropearla."), action: String(localized: "Abrir")) { store.showInNotes(id) }
+                Notice(note.link?.isUnclear == true && !NotesBoxes.isAllowed ? String(localized: "Para editar aquí notas con listas, fotos o tablas, Brisa necesita el permiso de Accesibilidad.")
+                       : String(localized: "Tiene algo que Brisa no puede cambiar sin estropearlo. Aquí solo se lee."), action: String(localized: "Abrir")) { store.showInNotes(id) }
             }
-            NoteEditor(text: note.content.text, isEditable: !note.isReadOnly, startsHere: !note.content.isBlank, tint: NSColor(note.tint.color), check: NSColor(theme.accent), tick: NSColor(theme.onAccent), handle: editor) { text in store.edit(id) { $0.text = text } }
+            NoteEditor(text: note.content.text, runs: note.content.runs, canFormat: note.canFormat, isEditable: !note.isReadOnly, startsHere: !note.content.isBlank, tint: NSColor(note.tint.color), check: NSColor(theme.accent), tick: NSColor(theme.onAccent), handle: editor, openObject: { store.showInNotes(id) }) { text, runs in store.edit(id) { ($0.text, $0.runs) = (text, runs) } }
             ZStack {
                 if isDeleting { deleting(note).transition(.opacity) } else { footer(note).transition(.opacity) }
             }
@@ -929,12 +930,31 @@ struct NoteView: View {
     private func footer(_ note: Note) -> some View {
         HStack(spacing: 8) {
             Text(status(note)).contentTransition(.opacity).animation(.easeOut(duration: 0.2), value: status(note)).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-            if !note.isReadOnly {
+            if note.canFormat {
                 HStack(spacing: 0) {
+                    Menu {
+                        Button("Negrita", systemImage: "bold") { editor.toggle(.bold) }.keyboardShortcut("b")
+                        Button("Cursiva", systemImage: "italic") { editor.toggle(.italic) }.keyboardShortcut("i")
+                        Button("Subrayado", systemImage: "underline") { editor.toggle(.underline) }.keyboardShortcut("u")
+                        Button("Tachado", systemImage: "strikethrough") { editor.toggle(.strike) }
+                        Button("Ancho fijo", systemImage: "chevron.left.forwardslash.chevron.right") { editor.toggle(.mono) }
+                        Divider()
+                        Button("Título", systemImage: "textformat.size.larger") { editor.toggle(.title) }
+                        Button("Encabezado", systemImage: "textformat.size") { editor.toggle(.heading) }
+                    } label: { Label("Formato", systemImage: "textformat") }
+                        .menuStyle(.button).menuIndicator(.hidden).help("Formato")
+                    Menu {
+                        Button("Lista con viñetas", systemImage: "list.bullet") { editor.toggle(NoteText.bullet) }
+                        Button("Lista con guiones", systemImage: "list.dash") { editor.toggle(NoteText.dash) }
+                        Button("Lista numerada", systemImage: "list.number") { editor.toggle(NoteText.number) }
+                    } label: { Label("Lista", systemImage: "list.bullet") }
+                        .menuStyle(.button).menuIndicator(.hidden).help("Lista")
                     Button("Casilla", systemImage: "checkmark.square") { editor.toggle(NoteText.open) }.help("Casilla")
-                    Button("Lista", systemImage: "list.bullet") { editor.toggle(NoteText.bullet) }.help("Lista")
                 }
                 .modifier(ButtonGroup())
+            } else if !note.isReadOnly {
+                Text("Formato, en Notas").lettering(.caption).foregroundStyle(Palette.muted)
+                    .help("Tiene fotos, tablas o un formato que solo Notas sabe cambiar. El texto se puede editar aquí.")
             }
         }
         .buttonStyle(IconStyle()).frame(height: 32)
@@ -980,21 +1000,31 @@ extension NotesApp.Failure {
     }
 }
 
+private extension NSAttributedString.Key {
+    /// El formato que se guarda. Lo demás (letra, colores, sangría) sale de él.
+    static let noteStyle = NSAttributedString.Key("noteStyle")
+}
+
 /// El editor de macOS, que ya trae corrector, dictado y deshacer. Solo existe con la nota abierta.
 struct NoteEditor: NSViewRepresentable {
     @MainActor final class Handle {
         fileprivate weak var view: Editor?
         func toggle(_ mark: String) { view?.toggle(mark) }
+        func toggle(_ mark: NoteStyle.Marks) { view?.toggle(mark) }
+        func toggle(_ size: NoteStyle.Size) { view?.toggle(size) }
         func focus() { if let view { view.window?.makeFirstResponder(view) } }
     }
     let text: String
+    let runs: [NoteRun]
+    let canFormat: Bool
     let isEditable: Bool
     /// Si el cursor empieza aquí al abrir la nota.
     let startsHere: Bool
     let tint: NSColor
     let check: NSColor, tick: NSColor
     let handle: Handle
-    let changed: (String) -> Void
+    let openObject: () -> Void
+    let changed: (String, [NoteRun]) -> Void
 
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSScrollView(), view = Editor(frame: .zero)
@@ -1006,7 +1036,8 @@ struct NoteEditor: NSViewRepresentable {
         view.textContainer?.widthTracksTextView = true
         view.textContainer?.lineFragmentPadding = 0
         view.maxSize = NSSize(width: CGFloat.greatestFiniteMagnitude, height: .greatestFiniteMagnitude)
-        (view.isRichText, view.allowsUndo, view.drawsBackground, view.usesFontPanel) = (false, true, false, false)
+        // El formato lo pone Brisa; lo pegado entra siempre sin el suyo.
+        (view.isRichText, view.importsGraphics, view.allowsUndo, view.drawsBackground, view.usesFontPanel) = (true, false, true, false, false)
         view.delegate = context.coordinator
         view.textStorage?.delegate = view
         view.setAccessibilityLabel(String(localized: "Texto de la nota"))
@@ -1020,27 +1051,28 @@ struct NoteEditor: NSViewRepresentable {
         return scroll
     }
     func updateNSView(_ scroll: NSScrollView, context: Context) {
-        context.coordinator.changed = changed
+        (context.coordinator.changed, context.coordinator.openObject) = (changed, openObject)
         if let view = scroll.documentView as? Editor { update(view) }
     }
     private func update(_ view: Editor) {
         if view.isEditable != isEditable { view.isEditable = isEditable }
+        view.canFormat = canFormat
         let isRecolored = view.tint != tint || view.check != check
         (view.tint, view.check, view.tick) = (tint, check, tick)
         // Mientras se compone un acento el texto todavía no es definitivo.
-        if view.shown != text, !view.hasMarkedText() {
-            let selection = view.selectedRange(), length = (text as NSString).length
-            (view.string, view.shown) = (text, text)
+        if view.shown != text || view.runs != runs, !view.hasMarkedText() {
+            let selection = view.selectedRange(), length = (text as NSString).length, isSameText = view.shown == text
+            view.show(text, runs)
             view.undoManager?.removeAllActions(withTarget: view.textStorage as Any)
-            view.setSelectedRange(NSRange(location: min(selection.location, length), length: 0))
-            view.restyle()
+            view.setSelectedRange(NSRange(location: min(selection.location, length), length: isSameText ? selection.length : 0))
         } else if isRecolored { view.restyle() }
     }
-    func makeCoordinator() -> Coordinator { Coordinator(changed: changed) }
+    func makeCoordinator() -> Coordinator { Coordinator(changed: changed, openObject: openObject) }
 
     @MainActor final class Coordinator: NSObject, NSTextViewDelegate {
-        var changed: (String) -> Void
-        init(changed: @escaping (String) -> Void) { self.changed = changed }
+        var changed: (String, [NoteRun]) -> Void
+        var openObject: () -> Void
+        init(changed: @escaping (String, [NoteRun]) -> Void, openObject: @escaping () -> Void) { (self.changed, self.openObject) = (changed, openObject) }
         func textDidChange(_ notification: Notification) {
             guard let view = notification.object as? Editor else { return }
             view.restyleEdited()
@@ -1048,17 +1080,53 @@ struct NoteEditor: NSViewRepresentable {
             // El texto que da AppKit es lento de comparar, y se compara varias veces por letra: se pasa a uno de Swift.
             view.shown = view.string
             view.shown.makeContiguousUTF8()
-            changed(view.shown)
+            view.runs = view.readRuns()
+            changed(view.shown, view.runs)
         }
+        func textViewDidChangeSelection(_ notification: Notification) { (notification.object as? Editor)?.selectionChanged() }
+        /// Las fotos y las tablas se quedan donde están: al borrarlas aquí se perderían en Notas.
+        func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString new: String?) -> Bool {
+            guard let new else { return true }
+            let object = String(NoteText.object)
+            guard !new.contains(object), !(view.string as NSString).substring(with: range).contains(object) else {
+                NSSound.beep()
+                return false
+            }
+            return true
+        }
+        func textView(_ view: NSTextView, clickedOnLink link: Any, at index: Int) -> Bool {
+            // Solo páginas y correos: una nota compartida puede traer cualquier cosa.
+            guard let url = link as? URL, ["http", "https", "mailto", "tel"].contains(url.scheme?.lowercased()) else { return true }
+            return !NSWorkspace.shared.open(url)
+        }
+        func textView(_ view: NSTextView, clickedOn cell: any NSTextAttachmentCellProtocol, in frame: NSRect, at index: Int) { openObject() }
     }
 
     @MainActor final class Editor: NSTextView, @preconcurrency NSTextStorageDelegate {
         var tint = NSColor.controlAccentColor
         /// La casilla marcada, igual que en el resto de Brisa.
         var check = NSColor.controlAccentColor, tick = NSColor.white
-        /// Lo mismo que `string`, listo para comparar.
-        var shown = ""
-        private static let ink = NSColor(Palette.ink), muted = NSColor(Palette.muted), size = 14.5
+        var canFormat = true
+        /// Lo mismo que `string`, listo para comparar, y su formato.
+        var shown = "", runs: [NoteRun] = []
+        /// El formato elegido sin nada seleccionado, para lo siguiente que se escriba.
+        private var next: NoteStyle?
+        private static let ink = NSColor(Palette.ink), muted = NSColor(Palette.muted), size = 14.5, step = 28.0
+
+        func show(_ text: String, _ runs: [NoteRun]) {
+            (string, shown, self.runs, next) = (text, text, runs, nil)
+            let length = textStorage?.length ?? 0
+            for run in runs where run.end <= length { textStorage?.addAttribute(.noteStyle, value: run.style, range: NSRange(location: run.start, length: run.length)) }
+            restyle()
+        }
+        func readRuns() -> [NoteRun] {
+            guard let textStorage else { return [] }
+            var all: [NoteRun] = []
+            textStorage.enumerateAttribute(.noteStyle, in: NSRange(location: 0, length: textStorage.length)) { value, range, _ in
+                if let style = value as? NoteStyle { all.append(.init(start: range.location, length: range.length, style: style)) }
+            }
+            return all.tidy
+        }
 
         /// Sitio para las casillas y los puntos, que pone `draw`, y tachado lo que ya está hecho.
         func restyle() { restyle(NSRange(location: 0, length: (string as NSString).length)) }
@@ -1079,38 +1147,171 @@ struct NoteEditor: NSViewRepresentable {
             restyle(all.lineRange(for: NSRange(location: start, length: min(edited.length + 1, all.length - start))))
         }
 
+        private static let base: [NSAttributedString.Key: Any] = {
+            let plain = NSMutableParagraphStyle()
+            plain.lineSpacing = 3
+            return [.font: NSFont.systemFont(ofSize: size), .foregroundColor: ink, .paragraphStyle: plain]
+        }()
+        private static let titled: NSParagraphStyle = {
+            let style = NSMutableParagraphStyle()
+            (style.lineSpacing, style.paragraphSpacingBefore, style.paragraphSpacing) = (3, 10, 5)
+            return style
+        }()
+        private static func hanging(_ level: Int) -> NSParagraphStyle {
+            let style = NSMutableParagraphStyle()
+            (style.lineSpacing, style.headIndent, style.paragraphSpacing, style.defaultTabInterval) = (3, step * Double(level + 1), 7, step)
+            style.tabStops = (1...max(level, 1)).map { NSTextTab(textAlignment: .left, location: step * Double($0)) }
+            return style
+        }
+
+        /// Cómo se ve cada formato.
+        private func looks(_ style: NoteStyle) -> [NSAttributedString.Key: Any] {
+            var looks: [NSAttributedString.Key: Any] = [.noteStyle: style]
+            let size = style.size == .title ? 22 : style.size == .heading ? 18 : Self.size, isBold = style.marks.contains(.bold) || style.size != nil
+            var font = style.marks.contains(.mono) ? NSFont.monospacedSystemFont(ofSize: size - 1, weight: isBold ? .bold : .regular) : .systemFont(ofSize: size, weight: isBold ? .bold : .regular)
+            if style.marks.contains(.italic) { font = NSFontManager.shared.convert(font, toHaveTrait: .italicFontMask) }
+            looks[.font] = font
+            if style.marks.contains(.underline) { looks[.underlineStyle] = NSUnderlineStyle.single.rawValue }
+            if style.marks.contains(.strike) { looks[.strikethroughStyle] = NSUnderlineStyle.single.rawValue }
+            if let color = style.color.flatMap(Self.color) { looks[.foregroundColor] = color }
+            if let link = style.link.flatMap(URL.init) { looks[.link] = link }
+            if let object = style.object { looks[.attachment] = Self.chip(object) }
+            return looks
+        }
+        /// Los grises se dejan con el color del texto: en oscuro no se leerían.
+        private static func color(_ hex: String) -> NSColor? {
+            guard hex.hasPrefix("#"), hex.count == 7, let value = Int(hex.dropFirst(), radix: 16) else { return nil }
+            let color = NSColor(srgbRed: Double(value >> 16) / 255, green: Double(value >> 8 & 255) / 255, blue: Double(value & 255) / 255, alpha: 1)
+            return color.saturationComponent > 0.15 ? color : nil
+        }
+        /// Una foto o una tabla: se ve que está y se abre en Notas.
+        private static func chip(_ object: NoteStyle.Object) -> NSTextAttachment {
+            let text = object == .photo ? String(localized: "Foto o archivo") : String(localized: "Tabla"), symbol = object == .photo ? "photo" : "tablecells"
+            let label = NSAttributedString(string: text, attributes: [.font: NSFont.systemFont(ofSize: 12, weight: .medium), .foregroundColor: ink])
+            let size = NSSize(width: (label.size().width + 42).rounded(.up), height: 28)
+            let picture = NSImage(size: size, flipped: false) { rect in
+                muted.withAlphaComponent(0.18).setFill()
+                NSBezierPath(roundedRect: rect, xRadius: 8, yRadius: 8).fill()
+                if let icon = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?.withSymbolConfiguration(.init(pointSize: 13, weight: .medium).applying(.init(paletteColors: [ink]))) {
+                    icon.draw(in: NSRect(x: 10, y: (rect.height - icon.size.height) / 2, width: icon.size.width, height: icon.size.height))
+                }
+                label.draw(at: NSPoint(x: 32, y: (rect.height - label.size().height) / 2))
+                return true
+            }
+            picture.accessibilityDescription = text
+            let attachment = NSTextAttachment()
+            attachment.attachmentCell = NSTextAttachmentCell(imageCell: picture)
+            return attachment
+        }
+
         private func restyle(_ part: NSRange) {
             guard let textStorage, !hasMarkedText() else { return }
             edited = nil
-            let all = string as NSString, plain = NSMutableParagraphStyle()
-            plain.lineSpacing = 3
-            let base: [NSAttributedString.Key: Any] = [.font: NSFont.systemFont(ofSize: Self.size), .foregroundColor: Self.ink, .paragraphStyle: plain]
+            let all = string as NSString
             insertionPointColor = tint
+            linkTextAttributes = [.foregroundColor: check, .underlineStyle: NSUnderlineStyle.single.rawValue]
             // Texto normal que ya está como debe: en un párrafo enorme, repasarlo costaba tanto como escribirlo.
             var same = NSRange()
-            if part.length > 0, (textStorage.attributes(at: part.location, longestEffectiveRange: &same, in: part) as NSDictionary).isEqual(base), same == part,
-               !all.substring(with: part).split(separator: "\n").contains(where: { NoteText.mark(of: $0) != nil }) { return }
-            let hanging = plain.mutableCopy() as! NSMutableParagraphStyle
-            (hanging.headIndent, hanging.paragraphSpacing) = (28, 7)
+            if part.length > 0, (textStorage.attributes(at: part.location, longestEffectiveRange: &same, in: part) as NSDictionary).isEqual(Self.base), same == part,
+               !all.substring(with: part).split(separator: "\n").contains(where: { NoteText.lead(of: $0) != nil }) { return type() }
+            var styles: [(NSRange, NoteStyle)] = []
+            textStorage.enumerateAttribute(.noteStyle, in: part) { value, range, _ in if let style = value as? NoteStyle { styles.append((range, style)) } }
             textStorage.beginEditing()
-            textStorage.setAttributes(base, range: part)
+            textStorage.setAttributes(Self.base, range: part)
+            for (range, style) in styles { textStorage.addAttributes(looks(style), range: range) }
             all.enumerateSubstrings(in: part, options: .byParagraphs) { line, range, _, _ in
-                guard let line, let mark = NoteText.mark(of: Substring(line)) else { return }
-                let head = NSRange(location: range.location, length: 1), rest = NSRange(location: range.location + 2, length: range.length - 2)
+                guard let line, let lead = NoteText.lead(of: Substring(line)) else {
+                    if range.length > 0, (textStorage.attribute(.noteStyle, at: range.location, effectiveRange: nil) as? NoteStyle)?.size != nil { textStorage.addAttribute(.paragraphStyle, value: Self.titled, range: range) }
+                    return
+                }
+                let start = NSRange(location: range.location, length: lead.length), hanging = Self.hanging(lead.level), side = Self.step * Double(lead.level)
+                let head = NSRange(location: range.location + lead.level, length: 1), rest = NSRange(location: NSMaxRange(start), length: range.length - lead.length)
+                textStorage.setAttributes(Self.base, range: start)
                 textStorage.addAttribute(.paragraphStyle, value: hanging, range: range)
-                // El símbolo sigue en el texto, para Notas y para copiar, pero no se ve: encima va la casilla o el punto.
+                // El símbolo sigue en el texto, para saber qué lista es, pero no se ve: encima va la casilla, el punto o el número.
                 textStorage.addAttribute(.foregroundColor, value: NSColor.clear, range: head)
                 // Que el texto empiece donde siguen las demás líneas.
-                let lead = textStorage.attributedSubstring(from: NSRange(location: range.location, length: 2)).size().width
-                textStorage.addAttribute(.kern, value: hanging.headIndent - lead, range: NSRange(location: range.location + 1, length: 1))
-                if mark == NoteText.done {
-                    textStorage.addAttributes([.foregroundColor: Self.muted, .strikethroughStyle: NSUnderlineStyle.single.rawValue], range: rest)
-                }
+                let width = textStorage.attributedSubstring(from: NSRange(location: head.location, length: 2)).size().width
+                textStorage.addAttribute(.kern, value: hanging.headIndent - side - width, range: NSRange(location: head.location + 1, length: 1))
+                if lead.mark == NoteText.done { textStorage.addAttributes([.foregroundColor: Self.muted, .strikethroughStyle: NSUnderlineStyle.single.rawValue], range: rest) }
             }
             textStorage.endEditing()
-            typingAttributes = base
-            if part.length == all.length { needsDisplay = true }
+            type()
+            needsDisplay = true
         }
+
+        // MARK: Formato
+
+        /// Lo que se escriba sigue con el formato de la letra anterior de su línea, o con el elegido.
+        private func type() {
+            var typing = Self.base
+            if let style = next ?? styleBefore, style != .plain { typing.merge(looks(style)) { $1 } }
+            typingAttributes = typing
+        }
+        private var styleBefore: NoteStyle? {
+            guard let textStorage else { return nil }
+            let all = string as NSString, place = selectedRange().location, line = all.lineRange(for: NSRange(location: place, length: 0))
+            let start = line.location + (NoteText.lead(of: Substring(all.substring(with: line)))?.length ?? 0), isInside = place > start
+            guard isInside || place < NSMaxRange(line) && place < all.length, var style = textStorage.attribute(.noteStyle, at: isInside ? place - 1 : place, effectiveRange: nil) as? NoteStyle else { return nil }
+            (style.link, style.object) = (nil, nil)
+            return style
+        }
+        func selectionChanged() {
+            guard !hasMarkedText() else { return }
+            next = nil
+            type()
+        }
+
+        func toggle(_ mark: NoteStyle.Marks) {
+            change(in: selectedRange(), isOn: { $0.marks.contains(mark) }) { style, isOn in if isOn { style.marks.insert(mark) } else { style.marks.remove(mark) } }
+        }
+        /// Los títulos van por líneas enteras.
+        func toggle(_ size: NoteStyle.Size) {
+            var lines = (string as NSString).lineRange(for: selectedRange())
+            if NSMaxRange(lines) > lines.location, (string as NSString).character(at: NSMaxRange(lines) - 1) == 10 { lines.length -= 1 }
+            change(in: lines, isOn: { $0.size == size }) { style, isOn in
+                style.size = isOn ? size : nil
+                if isOn { style.marks.remove(.bold) }
+            }
+        }
+        private func change(in range: NSRange, isOn: (NoteStyle) -> Bool, _ change: (inout NoteStyle, Bool) -> Void) {
+            guard isEditable, canFormat, let textStorage else { return }
+            defer { window?.makeFirstResponder(self) }
+            guard range.length > 0 else {
+                var style = next ?? styleBefore ?? .plain
+                change(&style, !isOn(style))
+                next = style
+                return type()
+            }
+            guard shouldChangeText(in: range, replacementString: nil) else { return }
+            var parts: [(NSRange, NoteStyle)] = []
+            textStorage.enumerateAttribute(.noteStyle, in: range) { value, part, _ in parts.append((part, value as? NoteStyle ?? .plain)) }
+            let turnsOn = !parts.allSatisfy { isOn($0.1) || $0.1.object != nil }
+            textStorage.beginEditing()
+            for (part, old) in parts where old.object == nil {
+                var style = old
+                change(&style, turnsOn)
+                if style == .plain { textStorage.removeAttribute(.noteStyle, range: part) } else { textStorage.addAttribute(.noteStyle, value: style, range: part) }
+            }
+            textStorage.endEditing()
+            restyle((string as NSString).lineRange(for: range))
+            didChangeText()
+        }
+
+        override func performKeyEquivalent(with event: NSEvent) -> Bool {
+            guard window?.firstResponder === self, event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command else { return super.performKeyEquivalent(with: event) }
+            switch event.charactersIgnoringModifiers?.lowercased() {
+            case "b": toggle(.bold)
+            case "i": toggle(.italic)
+            case "u": toggle(.underline)
+            default: return super.performKeyEquivalent(with: event)
+            }
+            return true
+        }
+        override var readablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
+        override var writablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
+
+        // MARK: Listas
 
         override func draw(_ dirty: NSRect) {
             super.draw(dirty)
@@ -1118,13 +1319,41 @@ struct NoteEditor: NSViewRepresentable {
             let all = string as NSString, origin = textContainerOrigin
             let glyphs = layoutManager.glyphRange(forBoundingRect: dirty.offsetBy(dx: -origin.x, dy: -origin.y), in: textContainer)
             let seen = all.lineRange(for: layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil))
+            var last: (level: Int, count: Int)?
             all.enumerateSubstrings(in: seen, options: .byParagraphs) { line, range, _, _ in
-                guard let line, let mark = NoteText.mark(of: Substring(line)), let box = self.boxRect(range.location), box.intersects(dirty) else { return }
-                if mark == NoteText.bullet {
+                guard let line, let lead = NoteText.lead(of: Substring(line)) else { return last = nil }
+                // La primera que se ve cuenta las de arriba; las demás siguen desde ella.
+                let isNext = last?.level == lead.level && lead.mark == NoteText.number, count = lead.mark != NoteText.number ? 0 : isNext ? last!.count + 1 : self.count(at: range.location, lead)
+                last = lead.mark == NoteText.number ? (lead.level, count) : nil
+                guard let box = self.boxRect(range.location + lead.level), box.intersects(dirty) else { return }
+                switch lead.mark {
+                case NoteText.bullet:
                     self.tint.setFill()
                     NSBezierPath(ovalIn: box.insetBy(dx: 6, dy: 6)).fill()
-                } else { self.drawBox(box, isDone: mark == NoteText.done) }
+                case NoteText.dash:
+                    self.tint.setFill()
+                    NSBezierPath(roundedRect: NSRect(x: box.minX + 4, y: box.midY - 1, width: 9, height: 2), xRadius: 1, yRadius: 1).fill()
+                case NoteText.number:
+                    let text = NSAttributedString(string: "\(count).", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: Self.size - 0.5, weight: .semibold), .foregroundColor: self.tint]), size = text.size()
+                    text.draw(at: NSPoint(x: max(box.maxX + 4 - size.width, box.minX - 4), y: box.midY - size.height / 2))
+                default: self.drawBox(box, isDone: lead.mark == NoteText.done)
+                }
             }
+        }
+        /// Qué número le toca, contando hacia arriba las de su lista.
+        private func count(at start: Int, _ lead: NoteText.Lead) -> Int {
+            let all = string as NSString
+            var count = 1, place = start
+            while place > 0 {
+                let line = all.lineRange(for: NSRange(location: place - 1, length: 0))
+                guard let above = NoteText.lead(of: Substring(all.substring(with: line))), above.level >= lead.level else { break }
+                if above.level == lead.level {
+                    guard above.mark == NoteText.number else { break }
+                    count += 1
+                }
+                place = line.location
+            }
+            return count
         }
         private func drawBox(_ box: NSRect, isDone: Bool) {
             guard isDone else {
@@ -1148,7 +1377,7 @@ struct NoteEditor: NSViewRepresentable {
             guard let layoutManager else { return nil }
             let glyph = layoutManager.glyphIndexForCharacter(at: index), line = layoutManager.lineFragmentRect(forGlyphAt: glyph, effectiveRange: nil)
             let baseline = textContainerOrigin.y + line.minY + layoutManager.location(forGlyphAt: glyph).y, side = 18.0
-            return NSRect(x: textContainerOrigin.x + line.minX, y: (baseline - NSFont.systemFont(ofSize: Self.size).capHeight / 2 - side / 2).rounded(), width: side, height: side)
+            return NSRect(x: textContainerOrigin.x + line.minX + layoutManager.location(forGlyphAt: glyph).x, y: (baseline - NSFont.systemFont(ofSize: Self.size).capHeight / 2 - side / 2).rounded(), width: side, height: side)
         }
 
         private func replace(_ range: NSRange, with new: String, select: NSRange) {
@@ -1158,25 +1387,65 @@ struct NoteEditor: NSViewRepresentable {
             setSelectedRange(select)
         }
 
+        /// Cambia solo el principio de cada línea, para no tocar el formato del resto.
         func toggle(_ mark: String) {
-            let all = string as NSString, selection = selectedRange(), range = all.lineRange(for: selection)
-            var old = all.substring(with: range)
-            let ending = old.hasSuffix("\n") ? "\n" : ""
-            if !ending.isEmpty { old.removeLast() }
-            let new = NoteText.toggled(mark, in: old), length = (new as NSString).length
-            let moved = max(range.location, min(selection.location + length - (old as NSString).length, range.location + length))
-            replace(range, with: new + ending, select: selection.length > 0 ? NSRange(location: range.location, length: length) : NSRange(location: moved, length: 0))
+            guard isEditable, canFormat else { return }
+            let all = string as NSString, range = all.lineRange(for: selectedRange())
+            var text = all.substring(with: range)
+            if text.hasSuffix("\n") { text.removeLast() }
+            let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
+            relead(range.location, zip(lines, NoteText.leads(toggling: mark, in: lines)).map { ($0, $1) })
             window?.makeFirstResponder(self)
         }
+        /// Un nivel más adentro o más afuera. Falso si ahí no hay ninguna lista.
+        private func shift(by step: Int) -> Bool {
+            let all = string as NSString, range = all.lineRange(for: selectedRange())
+            var text = all.substring(with: range)
+            if text.hasSuffix("\n") { text.removeLast() }
+            let lines = text.split(separator: "\n", omittingEmptySubsequences: false), leads = lines.map(NoteText.lead)
+            // Las casillas de Notas no se pueden meter unas dentro de otras desde aquí.
+            guard canFormat, leads.allSatisfy({ $0 != nil && !NoteText.isBox($0?.mark) }) else { return false }
+            relead(range.location, zip(lines, leads).map { line, lead in (line, NoteText.Lead(level: min(max(lead!.level + step, 0), 4), mark: lead!.mark).text) })
+            return true
+        }
+        private func relead(_ start: Int, _ lines: [(Substring, String)]) {
+            var place = start, selection = selectedRange()
+            let isRange = selection.length > 0
+            undoManager?.beginUndoGrouping()
+            defer { undoManager?.endUndoGrouping() }
+            var hasChanged = false
+            for (line, new) in lines {
+                let old = NSRange(location: place, length: NoteText.lead(of: line)?.length ?? 0), length = new.utf16.count, moved = length - old.length
+                if (string as NSString).substring(with: old) != new, shouldChangeText(in: old, replacementString: new) {
+                    textStorage?.replaceCharacters(in: old, with: NSAttributedString(string: new, attributes: Self.base))
+                    hasChanged = true
+                    if isRange { selection.length = max(selection.length + moved, 0) } else { selection.location = max(selection.location + moved, place + length) }
+                }
+                place += line.utf16.count + moved + 1
+            }
+            if isRange { selection = NSRange(location: start, length: max(place - start - 1, 0)) }
+            guard hasChanged else { return }
+            didChangeText()
+            setSelectedRange(NSIntersectionRange(selection, NSRange(location: 0, length: (string as NSString).length + 1)))
+        }
+        override func insertTab(_ sender: Any?) { if !shift(by: 1) { super.insertTab(sender) } }
+        override func insertBacktab(_ sender: Any?) { if !shift(by: -1) { super.insertBacktab(sender) } }
 
         override func insertNewline(_ sender: Any?) {
             let all = string as NSString, selection = selectedRange(), range = all.lineRange(for: NSRange(location: selection.location, length: 0))
-            let line = all.substring(with: range).trimmingCharacters(in: .newlines)
+            let line = all.substring(with: range).trimmingCharacters(in: .newlines), lead = NoteText.lead(of: Substring(line))
             // Con el cursor antes del texto de la línea, Intro es solo Intro.
-            guard selection.length == 0, selection.location >= range.location + 2 else { return super.insertNewline(sender) }
+            guard selection.length == 0, selection.location >= range.location + (lead?.length ?? 0) else { return super.insertNewline(sender) }
             switch NoteText.onReturn(Substring(line)) {
-            case .plain: super.insertNewline(sender)
-            case .endList: replace(NSRange(location: range.location, length: 2), with: "", select: NSRange(location: range.location, length: 0))
+            case .plain:
+                // Después de un título se sigue con texto normal.
+                let isTitle = (next ?? styleBefore)?.size != nil && selection.location == range.location + (line as NSString).length
+                super.insertNewline(sender)
+                if isTitle {
+                    next = .plain
+                    type()
+                }
+            case .endList: replace(NSRange(location: range.location, length: lead?.length ?? 0), with: "", select: NSRange(location: range.location, length: 0))
             case .next(let mark): insertText("\n" + mark, replacementRange: selection)
             }
         }
@@ -1199,8 +1468,9 @@ struct NoteEditor: NSViewRepresentable {
             let all = string as NSString
             guard all.length > 0 else { return nil }
             let near = characterIndexForInsertion(at: point), line = all.lineRange(for: NSRange(location: min(near, all.length - 1), length: 0))
-            guard line.length > 0, "☐☑".contains(all.substring(with: NSRange(location: line.location, length: 1))) else { return nil }
-            return boxRect(line.location)?.insetBy(dx: -4, dy: -4).contains(point) == true ? line.location : nil
+            guard let lead = NoteText.lead(of: Substring(all.substring(with: line))), NoteText.isBox(lead.mark) else { return nil }
+            let index = line.location + lead.level
+            return boxRect(index)?.insetBy(dx: -4, dy: -4).contains(point) == true ? index : nil
         }
     }
 }

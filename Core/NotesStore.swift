@@ -274,8 +274,9 @@ import Observation
             folder = try await Self.background { try NotesApp.ownFolder(named: "Brisa") }
             remember(folder)
         }
-        let listing = try await Self.background { try NotesApp.list(folder.id) }, boxes = Self.boxes, wanted = Set(book.toRead(listing, seesBoxes: boxes == .shown || boxes == .free) + boxesToLookAt(boxes))
-        let read = try await Self.background { try NotesApp.read(Array(wanted), boxes: boxes) }
+        let listing = try await Self.background { try NotesApp.list(folder.id) }, boxes = Self.boxes, looking = Set(toLookAt(boxes))
+        let wanted = looking.union(book.toRead(listing, seesBoxes: boxes == .shown || boxes == .free))
+        let read = try await Self.background { try NotesApp.read(Array(wanted), looking: looking, boxes: boxes) }
         guard isSyncing else { return }
         let before = book
         var after = book
@@ -305,10 +306,11 @@ import Observation
 
     /// Marcar una casilla en Notas no cambia la fecha de la nota: hay que mirarlas. Solo las de la nota abierta, al abrirla y al volver
     /// de Notas, porque para verlas hay que ponerla delante allí. Si la persona ya la tiene delante, mirar no mueve nada.
-    private func boxesToLookAt(_ boxes: NotesApp.Boxes) -> [String] {
+    /// También las que aún no se han mirado nunca, para saber qué se puede hacer con su formato.
+    private func toLookAt(_ boxes: NotesApp.Boxes) -> [String] {
         guard boxes == .shown || boxes == .free && looksAtBoxes else { return [] }
         if boxes == .free { looksAtBoxes = false }
-        guard let openID, let note = book[openID], !note.isPending, let link = note.link, link.isDrawn == false, NoteText.hasBoxes(note.content.text) else { return [] }
+        guard let openID, let note = book[openID], !note.isPending, let link = note.link, note.isReadOnly || link.freedom == nil || link.isDrawn == false && NoteText.hasBoxes(note.content.text) else { return [] }
         return [link.id]
     }
 

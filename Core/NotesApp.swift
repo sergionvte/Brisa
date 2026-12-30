@@ -63,12 +63,12 @@ enum NotesApp {
         NotesEvents.get("asmo", of: NotesEvents.note(id))?.dateValue.map(clock().string)
     }
 
-    /// Lo mismo que `describe` en el guion. Las que llevan fotos se dejan para él: su texto las trae dentro y ocuparían memoria aquí.
+    /// Lo mismo que `describe` en el guion, sin las fotos, que vienen dentro del texto.
     private static func quickDescribe(_ id: String) -> [String]? {
         let note = NotesEvents.note(id)
         // Notas atiende una pregunta por fotograma: todas las propiedades van en una.
-        guard NotesEvents.list("ID  ", of: NotesEvents.every("atts", of: note))?.isEmpty == true, let all = NotesEvents.all(of: note),
-              all("pwpr")?.booleanValue == false, let shared = all("shrd")?.booleanValue, let body = all("body")?.stringValue, body.utf8.count <= 200_000,
+        guard let all = NotesEvents.all(of: note), all("pwpr")?.booleanValue == false, let shared = all("shrd")?.booleanValue,
+              let body = autoreleasepool(invoking: { all("body")?.stringValue.map(NoteMarkup.withoutPictures) }), body.utf8.count <= 200_000,
               let stamp = all("asmo")?.dateValue.map(clock().string) else { return nil }
         return [id, stamp, "html", body, shared ? "yes" : "no"]
     }
@@ -87,8 +87,8 @@ enum NotesApp {
             """).map { .init(id: $0[0], stamp: $0[1]) }
     }
 
-    /// Las protegidas con contraseña se saltan. De las enormes, que llevan fotos dentro, solo se trae el texto.
-    static func read(_ ids: [String], boxes: Boxes) throws -> [NoteBook.Remote] {
+    /// Las protegidas con contraseña se saltan. De las enormes solo se trae el texto. `looking`: las que hay que mirar en Notas aunque su HTML no dé dudas.
+    static func read(_ ids: [String], looking: Set<String> = [], boxes: Boxes) throws -> [NoteBook.Remote] {
         guard !ids.isEmpty else { return [] }
         var rows = ids.compactMap(quickDescribe)
         let quick = Set(rows.map { $0[0] }), rest = ids.filter { !quick.contains($0) }
@@ -105,19 +105,23 @@ enum NotesApp {
         var before: String?
         let all = rows.compactMap { row -> NoteBook.Remote? in
             guard let remote = remote(row) else { return nil }
-            guard remote.isUnclear else { return remote }
-            guard let old = try? open(remote.id, boxes) else { return remote }
+            guard remote.isUnclear || looking.contains(remote.id), row[2] == "html", row.count < 5 || row[4] != "yes", let old = try? open(remote.id, boxes) else { return remote }
             if before == nil { before = old }
             let parsed = NoteMarkup.parse(row[3])
-            guard let lines = NotesBoxes.page(NoteMarkup.bare(parsed))?.lines else { return remote }
-            return seen(remote, parsed, lines)
+            guard let page = NotesBoxes.page(parsed.rows.map(\.text)) else {
+                // Con listas se vuelve a intentar; si es por una foto o un dibujo, al abrirla.
+                var remote = remote
+                remote.isUnclear = parsed.hasLists
+                return remote
+            }
+            return seen(remote, parsed, page)
         }
         if let before { goBack(to: before) }
         return all
     }
 
     static func create(_ content: Note.Content, in folder: String, untitled: String, boxes: Boxes) throws -> NoteBook.Remote? {
-        try write(content, untitled: untitled, boxes: boxes) { html in
+        try write(NoteRow.rows(content, untitled: untitled), boxes: boxes) { html in
             if let id = try NotesEvents.makeNote(in: folder, body: html) { return id }
             return try run("""
                 if not (exists folder id \(literal(folder))) then return "missing"
@@ -134,24 +138,57 @@ enum NotesApp {
             try setBody(html, of: link.id)
             return link.id
         }
-        guard link.isDrawn == false, boxes != .unavailable, NoteText.hasBoxes(link.there.text) else {
-            return try write(content, on: link.id, untitled: untitled, boxes: boxes, place: place)
+        func rewrite(_ rows: [NoteRow]) throws -> NoteBook.Remote? { try write(rows, on: link.id, boxes: boxes, place: place) }
+        let mine = NoteRow.rows(content, untitled: untitled)
+        var old = NoteRow.rows(link.there, untitled: untitled)
+        let hasObjects = old.contains { $0.text.contains(NoteText.object) }, isReal = link.isDrawn == false || !NoteText.hasLists(link.there.text)
+        // Con todo a la vista en el HTML, se reescribe y listo. Si no se sabe, se mira.
+        guard boxes != .unavailable, isReal, hasObjects || link.freedom != .full || old.contains(where: { $0.list != nil }) else {
+            return link.freedom == .textOnly || hasObjects ? nil : try rewrite(mine)
         }
         guard try isUnchanged(link), let before = try open(link.id, boxes) else { return nil }
         defer { goBack(to: before) }
-        let old = NoteMarkup.lines(link.there, untitled: untitled), mine = NoteMarkup.lines(content, untitled: untitled)
-        let page = NotesBoxes.page(old.map(\.text)), wanted = page.map { NotesBoxes.joined(mine, from: old, to: $0.lines) } ?? mine
-        let new = wanted == mine ? content : NoteMarkup.content(wanted)
-        func isBox(_ line: NotesBoxes.Line) -> Bool { line.kind != .text }
+        guard let page = NotesBoxes.page(old.map(\.text)) else { return link.freedom == .textOnly || hasObjects ? nil : try rewrite(mine) }
+
+        let now = page.lines, freedom = max(page.freedom, link.freedom ?? .full), wanted = NotesBoxes.joined(mine.map(\.line), from: old.map(\.line), to: now)
+        var new = mine
+        for index in new.indices where new[index].isBox { new[index].list = wanted[index].kind == .done ? NoteText.done : NoteText.open }
+        for index in old.indices where old[index].isBox && index < now.count { old[index].list = now[index].kind == .done ? NoteText.done : NoteText.open }
+
         var result: NoteBook.Remote?
-        // Si solo se ha marcado o desmarcado algo, se pulsan esas casillas y el resto de la nota ni se toca.
-        if let page, old.map(\.text) == wanted.map(\.text), old.map(isBox) == wanted.map(isBox) {
-            result = page.apply(wanted) ? try described(link.id, page.lines) : try draw(new, on: link.id, untitled: untitled)
-        } else {
-            result = try write(new, on: link.id, untitled: untitled, boxes: boxes, place: place)
+        if let patch = NotePatch(from: old, to: new) {
+            // Las casillas se ponen después con el botón de Notas.
+            let reached = zip(patch.result, new).map { made, wanted in
+                var row = made
+                if wanted.isBox, made.isBox || made.list == nil, made.level == wanted.level { row.list = wanted.list }
+                return row
+            }
+            guard freedom == .textOnly || reached == new else { return try rewrite(new).map { adopting($0, new, sent: content) } }
+            guard page.edit(patch.edits, from: old.map(\.text)), page.shows(reached.map(\.text)), page.apply(reached.map(\.line)) else { return nil }
         }
-        if wanted != mine { result?.joined = new }
-        return result
+        result = try described(link.id, page)
+        return result.map { adopting($0, new, sent: content, isStrict: freedom == .textOnly) }
+    }
+
+    /// Si Notas se ha quedado con otro formato, o ha juntado casillas de los dos lados, aquí se ve lo mismo que allí.
+    private static func adopting(_ remote: NoteBook.Remote, _ wanted: [NoteRow], sent: Note.Content, isStrict: Bool = false) -> NoteBook.Remote {
+        var remote = remote
+        let there = NoteRow.rows(remote.content, untitled: "").map(\.trimmed), here = wanted.map(\.trimmed)
+        func bare(_ rows: [NoteRow]) -> [String] {
+            var texts = rows.map(\.text)
+            while texts.last?.isEmpty == true { texts.removeLast() }
+            return texts
+        }
+        let isSame = here == Array(there.prefix(here.count)) && bare(there) == bare(here)
+        if !isSame, isStrict || bare(there) == bare(here) {
+            remote.joined = remote.content
+        } else {
+            var content = NoteRow.content(wanted)
+            // El título vacío sigue vacío aquí.
+            content.title = sent.title
+            if content != sent { remote.joined = content }
+        }
+        return remote
     }
 
     private static func isUnchanged(_ link: Note.Link) throws -> Bool {
@@ -171,38 +208,41 @@ enum NotesApp {
     }
 
     /// `place` guarda el HTML y da el identificador de la nota, o nulo si no era el momento.
-    private static func write(_ content: Note.Content, on id: String? = nil, untitled: String, boxes: Boxes, place: (String) throws -> String?) throws -> NoteBook.Remote? {
-        guard boxes != .unavailable, NoteText.hasBoxes(content.text) else {
-            return try place(NoteMarkup.html(content, untitled: untitled)).flatMap(describe).flatMap(remote)
+    private static func write(_ rows: [NoteRow], on id: String? = nil, boxes: Boxes, place: (String) throws -> String?) throws -> NoteBook.Remote? {
+        guard boxes != .unavailable, rows.contains(where: { $0.list != nil }) else {
+            return try place(NoteMarkup.html(rows, drawsBoxes: true)).flatMap(describe).flatMap(remote)
         }
         // Con la persona en otra nota de Notas, espera a que salga.
         if boxes == .locked { return nil }
         if boxes == .shown { guard let id, try selected() == id else { return nil } }
-        let lines = NoteMarkup.lines(content, untitled: untitled)
-        guard let id = try place(NoteMarkup.html(lines)) else { return nil }
+        guard let id = try place(NoteMarkup.html(rows, drawsBoxes: false)) else { return nil }
         if let before = try? open(id, boxes) {
             defer { goBack(to: before) }
-            if let page = NotesBoxes.page(lines.map(\.text)), page.apply(lines), let done = try? described(id, page.lines) { return done }
+            if let page = NotesBoxes.page(rows.map(\.text)), page.apply(rows.map(\.line)), let done = try? described(id, page) { return done }
         }
         // No ha salido: dibujadas, que es mejor que perder cuáles estaban marcadas.
-        return try draw(content, on: id, untitled: untitled)
-    }
-
-    private static func draw(_ content: Note.Content, on id: String, untitled: String) throws -> NoteBook.Remote? {
-        try setBody(NoteMarkup.html(content, untitled: untitled), of: id)
+        try setBody(NoteMarkup.html(rows, drawsBoxes: true), of: id)
         return try describe(id).flatMap(remote)
     }
 
     private static func describe(_ id: String) throws -> [String]? {
         try quickDescribe(id) ?? run("return my describe(note id \(literal(id)))").first
     }
-    private static func described(_ id: String, _ lines: [NotesBoxes.Line]) throws -> NoteBook.Remote? {
-        guard let row = try describe(id), let remote = remote(row) else { return nil }
-        return seen(remote, NoteMarkup.parse(row[3]), lines)
+    private static func described(_ id: String, _ page: NotesBoxes.Page) throws -> NoteBook.Remote? {
+        // Lo escrito en Notas tarda un momento en llegar a su HTML.
+        for _ in 0..<40 {
+            guard let row = try describe(id), let remote = remote(row) else { return nil }
+            let parsed = NoteMarkup.parse(row[3])
+            if row[2] == "html", page.has(parsed.rows.map(\.text)) { return seen(remote, parsed, page) }
+            usleep(50_000)
+        }
+        return nil
     }
-    private static func seen(_ remote: NoteBook.Remote, _ parsed: NoteMarkup.Parsed, _ lines: [NotesBoxes.Line]) -> NoteBook.Remote {
-        let content = NoteMarkup.content(parsed, boxes: lines)
-        return .init(id: remote.id, stamp: remote.stamp, content: content ?? remote.content, isReadOnly: content == nil)
+    private static func seen(_ remote: NoteBook.Remote, _ parsed: NoteMarkup.Parsed, _ page: NotesBoxes.Page) -> NoteBook.Remote {
+        guard !parsed.isDrawn || parsed.freedom != .textOnly, let rows = NoteMarkup.rows(parsed, boxes: page.lines) else { return .init(id: remote.id, stamp: remote.stamp, content: remote.content, isReadOnly: true, freedom: .textOnly) }
+        // Una casilla dentro de otra no se puede volver a crear.
+        let isNested = rows.contains { $0.isBox && $0.level > 0 }
+        return .init(id: remote.id, stamp: remote.stamp, content: NoteRow.content(rows), isReadOnly: false, isDrawn: parsed.isDrawn, freedom: isNested ? .textOnly : max(parsed.freedom, page.freedom))
     }
 
     /// Vacío si no hay ninguna.
@@ -263,10 +303,10 @@ enum NotesApp {
             let lines = fields[3].split(whereSeparator: \.isNewline).map(String.init)
             return .init(id: fields[0], stamp: fields[1], content: .init(title: lines.first ?? "", text: lines.dropFirst().joined(separator: "\n")), isReadOnly: true)
         }
-        let parsed = NoteMarkup.parse(fields[3])
-        let hasExtras = fields.count > 4 && fields[4] == "yes"
-        return .init(id: fields[0], stamp: fields[1], content: parsed.content, isReadOnly: parsed.isReadOnly || hasExtras,
-                     isDrawn: NoteText.hasBoxes(parsed.content.text), isUnclear: !parsed.items.isEmpty && !hasExtras)
+        let parsed = NoteMarkup.parse(fields[3]), isShared = fields.count > 4 && fields[4] == "yes"
+        // Sin mirarla en Notas no se sabe qué lista es cada una, ni si cuadra lo que Brisa no sabe escribir.
+        let isUnclear = !isShared && (parsed.hasLists || parsed.freedom == .textOnly)
+        return .init(id: fields[0], stamp: fields[1], content: parsed.content, isReadOnly: isShared || isUnclear, isDrawn: parsed.isDrawn, isUnclear: isUnclear)
     }
 
     static func literal(_ text: String) -> String {
@@ -287,7 +327,7 @@ enum NotesApp {
                 tell application id "\(bundleID)"
                     set b to body of n
                     set extra to "no"
-                    if (count of attachments of n) > 0 or (shared of n) then set extra to "yes"
+                    if shared of n then set extra to "yes"
                     if (length of b) > 200000 then return (id of n) & fs & my stamp(modification date of n) & fs & "plain" & fs & (plaintext of n) & rs
                     return (id of n) & fs & my stamp(modification date of n) & fs & "html" & fs & b & fs & extra & rs
                 end tell

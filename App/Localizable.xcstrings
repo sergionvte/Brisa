@@ -651,6 +651,16 @@
         }
       }
     },
+    "Ancho fijo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed width"
+          }
+        }
+      }
+    },
     "Antes de limpiar u ordenar, ves la lista de lo que va a pasar.": {
       "localizations": {
         "en": {
@@ -1611,6 +1621,16 @@
         }
       }
     },
+    "Cursiva": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Italic"
+          }
+        }
+      }
+    },
     "Código": {
       "localizations": {
         "en": {
@@ -2061,6 +2081,16 @@
         }
       }
     },
+    "Encabezado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Heading"
+          }
+        }
+      }
+    },
     "Encendido": {
       "localizations": {
         "en": {
@@ -2331,6 +2361,26 @@
         }
       }
     },
+    "Formato": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format"
+          }
+        }
+      }
+    },
+    "Formato, en Notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Format it in Notes"
+          }
+        }
+      }
+    },
     "Forzar cierre": {
       "localizations": {
         "en": {
@@ -2357,6 +2407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Force…"
+          }
+        }
+      }
+    },
+    "Foto o archivo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo or file"
           }
         }
       }
@@ -2911,6 +2971,36 @@
         }
       }
     },
+    "Lista con guiones": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dashed list"
+          }
+        }
+      }
+    },
+    "Lista con viñetas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bulleted list"
+          }
+        }
+      }
+    },
+    "Lista numerada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Numbered list"
+          }
+        }
+      }
+    },
     "Listo": {
       "localizations": {
         "en": {
@@ -3307,6 +3397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nobody has touched them in 3 days. They go to the Trash."
+          }
+        }
+      }
+    },
+    "Negrita": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bold"
           }
         }
       }
@@ -3927,6 +4027,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "To unlock it, turn off this switch or click “Keyboard” in the menu bar panel."
+          }
+        }
+      }
+    },
+    "Para editar aquí notas con listas, fotos o tablas, Brisa necesita el permiso de Accesibilidad.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To edit notes with lists, photos or tables here, Brisa needs the Accessibility permission."
           }
         }
       }
@@ -5121,6 +5231,16 @@
         }
       }
     },
+    "Subrayado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Underline"
+          }
+        }
+      }
+    },
     "Suelta aquí": {
       "localizations": {
         "en": {
@@ -5147,6 +5267,26 @@
           "stringUnit": {
             "state": "translated",
             "value": "Replaces the macOS ⌘ Tab while it’s on."
+          }
+        }
+      }
+    },
+    "Tabla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Table"
+          }
+        }
+      }
+    },
+    "Tachado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Strikethrough"
           }
         }
       }
@@ -5221,6 +5361,16 @@
         }
       }
     },
+    "Tiene algo que Brisa no puede cambiar sin estropearlo. Aquí solo se lee.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It has something Brisa can’t change without breaking it. It’s read-only here."
+          }
+        }
+      }
+    },
     "Tiene copias de trabajo de Git enlazadas y moverlo las rompería.": {
       "localizations": {
         "en": {
@@ -5231,12 +5381,12 @@
         }
       }
     },
-    "Tiene fotos, listas, casillas o formato de Notas. Aquí solo se lee el texto, para no estropearla.": {
+    "Tiene fotos, tablas o un formato que solo Notas sabe cambiar. El texto se puede editar aquí.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "It has photos, lists, checklists or formatting from Notes. Here you can only read the text, so nothing gets lost."
+            "value": "It has photos, tables or formatting only Notes can change. You can edit the text here."
           }
         }
       }

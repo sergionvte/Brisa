@@ -4,9 +4,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [2.2.0]
 
-Edge notes now have a shelf next to them, to keep files at hand while you move them around.
+Edge notes now show and keep the formatting of the Notes app, and have a shelf next to them to keep files at hand while you move them around.
 
 ### Added
+- Formatting in edge notes: bold, italic, underline, strikethrough, fixed width, titles, headings, links and colors look as they do in the Notes app. Add them from the new “Aa” menu, or with ⌘B, ⌘I and ⌘U.
+- Bulleted, dashed and numbered lists, with items inside others: press Tab to move one in and ⇧Tab to move it out.
+- Notes with photos, tables, lists, quotes or highlights can now be edited in Brisa: it changes only the words you touch in the Notes app, and leaves the rest as it was. Photos and tables show as a label; click it to open them in Notes. In these notes, formatting is changed in Notes. This needs the Accessibility permission.
 - File shelf: drag files or folders to the edge of the screen and drop them on “Shelf”. They stay where they are; Brisa only remembers them.
 - Drag them out of the shelf, one by one or all together, to a folder, an email or a chat. They stay on the shelf, which follows them to their new place, even if they’re renamed.
 - Double-click to open one, or right-click to show it in Finder or remove it from the shelf. Removing it never deletes the file.

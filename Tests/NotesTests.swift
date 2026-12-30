@@ -12,13 +12,28 @@ final class NotesTests: XCTestCase {
 
     // MARK: Formato
 
+    private func rows(_ text: String, title: String = "A", _ runs: [NoteRun] = []) -> [NoteRow] { NoteRow.rows(.init(title: title, text: text, runs: runs), untitled: "Nota") }
+
     func testMarkupSurvivesTheRoundTrip() {
-        for text in ["", "uno", "uno\n\ntres", "☐ leche & pan\n☑ <b>\"hecho\"</b>", "a  b   c", "ñ 😀 é\n• punto", "\nempieza vacía", "acaba vacía\n"] {
-            let content = Note.Content(title: "Título & más", text: text), back = NoteMarkup.parse(NoteMarkup.html(content, untitled: "Nota"))
+        for text in ["", "uno", "uno\n\ntres", "☐ leche & pan\n☑ <b>\"hecho\"</b>", "a  b   c", "ñ 😀 é", "\nempieza vacía", "acaba vacía\n", "• a\n• b\n\t• c\n\t\t• d\n• e\nfin", "⒈ uno\n\t⒈ dentro\n⒈ dos", "⁃ g\n• p"] {
+            let content = Note.Content(title: "Título & más", text: text), back = NoteMarkup.parse(NoteMarkup.html(NoteRow.rows(content, untitled: "Nota"), drawsBoxes: true))
             XCTAssertEqual(back.content, content, text)
-            XCTAssertFalse(back.isReadOnly, text)
+            XCTAssertEqual(back.freedom, .full, text)
         }
-        XCTAssertEqual(NoteMarkup.parse(NoteMarkup.html(.init(text: "x"), untitled: "Nota")).content, .init(title: "Nota", text: "x"))
+        XCTAssertEqual(NoteMarkup.parse(NoteMarkup.html(rows("x", title: ""), drawsBoxes: true)).content, .init(title: "Nota", text: "x"))
+    }
+
+    func testFormatSurvivesTheRoundTrip() {
+        let styles: [NoteStyle] = [.init(marks: .bold), .init(marks: [.italic, .underline]), .init(marks: [.strike, .mono]), .init(size: .heading), .init(color: "#FF0000"), .init(link: "https://a.b/?c=1&d=2"), .init(marks: .bold, color: "#00FF00")]
+        for style in styles {
+            for text in ["hola 😀 mundo", "• hola 😀 mundo", "\t⒈ hola 😀 mundo"] {
+                let start = (text as NSString).range(of: "😀").location
+                let content = Note.Content(title: "T", text: text, runs: [.init(start: start, length: 2, style: style)])
+                let back = NoteMarkup.parse(NoteMarkup.html(NoteRow.rows(content, untitled: ""), drawsBoxes: true))
+                XCTAssertEqual(back.content, content)
+                XCTAssertEqual(back.freedom, .full)
+            }
+        }
     }
 
     /// Respuestas reales de Notas en macOS 27.
@@ -26,12 +41,131 @@ final class NotesTests: XCTestCase {
         let title = "<div><b><font face=\".AppleSystemUIFontBold\"><span style=\"font-size: 24px\">Ideas</span></font></b></div>\n"
         let plain = NoteMarkup.parse(title + "<div>tres &amp ñ 😀</div>\n<div><br></div>\n<div>☐ casilla</div>\n")
         XCTAssertEqual(plain.content, .init(title: "Ideas", text: "tres & ñ 😀\n\n☐ casilla"))
-        XCTAssertFalse(plain.isReadOnly)
-        let list = NoteMarkup.parse(title + "<ul>\n<li>uno</li>\n<li>dos<br></li>\n</ul>\n")
-        XCTAssertEqual(list.content.text, "• uno\n• dos")
-        XCTAssertTrue(list.isReadOnly)
-        for rich in ["<div>a <b>b</b></div>", "<div><img src=\"x\"></div>", "<table><tr><td>1</td></tr></table>", "<div><a href=\"x\">y</a></div>"] {
-            XCTAssertTrue(NoteMarkup.parse(title + rich).isReadOnly, rich)
+        XCTAssertTrue(plain.isDrawn)
+        let rich = NoteMarkup.parse(title + """
+            <div>a <b>negrita</b> <b><i>ambas</i></b><br></div>
+            <div><b><font face=".AppleSystemUIFontBold"><span style="font-size: 18px">Parte</span></font></b></div>
+            <div><font face="Courier"><tt>mono</tt></font><font face=".AppleSystemUIFont"><span style="font-size: 13px"><tt><br></tt></span></font></div>
+            <ul>
+            <li>uno</li>
+            <ul>
+            <li>dentro</li>
+            </ul>
+            </ul>
+            <ul class="Apple-dash-list">
+            <li>guion</li>
+            </ul>
+            <ol>
+            <li>n</li>
+            </ol>
+            <div><u><a href="https://e.com/a?b=1&c=2">enlace</a></u><br></div>
+            """)
+        XCTAssertEqual(rich.content.text, "a negrita ambas\nParte\nmono\n• uno\n\t• dentro\n⁃ guion\n⒈ n\nenlace")
+        XCTAssertEqual(rich.content.runs.map(\.style), [.init(marks: .bold), .init(marks: [.bold, .italic]), .init(size: .heading), .init(marks: .mono), .init(link: "https://e.com/a?b=1&c=2")])
+        XCTAssertEqual(rich.freedom, .full)
+        XCTAssertFalse(rich.isDrawn)
+        // Fotos y tablas: se sabe dónde están, y no se puede reescribir la nota entera.
+        let extras = NoteMarkup.parse(title + "<div>a</div><div><img src=\"data:x\"><br></div><div><object><table><tr><td><div>1</div></td></tr></table></object><br></div><div>b</div>")
+        XCTAssertEqual(extras.content.text, "a\n\u{FFFC}\n\u{FFFC}\nb")
+        XCTAssertEqual(extras.content.runs.map(\.style.object), [.photo, .table])
+        XCTAssertEqual(extras.freedom, .textOnly)
+        for odd in ["<div style=\"text-align: center\">a</div>", "<div><font face=\"Papyrus\">a</font></div>", "<div><span style=\"font-size: 31px\">a</span></div>", "<div><video></video></div>", "<ul><li>uno<br>dos</li></ul>"] {
+            XCTAssertEqual(NoteMarkup.parse(title + odd).freedom, .textOnly, odd)
+        }
+        XCTAssertEqual(NoteMarkup.parse("<div>sin estilo de título</div><div>b</div>").freedom, .title)
+        XCTAssertEqual(NoteMarkup.withoutPictures(String(repeating: " ", count: 3000) + "a<img src=\"x\">b<img>c").trimmingCharacters(in: .whitespaces), "a<img>b<img>c")
+    }
+
+    func testPhotosInARowKeepTheirLines() {
+        let parsed = NoteMarkup.parse("<div><h1>A</h1></div><div>a</div><div><img><img></div><div>b</div>"), object = "\u{FFFC}"
+        let rows = NoteMarkup.rows(parsed, boxes: ["A", "a", object, object, "b"].map { .init(text: $0, kind: .text) })
+        XCTAssertEqual(rows?.map(\.text), ["A", "a", object, object, "b"])
+        XCTAssertEqual(rows?[3].runs, [.init(start: 0, length: 1, style: .init(object: .photo))])
+        XCTAssertEqual(NoteMarkup.rows(parsed, boxes: ["A", "a", object + object, "b"].map { .init(text: $0, kind: .text) })?.count, 4)
+    }
+
+    /// Las guardadas antes de que hubiera formato.
+    func testReadsOldNotes() throws {
+        XCTAssertEqual(try JSONDecoder().decode(Note.Content.self, from: Data(#"{"title":"a","text":"b"}"#.utf8)), .init(title: "a", text: "b"))
+        var book = NoteBook()
+        sync(&book, [remote("a", "1", "A", "uno", readOnly: true), remote("b", "1", "B", "dos")])
+        var old = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(book)) as? [String: Any])
+        old["notes"] = (old["notes"] as! [[String: Any]]).map { note in
+            var note = note, link = note["link"] as! [String: Any]
+            link["hasFormat"] = nil
+            note["link"] = link
+            return note
+        }
+        var back = try JSONDecoder().decode(NoteBook.self, from: JSONSerialization.data(withJSONObject: old))
+        let listing = [NoteBook.Listed(id: "a", stamp: "1"), .init(id: "b", stamp: "1")], date = back.notes.first { $0.isReadOnly }!.modified
+        XCTAssertEqual(back.toRead(listing), ["a"])
+        sync(&back, [remote("a", "1", "A", "• uno"), remote("b", "1", "B", "dos")])
+        XCTAssertEqual(back.toRead(listing), [])
+        let note = back.notes.first { $0.link?.id == "a" }!
+        XCTAssertEqual(note.content.text, "• uno")
+        XCTAssertFalse(note.isReadOnly)
+        // Leerla mejor no la convierte en reciente.
+        XCTAssertEqual(note.modified.timeIntervalSince(date), 0, accuracy: 0.001)
+    }
+
+    // MARK: Cambiar solo lo tocado
+
+    private func applied(_ edits: [NotePatch.Edit], to old: [NoteRow]) -> String {
+        let text = NSMutableString(string: old.map(\.text).joined(separator: "\n"))
+        for edit in edits.reversed() { text.replaceCharacters(in: NSRange(location: edit.start, length: edit.length), with: edit.text) }
+        return text as String
+    }
+
+    func testOnlyWhatChangesIsTouched() throws {
+        let bold = NoteStyle(marks: .bold), runs = [NoteRun(start: 5, length: 5, style: bold)]
+        let old = rows("hola mundo\nfin", runs)
+        // Una letra más dentro de la negrita sigue en negrita.
+        var patch = try XCTUnwrap(NotePatch(from: old, to: rows("hola mundos\nfin", [.init(start: 5, length: 6, style: bold)])))
+        XCTAssertEqual(patch.edits, [.init(start: 12, length: 0, text: "s")])
+        XCTAssertEqual(patch.result, rows("hola mundos\nfin", [.init(start: 5, length: 6, style: bold)]))
+        // Partir una línea conserva el formato de las dos mitades.
+        patch = try XCTUnwrap(NotePatch(from: old, to: rows("hola\nmundo\nfin", runs)))
+        XCTAssertEqual(patch.result, rows("hola\nmundo\nfin", runs))
+        XCTAssertEqual(patch.edits, [.init(start: 6, length: 1, text: "\n")])
+        // Poner en negrita no cambia el texto: así se nota que hace falta otra vía.
+        patch = try XCTUnwrap(NotePatch(from: rows("hola"), to: rows("hola", [.init(start: 0, length: 4, style: bold)])))
+        XCTAssertTrue(patch.edits.isEmpty)
+        XCTAssertEqual(patch.result, rows("hola"))
+    }
+
+    func testNewLinesJoinTheRightList() throws {
+        for (old, new) in [("• a\nb", "• a\n• x\nb"), ("• a\nb", "• a\nx\nb"), ("a\n⒈ b", "a\n⒈ x\n⒈ b"), ("a\n⒈ b", "a\nx\n⒈ b"), ("• a", "• a\n• x"), ("• a\n• b\nc", "• b\nc"), ("a\n• b", "a"), ("a", "a\nb\nc")] {
+            let patch = try XCTUnwrap(NotePatch(from: rows(old), to: rows(new)))
+            XCTAssertEqual(patch.result, rows(new), new)
+            XCTAssertEqual(applied(patch.edits, to: rows(old)), rows(new).map(\.text).joined(separator: "\n"))
+        }
+    }
+
+    func testPhotosAreNeverRemoved() throws {
+        let old = rows("antes\n\u{FFFC}\ndespués", [.init(start: 6, length: 1, style: .init(object: .photo))])
+        XCTAssertNil(NotePatch(from: old, to: rows("antes\ndespués")))
+        let new = rows("antes sí\n\u{FFFC}\nnueva\ndespués", [.init(start: 9, length: 1, style: .init(object: .photo))])
+        XCTAssertEqual(try XCTUnwrap(NotePatch(from: old, to: new)).result, new)
+    }
+
+    func testAnyChangeGivesTheWantedText() throws {
+        var random = SystemRandomNumberGenerator()
+        let words = ["uno", "dos", "ñandú", "😀", "a  b", "", "tres cuatro", "1.5", "é", "\u{FFFC}"], marks = ["", "• ", "☐ ", "☑ ", "\t⒈ ", "⁃ "]
+        func line() -> String { marks.randomElement(using: &random)! + (0..<Int.random(in: 0...3, using: &random)).map { _ in words.dropLast().randomElement(using: &random)! }.joined(separator: " ") }
+        for _ in 0..<1500 {
+            var lines = (0..<Int.random(in: 1...6, using: &random)).map { _ in line() }
+            let old = rows(lines.joined(separator: "\n"))
+            for _ in 0..<Int.random(in: 0...3, using: &random) {
+                let place = Int.random(in: 0..<max(lines.count, 1), using: &random)
+                switch Int.random(in: 0...2, using: &random) {
+                case 0: lines.insert(line(), at: min(place, lines.count))
+                case 1 where lines.count > 1: lines.remove(at: place)
+                default: if lines.indices.contains(place) { lines[place] += " más" }
+                }
+            }
+            let new = rows(lines.joined(separator: "\n"), title: Bool.random(using: &random) ? "A" : "Otro título"), patch = try XCTUnwrap(NotePatch(from: old, to: new))
+            XCTAssertEqual(applied(patch.edits, to: old), new.map(\.text).joined(separator: "\n"))
+            XCTAssertEqual(patch.result.map(\.text), new.map(\.text))
         }
     }
 
@@ -44,28 +178,21 @@ final class NotesTests: XCTestCase {
     private typealias Line = NotesBoxes.Line
 
     func testBoxesInNotesAreReadAndWritten() {
-        let content = Note.Content(title: "Súper", text: "cena\n☐ pan\n☑ leche & té\n☐ \n• punto\n\nfin")
-        let lines = NoteMarkup.lines(content, untitled: "Nota")
-        XCTAssertEqual(lines.map(\.kind), [.text, .text, .open, .done, .open, .text, .text, .text])
-        XCTAssertEqual(NoteMarkup.html(lines), "<div><h1>Súper</h1></div><div>cena</div><div>pan</div><div>leche &amp; té</div><div><br></div><div>• punto</div><div><br></div><div>fin</div>")
+        let content = Note.Content(title: "Súper", text: "cena\n☐ pan\n☑ leche & té\n☐ \n\nfin"), rows = NoteRow.rows(content, untitled: "Nota"), lines = rows.map(\.line)
+        XCTAssertEqual(lines.map(\.kind), [.text, .text, .open, .done, .open, .text, .text])
+        XCTAssertEqual(NoteMarkup.html(rows, drawsBoxes: false), "<div><h1>Súper</h1></div><div>cena</div><div>pan</div><div>leche &amp; té</div><div><br></div><div><br></div><div>fin</div>")
         // Lo que devuelve Notas cuando ya son casillas: el HTML no dice cuáles están marcadas.
-        let parsed = NoteMarkup.parse("<div><b><span>Súper</span></b></div><div>cena</div><ul>\n<li>pan</li>\n<li>leche &amp; té</li>\n<li><br></li>\n</ul>\n<div>• punto</div><div><br></div><div>fin</div>")
-        XCTAssertTrue(parsed.isReadOnly)
-        XCTAssertEqual(parsed.items, [1, 2, 3])
-        XCTAssertEqual(NoteMarkup.bare(parsed), lines.map(\.text))
-        XCTAssertEqual(NoteMarkup.content(parsed, boxes: lines), content)
+        let parsed = NoteMarkup.parse("<div><h1>Súper</h1></div><div>cena</div><ul>\n<li>pan</li>\n<li>leche &amp; té</li>\n<li><br></li>\n</ul>\n<div><br></div><div>fin</div>")
+        XCTAssertTrue(parsed.hasLists)
+        XCTAssertEqual(parsed.rows.map(\.text), lines.map(\.text))
+        XCTAssertEqual(NoteMarkup.rows(parsed, boxes: lines).map(NoteRow.content), content)
     }
 
     func testOtherListsAreNotBoxes() {
         let list = NoteMarkup.parse("<div>A</div><ul><li>uno</li><li>dos</li></ul>")
-        XCTAssertNil(NoteMarkup.content(list, boxes: [.init(text: "A", kind: .text), .init(text: "uno", kind: .other), .init(text: "dos", kind: .open)]))
-        XCTAssertNil(NoteMarkup.content(list, boxes: [.init(text: "A", kind: .text)]))
-        for rich in ["<ol><li>uno</li></ol>", "<ul class=\"Apple-dash-list\"><li>uno</li></ul>", "<ul><li>uno</li><ul><li>dentro</li></ul></ul>", "<ul><li><b>uno</b></li></ul>", "<ul><li>uno<br>dos</li></ul>"] {
-            let parsed = NoteMarkup.parse("<div>A</div>" + rich)
-            XCTAssertTrue(parsed.isReadOnly, rich)
-            XCTAssertTrue(parsed.items.isEmpty, rich)
-        }
-        XCTAssertTrue(NoteMarkup.parse("<ul><li>título</li></ul><div>b</div>").items.isEmpty)
+        XCTAssertEqual(NoteMarkup.rows(list, boxes: [.init(text: "A", kind: .text), .init(text: "uno", kind: .number), .init(text: "dos", kind: .open)]).map(NoteRow.content)?.text, "⒈ uno\n☐ dos")
+        XCTAssertNil(NoteMarkup.rows(list, boxes: [.init(text: "A", kind: .text)]))
+        XCTAssertNil(NoteMarkup.rows(list, boxes: [.init(text: "A", kind: .text), .init(text: "uno", kind: .text), .init(text: "dos", kind: .open)]))
     }
 
     func testABoxNobodyCouldSeeChangesNothing() {
@@ -91,11 +218,10 @@ final class NotesTests: XCTestCase {
     }
 
     func testMarksFromBothSidesAreJoined() {
-        func lines(_ text: String) -> [Line] { NoteMarkup.lines(.init(title: "A", text: text), untitled: "") }
+        func lines(_ text: String) -> [Line] { rows(text).map(\.line) }
         let old = lines("☐ uno\n☐ dos\n☑ tres")
         XCTAssertEqual(NotesBoxes.joined(lines("☑ uno\n☐ dos\nnuevo\n☑ tres"), from: old, to: lines("☐ uno\n☑ dos\n☐ tres\n")), lines("☑ uno\n☑ dos\nnuevo\n☐ tres"))
         XCTAssertEqual(NotesBoxes.joined(old, from: old, to: old), old)
-        XCTAssertEqual(NoteMarkup.content(old), .init(title: "A", text: "☐ uno\n☐ dos\n☑ tres"))
         XCTAssertEqual(lines("☑ ")[1].kind, .open)
 
         var book = NoteBook()
@@ -129,6 +255,8 @@ final class NotesTests: XCTestCase {
         XCTAssertFalse(NoteText.onlyMarksDiffer("☐ a", "☐ ab"))
         XCTAssertFalse(NoteText.onlyMarksDiffer("☐ a", "☐ a"))
         XCTAssertEqual(NoteText.onReturn("• "), .endList)
+        XCTAssertEqual(NoteText.onReturn("\t⒈ a"), .next("\t⒈ "))
+        XCTAssertEqual(NoteText.toggled(NoteText.number, in: "\t• a\nb"), "\t⒈ a\n⒈ b")
         XCTAssertEqual(NoteText.onReturn("hola"), .plain)
     }
 
@@ -205,6 +333,19 @@ final class NotesTests: XCTestCase {
         sync(&book, [remote("a", "1", "A", "• uno", readOnly: true)])
         book.edit(book.notes[0].id, .init(title: "A", text: "otro"))
         XCTAssertEqual(book.notes[0].content.text, "• uno")
+        XCTAssertFalse(book.hasWork)
+    }
+
+    /// Notas no aceptó un formato: aquí se ve lo que hay allí, salvo que se haya seguido escribiendo.
+    func testShowsWhatNotesKept() {
+        var book = NoteBook()
+        let id = book.add(), sent = Note.Content(title: "A", text: "uno", runs: [.init(start: 0, length: 3, style: .init(marks: .bold))]), kept = Note.Content(title: "A", text: "uno")
+        var reply = remote("a", "1", "A", "uno")
+        reply.joined = kept
+        book.edit(id, sent)
+        XCTAssertTrue(book.hasWork)
+        book.sent(id, sent, as: reply)
+        XCTAssertEqual(book[id]?.content, kept)
         XCTAssertFalse(book.hasWork)
     }
 

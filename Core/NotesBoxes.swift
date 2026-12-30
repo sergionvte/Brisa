@@ -4,7 +4,7 @@ import AppKit
 /// un lector de pantalla: el texto de la nota, su botón «Lista de control» y cada casilla. Funciona con Notas escondida
 /// y sin traerla delante. Ante cualquier duda no se pulsa nada.
 enum NotesBoxes {
-    enum Kind: Equatable, Sendable { case text, open, done, other }
+    enum Kind: Equatable, Sendable { case text, open, done, bullet, dash, number }
     struct Line: Equatable, Sendable {
         var text: String
         var kind: Kind
@@ -73,9 +73,16 @@ enum NotesBoxes {
 
         fileprivate struct Row { let line: Line, range: NSRange, box: AXUIElement? }
 
-        fileprivate func has(_ wanted: [String]) -> Bool {
+        func has(_ wanted: [String]) -> Bool {
             guard let text = area[kAXValueAttribute] as? String else { return false }
-            return Self.trimmed(text.components(separatedBy: "\n")) == Self.trimmed(wanted)
+            return Self.key(text.components(separatedBy: "\n")) == Self.key(wanted)
+        }
+        /// El HTML pone juntas dos fotos que en la nota van en líneas seguidas.
+        private static func key(_ lines: [String]) -> String {
+            let object = String(NoteText.object)
+            var text = trimmed(lines).joined(separator: "\n")
+            while text.contains(object + "\n" + object) { text = text.replacing(object + "\n" + object, with: object + object) }
+            return text
         }
         /// Notas añade líneas vacías al final y cambia algunos espacios.
         private static func trimmed(_ lines: [String]) -> [String] {
@@ -90,6 +97,45 @@ enum NotesBoxes {
         }
 
         var lines: [Line] { rows.map(\.line) }
+
+        /// Lo que tiene la nota que el HTML no cuenta: citas, resaltados, estilos de título de Notas o alineación.
+        var freedom: NoteMarkup.Freedom {
+            guard let text = area[kAXValueAttribute] as? String, let marked = marked(NSRange(location: 0, length: text.utf16.count)) else { return .textOnly }
+            let title = (text as NSString).range(of: "\n").location
+            var freedom = NoteMarkup.Freedom.full
+            marked.enumerateAttributes(in: NSRange(location: 0, length: marked.length)) { marks, range, _ in
+                let style = marks[.init("AXStyleName")] as? String, alignment = marks[.init("AXATextAlignmentValue")] as? Int ?? 0
+                let isUsual = marks.keys.allSatisfy { Self.usual.contains($0.rawValue) } && (style.map(Words.shared.body.contains) ?? true) && [0, 4].contains(alignment)
+                if !isUsual { freedom = max(freedom, range.location < title ? .title : .textOnly) }
+            }
+            return freedom
+        }
+        private static let usual: Set = ["AXFont", "AXForegroundColor", "AXStyleName", "AXATextAlignmentValue", "AXListItemPrefix", "AXListItemIndex", "AXListItemLevel", "AXAttachment", "AXLink",
+                                         "AXUnderline", "AXUnderlineColor", "AXStrikethrough", "AXStrikethroughColor", "AXMisspelled", "AXMarkedMisspelled", "AXAutocorrected"]
+
+        /// Cambia solo esos trozos, como si se escribiera en Notas: lo demás ni se toca. `old` es el texto con el que se calcularon.
+        func edit(_ edits: [NotePatch.Edit], from old: [String]) -> Bool {
+            guard !edits.isEmpty else { return true }
+            let ranges = rows.map(\.range)
+            guard ranges.count >= old.count else { return false }
+            /// Notas puede tener espacios de más al final de una línea.
+            func place(_ index: Int) -> Int {
+                var start = 0
+                for (line, range) in zip(old, ranges) {
+                    if index <= start + line.utf16.count { return range.location + min(index - start, range.length) }
+                    start += line.utf16.count + 1
+                }
+                return ranges.last.map(NSMaxRange) ?? 0
+            }
+            AXUIElementSetAttributeValue(area, kAXFocusedAttribute as CFString, kCFBooleanTrue)
+            for edit in edits.reversed() {
+                let start = place(edit.start)
+                guard select(NSRange(location: start, length: place(edit.start + edit.length) - start)),
+                      AXUIElementSetAttributeValue(area, kAXSelectedTextAttribute as CFString, edit.text as CFString) == .success else { return false }
+            }
+            return true
+        }
+        func shows(_ lines: [String]) -> Bool { wait { has(lines) } }
 
         /// De una sola petición: preguntar línea a línea tarda mucho en las notas largas.
         fileprivate var rows: [Row] {
@@ -145,7 +191,7 @@ enum NotesBoxes {
             while index < wanted.count {
                 let now = rows
                 guard now.count >= wanted.count else { return false }
-                func isMissing(_ index: Int) -> Bool { wanted[index].kind != .text && now[index].line.kind == .text }
+                func isMissing(_ index: Int) -> Bool { [.open, .done].contains(wanted[index].kind) && now[index].line.kind == .text }
                 guard isMissing(index) else { index += 1; continue }
                 var last = index
                 while last + 1 < wanted.count, isMissing(last + 1) { last += 1 }
@@ -201,7 +247,8 @@ enum NotesBoxes {
     private struct Words {
         static let shared = Words()
         private var done: Set = ["checklist item, completed"], open: Set = ["checklist item, incomplete"]
-        private(set) var button: Set = ["Checklist"]
+        private var bullet: Set = ["bullet"], dash: Set = ["dash"]
+        private(set) var button: Set = ["Checklist"], body: Set = ["Body", "Fixed width", "Monostyled"]
 
         private init() {
             guard let notes = NSWorkspace.shared.urlForApplication(withBundleIdentifier: NotesApp.bundleID).flatMap(Bundle.init) else { return }
@@ -211,11 +258,18 @@ enum NotesBoxes {
                 done.insert(word("checklist item, completed"))
                 open.insert(word("checklist item, incomplete"))
                 button.insert(word("Checklist"))
+                bullet.insert(word("bullet"))
+                dash.insert(word("dash"))
+                let shared = Bundle(path: "/System/Library/PrivateFrameworks/NotesShared.framework")
+                for bundle in [notes, shared].compactMap({ $0 }) {
+                    for key in ["Body", "Fixed width", "Monostyled"] { body.insert(bundle.localizedString(forKey: key, value: nil, table: nil, localizations: [Locale.Language(identifier: language)])) }
+                }
             }
         }
         func kind(_ prefix: String?) -> Kind {
             guard let prefix else { return .text }
-            return done.contains(prefix) ? .done : open.contains(prefix) ? .open : .other
+            // Las numeradas dicen su número o su letra.
+            return done.contains(prefix) ? .done : open.contains(prefix) ? .open : bullet.contains(prefix) ? .bullet : dash.contains(prefix) ? .dash : .number
         }
     }
 }
