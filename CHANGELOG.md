@@ -13,7 +13,7 @@ Edge notes now have a shelf next to them, to keep files at hand while you move t
 - If you prefer, files can leave the shelf when you take them out. It’s off by default, in Utilities → Edge notes, where you can also turn off the shelf.
 
 ### Changed
-- Edge notes open taller, with room for more lines.
+- Edge notes open much taller (560 points instead of 350), with room for more lines.
 
 ## [2.1.0]
 

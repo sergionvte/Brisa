@@ -854,7 +854,7 @@ struct EdgeTabs: View {
 // MARK: Nota
 
 struct NoteView: View {
-    static let size = CGSize(width: 340, height: 430)
+    static let size = CGSize(width: 340, height: 560)
 
     @Environment(\.theme) private var theme
     let id: Note.ID
