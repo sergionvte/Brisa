@@ -2,15 +2,10 @@ import AppKit
 import SwiftUI
 
 extension Note.Tint {
-    var color: Color {
-        switch self {
-        case .amber: .dynamic(0xE59A1F, 0xF2A93B)
-        case .blue: .dynamic(0x2F82DE, 0x4C9BEF)
-        case .green: .dynamic(0x2E9E63, 0x46B97C)
-        case .pink: .dynamic(0xDB5A86, 0xE8749B)
-        case .violet: .dynamic(0x7C5CE0, 0x9A84F0)
-        }
-    }
+    var color: Color { Self.colors[self]! }
+    /// Se crean una vez, como los del tema: nunca son iguales entre sí, y la nota entera se repasaba a cada letra.
+    private static let colors: [Self: Color] = [.amber: .dynamic(0xE59A1F, 0xF2A93B), .blue: .dynamic(0x2F82DE, 0x4C9BEF), .green: .dynamic(0x2E9E63, 0x46B97C),
+                                                .pink: .dynamic(0xDB5A86, 0xE8749B), .violet: .dynamic(0x7C5CE0, 0x9A84F0)]
     var name: String {
         switch self {
         case .amber: String(localized: "Ámbar")
@@ -881,7 +876,7 @@ struct NoteView: View {
                 Notice(note.link?.isUnclear == true && !NotesBoxes.isAllowed ? String(localized: "Para editar aquí notas con listas, fotos o tablas, Brisa necesita el permiso de Accesibilidad.")
                        : String(localized: "Tiene algo que Brisa no puede cambiar sin estropearlo. Aquí solo se lee."), action: String(localized: "Abrir")) { store.showInNotes(id) }
             }
-            NoteEditor(text: note.content.text, runs: note.content.runs, canFormat: note.canFormat, isEditable: !note.isReadOnly, startsHere: !note.content.isBlank, tint: NSColor(note.tint.color), check: NSColor(theme.accent), tick: NSColor(theme.onAccent), handle: editor, openObject: { store.showInNotes(id) }) { text, runs in store.edit(id) { ($0.text, $0.runs) = (text, runs) } }
+            NoteEditor(text: note.content.text, runs: note.content.runs, canFormat: note.canFormat, isEditable: !note.isReadOnly, startsHere: !note.content.isBlank, tint: note.tint.color, check: theme.accent, tick: theme.onAccent, handle: editor, openObject: { store.showInNotes(id) }) { text, runs in store.edit(id) { ($0.text, $0.runs) = (text, runs) } }
             ZStack {
                 if isDeleting { deleting(note).transition(.opacity) } else { footer(note).transition(.opacity) }
             }
@@ -1020,8 +1015,8 @@ struct NoteEditor: NSViewRepresentable {
     let isEditable: Bool
     /// Si el cursor empieza aquí al abrir la nota.
     let startsHere: Bool
-    let tint: NSColor
-    let check: NSColor, tick: NSColor
+    /// De SwiftUI, que sí se pueden comparar: `NSColor(color)` da uno distinto cada vez.
+    let tint: Color, check: Color, tick: Color
     let handle: Handle
     let openObject: () -> Void
     let changed: (String, [NoteRun]) -> Void
@@ -1057,8 +1052,8 @@ struct NoteEditor: NSViewRepresentable {
     private func update(_ view: Editor) {
         if view.isEditable != isEditable { view.isEditable = isEditable }
         view.canFormat = canFormat
-        let isRecolored = view.tint != tint || view.check != check
-        (view.tint, view.check, view.tick) = (tint, check, tick)
+        let colors = [tint, check, tick], isRecolored = view.colors != colors
+        if isRecolored { (view.colors, view.tint, view.check, view.tick) = (colors, NSColor(tint), NSColor(check), NSColor(tick)) }
         // Mientras se compone un acento el texto todavía no es definitivo.
         if view.shown != text || view.runs != runs, !view.hasMarkedText() {
             let selection = view.selectedRange(), length = (text as NSString).length, isSameText = view.shown == text
@@ -1106,6 +1101,7 @@ struct NoteEditor: NSViewRepresentable {
         var tint = NSColor.controlAccentColor
         /// La casilla marcada, igual que en el resto de Brisa.
         var check = NSColor.controlAccentColor, tick = NSColor.white
+        var colors: [Color] = []
         var canFormat = true
         /// Lo mismo que `string`, listo para comparar, y su formato.
         var shown = "", runs: [NoteRun] = []

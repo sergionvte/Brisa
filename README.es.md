@@ -353,7 +353,7 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
 | «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en «Ventana cerrada» |
-| Escribir en una nota | entre 0,01 y 0,02 s de un núcleo por letra, también en notas de 400 líneas | entre 1 y 15 MB más mientras escribes, según lo larga que sea |
+| Escribir en una nota | menos de 0,01 s de un núcleo por letra, también en notas de 400 líneas | entre 1 y 15 MB más mientras escribes, según lo larga que sea |
 | Teclado bloqueado | Sin actividad apreciable | menos de 1 MB más |
 | Sincronizar una nota con el iPhone | unos 0,01 s de un núcleo cada vez; cada 10 segundos solo si tienes Notas abierta tú | la app Notas ocupa unos 77 MB más los segundos que está abierta |
 | Panel de la barra abierto, al segundo | menos del 1 % de un núcleo | unos 40 MB |

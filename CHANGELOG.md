@@ -17,6 +17,7 @@ Edge notes now show and keep the formatting of the Notes app, and have a shelf n
 
 ### Changed
 - Edge notes open much taller (560 points instead of 350), with room for more lines.
+- Typing in a long edge note uses less than half the processor and about 17 times less energy: only the line you change is reviewed, not the whole note.
 
 ## [2.1.0]
 

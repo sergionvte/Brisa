@@ -318,7 +318,7 @@ The script runs the tests, builds, verifies the signature and creates the `.zip`
 | Window open in Home or in Apps → Open | between 0.5% and 1.1% of one core | between 45 and 57 MB |
 | Window open in Utilities or Settings | up to 0.1% of one core | between 45 and 56 MB |
 | “Edge notes” on, without opening them | No noticeable activity | included in “Window closed” |
-| Writing in a note | 0.01 to 0.02 s of one core per letter, even in 400-line notes | 1 to 15 MB more while you write, depending on how long it is |
+| Writing in a note | less than 0.01 s of one core per letter, even in 400-line notes | 1 to 15 MB more while you write, depending on how long it is |
 | Keyboard locked | No noticeable activity | less than 1 MB more |
 | Syncing a note with your iPhone | about 0.01 s of one core each time; every 10 seconds only if you have Notes open yourself | the Notes app takes about 77 MB more for the seconds it’s open |
 | Menu bar panel open, updating every second | less than 1% of one core | about 40 MB |
