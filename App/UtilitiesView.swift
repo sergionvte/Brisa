@@ -132,6 +132,8 @@ private struct UtilityWarnings: View {
                 case .noFolder: Notice(String(localized: "La carpeta ya no está en Notas. Elige otra."))
                 case .noAnswer: Notice(String(localized: "Notas no ha respondido. Lo que escribas sigue guardado en este Mac."), action: String(localized: "Reintentar")) { store.sync() }
                 }
+            } else if store.isSyncing && !utilities.isTrusted {
+                Notice(String(localized: "Para que las casillas se puedan marcar en Notas, activa Brisa en Accesibilidad."), action: String(localized: "Abrir Ajustes")) { openPrivacySettings("Privacy_Accessibility") }
             }
         case .menuBar:
             switch MenuBarIcons.shared.problem {
@@ -219,7 +221,7 @@ private struct UtilityOptions: View {
         case .notes:
             Text("Lado de la pantalla").lettering(.strong).accessibilityHidden(true)
             Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
-            note(String(localized: "Para cambiar el orden, arrastra una pestaña hacia arriba o hacia abajo."))
+            note(String(localized: "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota."))
             Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
             Toggle("Verlas también en el iPhone, con la app Notas", isOn: $store.isSyncing)
             if store.isSyncing {

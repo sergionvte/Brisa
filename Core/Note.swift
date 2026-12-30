@@ -15,6 +15,10 @@ struct Note: Codable, Equatable, Identifiable, Sendable {
         /// Lo que había aquí y allí la última vez que coincidieron. Notas retoca lo que recibe, así que pueden diferir.
         var here: Content
         var there: Content
+        /// Sus casillas están en Notas dibujadas con un símbolo, no como casillas de verdad. Nulo: no se sabe.
+        var isDrawn: Bool?
+        /// Tiene una lista que aún no se ha podido mirar: puede ser de casillas.
+        var isUnclear: Bool?
     }
 
     var id = UUID()
@@ -44,9 +48,14 @@ struct NoteBook: Codable, Equatable, Sendable {
         let id, stamp: String
         let content: Note.Content
         let isReadOnly: Bool
+        var isDrawn = false, isUnclear = false
+        /// Al enviarla, en Notas había casillas marcadas que aquí no: el resultado de unir las dos.
+        var joined: Note.Content?
     }
 
     var pending: [Note] { notes.filter(\.isPending) }
+    /// Ya están en Notas, pero con las casillas dibujadas.
+    var drawn: [Note] { notes.filter { !$0.isReadOnly && !$0.isPending && $0.link.map { $0.isDrawn != false } == true && NoteText.hasBoxes($0.content.text) } }
     var hasWork: Bool { !deleted.isEmpty || !pending.isEmpty }
 
     /// Las que asoman por el borde: las más recientes, pero en el orden elegido, para que no bailen al escribir.
@@ -96,9 +105,9 @@ struct NoteBook: Codable, Equatable, Sendable {
 
     // MARK: Con Notas
 
-    /// Las que hay que leer: nuevas o cambiadas desde la última vez.
-    func toRead(_ listing: [Listed]) -> [String] {
-        let known = Dictionary(notes.compactMap(\.link).map { ($0.id, $0.stamp) }) { first, _ in first }
+    /// Las que hay que leer: nuevas o cambiadas desde la última vez. Con `seesBoxes`, también las que se quedaron sin mirar.
+    func toRead(_ listing: [Listed], seesBoxes: Bool = false) -> [String] {
+        let known = Dictionary(notes.compactMap(\.link).map { ($0.id, seesBoxes && $0.isUnclear == true ? "" : $0.stamp) }) { first, _ in first }
         return recent(listing).filter { known[$0.id] != $0.stamp && !deleted.contains($0.id) }.map(\.id)
     }
     private func recent(_ listing: [Listed]) -> ArraySlice<Listed> { listing.sorted { $0.stamp > $1.stamp }.prefix(Self.limit) }
@@ -116,14 +125,16 @@ struct NoteBook: Codable, Equatable, Sendable {
             return free
         }
         for remote in read.reversed() where !deleted.contains(remote.id) {
-            let link = Note.Link(id: remote.id, stamp: remote.stamp, here: remote.content, there: remote.content)
+            let link = Note.Link(id: remote.id, stamp: remote.stamp, here: remote.content, there: remote.content, isDrawn: remote.isDrawn, isUnclear: remote.isUnclear)
             guard let index = notes.firstIndex(where: { $0.link?.id == remote.id }) else {
                 notes.append(Note(content: remote.content, tint: nextTint, link: link, isReadOnly: remote.isReadOnly))
                 continue
             }
+            // No se sabe qué casillas están marcadas: se deja como estaba y se vuelve a mirar en la siguiente.
+            if remote.isUnclear && !notes[index].isReadOnly { continue }
             let old = notes[index], cameBack = old.link!.there == remote.content && old.isReadOnly == remote.isReadOnly
             if cameBack {
-                notes[index].link!.stamp = remote.stamp
+                (notes[index].link!.stamp, notes[index].link!.isDrawn, notes[index].link!.isUnclear) = (remote.stamp, remote.isDrawn, remote.isUnclear)
                 continue
             }
             if old.isPending && old.content != remote.content {
@@ -141,7 +152,9 @@ struct NoteBook: Codable, Equatable, Sendable {
             if !deleted.contains(remote.id) { deleted.append(remote.id) }
             return
         }
-        notes[index].link = .init(id: remote.id, stamp: remote.stamp, here: sent, there: remote.content)
+        var sent = sent
+        if let joined = remote.joined, notes[index].content == sent { (notes[index].content, sent) = (joined, joined) }
+        notes[index].link = .init(id: remote.id, stamp: remote.stamp, here: sent, there: remote.content, isDrawn: remote.isDrawn)
     }
     mutating func deletedRemotely(_ id: String) { deleted.removeAll { $0 == id } }
 
@@ -156,10 +169,15 @@ struct NoteBook: Codable, Equatable, Sendable {
     }
 }
 
-/// Casillas y puntos escritos como texto, que es lo único que Notas conserva intacto.
+/// Casillas y puntos escritos como texto. En Notas, las casillas pasan a ser de verdad si se puede: `NotesBoxes`.
 enum NoteText {
     static let open = "☐ ", done = "☑ ", bullet = "• "
     private static let marks = [open, done, bullet]
+
+    static func hasBoxes(_ text: String) -> Bool { text.split(separator: "\n").contains { [open, done].contains(mark(of: $0)) } }
+
+    /// Se ha marcado o desmarcado algo, sin escribir.
+    static func onlyMarksDiffer(_ a: String, _ b: String) -> Bool { a != b && a.replacing("☑", with: "☐") == b.replacing("☑", with: "☐") }
 
     static func mark(of line: Substring) -> String? { marks.first { line.hasPrefix($0) } }
 
@@ -185,19 +203,67 @@ enum NoteText {
 /// El HTML con el que Notas entrega y recibe una nota.
 enum NoteMarkup {
     static func html(_ content: Note.Content, untitled: String) -> String {
-        let title = content.title.allSatisfy(\.isWhitespace) ? untitled : content.title
-        let lines = content.text.isEmpty ? [] : content.text.split(separator: "\n", omittingEmptySubsequences: false)
-        return "<div><h1>\(escaped(title))</h1></div>" + lines.map { $0.isEmpty ? "<div><br></div>" : "<div>\(escaped(String($0)))</div>" }.joined()
+        html(([title(content, untitled)] + rows(content.text).map(String.init)))
+    }
+    /// Sin las marcas de las casillas: las pone Notas después.
+    static func html(_ lines: [NotesBoxes.Line]) -> String { html(lines.map(\.text)) }
+
+    private static func html(_ lines: [String]) -> String {
+        "<div><h1>\(escaped(lines[0]))</h1></div>" + lines.dropFirst().map { $0.isEmpty ? "<div><br></div>" : "<div>\(escaped($0))</div>" }.joined()
+    }
+    private static func title(_ content: Note.Content, _ untitled: String) -> String { content.title.allSatisfy(\.isWhitespace) ? untitled : content.title }
+    private static func rows(_ text: String) -> [Substring] { text.isEmpty ? [] : text.split(separator: "\n", omittingEmptySubsequences: false) }
+
+    /// La nota línea a línea, con el título delante, como la enseña Notas.
+    static func lines(_ content: Note.Content, untitled: String) -> [NotesBoxes.Line] {
+        [.init(text: title(content, untitled), kind: .text)] + rows(content.text).map { row in
+            switch NoteText.mark(of: row) {
+            case NoteText.open: .init(text: String(row.dropFirst(NoteText.open.count)), kind: .open)
+            case NoteText.done:
+                // Notas no deja marcar una casilla sin texto.
+                .init(text: String(row.dropFirst(NoteText.done.count)), kind: row.count == NoteText.done.count ? .open : .done)
+            default: .init(text: String(row), kind: .text)
+            }
+        }
+    }
+
+    static func content(_ lines: [NotesBoxes.Line]) -> Note.Content {
+        .init(title: lines[0].text, text: lines.dropFirst().map { ($0.kind == .done ? NoteText.done : $0.kind == .open ? NoteText.open : "") + $0.text }.joined(separator: "\n"))
+    }
+
+    /// Lo leído de Notas con cada casilla en su estado. Nulo si alguna línea de la lista no es una casilla.
+    static func content(_ parsed: Parsed, boxes: [NotesBoxes.Line]) -> Note.Content? {
+        var rows = rows(parsed.content.text).map(String.init)
+        guard boxes.count > rows.count else { return nil }
+        for index in rows.indices {
+            let kind = boxes[index + 1].kind
+            if parsed.items.contains(index) {
+                guard kind == .open || kind == .done else { return nil }
+                rows[index] = (kind == .done ? NoteText.done : NoteText.open) + rows[index].dropFirst(NoteText.bullet.count)
+            } else if kind != .text { return nil }
+        }
+        return .init(title: parsed.content.title, text: rows.joined(separator: "\n"))
+    }
+    /// Lo mismo, sin los puntos que `parse` pone a las listas.
+    static func bare(_ parsed: Parsed) -> [String] {
+        [parsed.content.title] + rows(parsed.content.text).enumerated().map { String(parsed.items.contains($0) ? $1.dropFirst(NoteText.bullet.count) : $1) }
     }
 
     private static func escaped(_ text: String) -> String {
         text.replacing("&", with: "&amp;").replacing("<", with: "&lt;").replacing(">", with: "&gt;").replacing("\"", with: "&quot;").replacing("  ", with: "&nbsp; ")
     }
 
+    struct Parsed {
+        let content: Note.Content
+        let isReadOnly: Bool
+        /// Las líneas de `content.text` que son de una lista, si es lo único que impide escribirla: pueden ser casillas.
+        var items: Set<Int> = []
+    }
+
     /// La primera línea es el título, que puede llevar formato. En las demás, cualquier formato la hace de solo lectura:
-    /// Notas no distingue en su HTML una casilla de un punto, y al reescribirla se perdería.
-    static func parse(_ html: String) -> (content: Note.Content, isReadOnly: Bool) {
-        var lines: [String] = [], line = "", isOpen = false, isRich = false
+    /// Brisa no sabe escribirlo y al enviarla se perdería. En las listas depende: el HTML no distingue una casilla de un punto.
+    static func parse(_ html: String) -> Parsed {
+        var lines: [String] = [], line = "", isOpen = false, isRich = false, items: Set<Int> = [], depth = 0
         var rest = Substring(html)
         func isTitle() -> Bool { lines.allSatisfy(\.isEmpty) }
         func flush() {
@@ -224,16 +290,26 @@ enum NoteMarkup {
             case "br": (line, isOpen) = (line + "\n", true)
             case "b", "font", "span", "h1", "h2", "h3":
                 if !isTitle() { isRich = true }
+            case "ul":
+                depth += closes ? -1 : 1
+                // Con guiones, o una lista dentro de otra.
+                if depth > 1 || !closes && tag != "ul" { isRich = true }
             case "li":
-                isRich = true
-                if closes { flush() } else { line += NoteText.bullet }
+                if closes {
+                    let count = lines.count
+                    flush()
+                    items.insert(count)
+                    if lines.count != count + 1 || isTitle() || depth != 1 { isRich = true }
+                } else { line += NoteText.bullet }
             default: isRich = true
             }
         }
         if isOpen { flush() }
         let title = lines.firstIndex { !$0.isEmpty }
         let body = title.map { Array(lines[($0 + 1)...]) } ?? []
-        return (.init(title: title.map { lines[$0] } ?? "", text: body.joined(separator: "\n")), isRich)
+        if let title, items.contains(title) { isRich = true }
+        let own = isRich ? [] : Set(items.map { $0 - (title ?? 0) - 1 })
+        return Parsed(content: .init(title: title.map { lines[$0] } ?? "", text: body.joined(separator: "\n")), isReadOnly: isRich || !items.isEmpty, items: own)
     }
 
     /// Notas se come a veces el punto y coma de «&amp;».

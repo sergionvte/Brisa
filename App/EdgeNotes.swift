@@ -265,13 +265,23 @@ extension Note {
         guard tabs != nil, !isAway else { return }
         waiting?.cancel()
         waiting = nil
-        guard !model.isRevealed else { return reveal(false) }
+        if model.isRevealed { reveal(false) } else { peek(for: 4) }
+    }
+    private func peek(for seconds: Double) {
         reveal(true)
+        waiting?.cancel()
         waiting = Task {
-            guard (try? await Task.sleep(for: .seconds(4))) != nil else { return }
+            guard (try? await Task.sleep(for: .seconds(seconds))) != nil else { return }
             waiting = nil
             reveal(false)
         }
+    }
+
+    /// Desde el menú de la nota: las pestañas asoman un momento para que se vea el sitio nuevo.
+    private func move(_ id: Note.ID, by rows: Int) {
+        guard model.drag == nil, let row = store.book.onEdge.firstIndex(where: { $0.id == id }) else { return }
+        peek(for: 1.6)
+        store.move(id, to: row + rows)
     }
 
     private func reveal(_ shows: Bool) {
@@ -322,7 +332,7 @@ extension Note {
         panel.leave = { [weak self] in if self?.model.isPinned == false { self?.close() } }
         panel.cancel = { [weak self] in self?.close() }
         panel.contentView = NoteHost(rootView: AnyView(NoteView(id: id, store: store, model: model, pin: { [weak self] in self?.model.isPinned.toggle() },
-                                                                      close: { [weak self] in self?.close() }).themed()), approached: { [weak self] in self?.store.attended() })
+                                                                      move: { [weak self] in self?.move(id, by: $0) }, close: { [weak self] in self?.close() }).themed()), approached: { [weak self] in self?.store.attended() })
         let place = NSRect(x: isOnLeft ? area.minX + 18 : area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height)
         panel.setFrame(place, display: false)
         panel.alphaValue = 0
@@ -730,6 +740,7 @@ struct NoteView: View {
     let store: NotesStore
     let model: EdgeNotes.Model
     let pin: () -> Void
+    let move: (Int) -> Void
     let close: () -> Void
     @State private var editor = NoteEditor.Handle()
     @State private var isDeleting = false
@@ -776,6 +787,12 @@ struct NoteView: View {
                         ForEach(Note.Tint.allCases, id: \.self) { Label($0.name, systemImage: $0 == note.tint ? "checkmark.circle.fill" : "circle.fill").tint($0.color) }
                     }
                     .pickerStyle(.palette).paletteSelectionEffect(.custom)
+                    let edge = store.book.onEdge
+                    if edge.count > 1, let row = edge.firstIndex(where: { $0.id == id }) {
+                        Button("Subir", systemImage: "arrow.up") { move(-1) }.disabled(row == 0)
+                        Button("Bajar", systemImage: "arrow.down") { move(1) }.disabled(row == edge.count - 1)
+                        Divider()
+                    }
                     if note.link != nil { Button("Abrir en Notas") { store.showInNotes(id) } }
                     Divider()
                     Button("Borrar…") { isDeleting = true }
@@ -861,7 +878,8 @@ struct NoteEditor: NSViewRepresentable {
     func makeNSView(context: Context) -> NSScrollView {
         let scroll = NSScrollView(), view = Editor(frame: .zero)
         // Las casillas se dibujan sobre las líneas, y sus medidas las da el motor de texto clásico: pedirlo lo activa.
-        view.layoutManager?.allowsNonContiguousLayout = true
+        // Con las alturas exactas: si las estima, una nota larga salta hacia arriba al escribir.
+        view.layoutManager?.allowsNonContiguousLayout = false
         view.autoresizingMask = [.width]
         view.isVerticallyResizable = true
         view.textContainer?.widthTracksTextView = true
@@ -928,8 +946,10 @@ struct NoteEditor: NSViewRepresentable {
         private var edited: NSRange?
         func textStorage(_ textStorage: NSTextStorage, didProcessEditing mask: NSTextStorageEditActions, range: NSRange, changeInLength delta: Int) {
             guard mask.contains(.editedCharacters) else { return }
-            // Dos cambios sin repasar entre medias: el primero pudo moverse de sitio, así que se repasa todo.
-            edited = edited == nil ? range : NSRange(location: 0, length: textStorage.length)
+            guard let old = edited else { return edited = range }
+            // Varios cambios sin repasar entre medias, como al aceptar una palabra que propone macOS: el tramo que los cubre todos.
+            let start = min(old.location, range.location)
+            edited = NSRange(location: start, length: min(max(NSMaxRange(old) + max(delta, 0), NSMaxRange(range)), textStorage.length) - start)
         }
         func restyleEdited() {
             guard let edited, !hasMarkedText() else { return }

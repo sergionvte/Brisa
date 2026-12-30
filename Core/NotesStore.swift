@@ -32,6 +32,8 @@ import Observation
     @ObservationIgnored private var lastSync = Date.distantPast
     @ObservationIgnored private var lastSent = Date.distantPast
     @ObservationIgnored private var failures = 0
+    @ObservationIgnored private var looksAtBoxes = false
+    @ObservationIgnored private var redrawn: [Note.ID: Int] = [:]
     /// Se ha estado en Notas desde la última consulta: puede haber cambios.
     @ObservationIgnored private var wasVisited = false
     @ObservationIgnored private var visits: [NSObjectProtocol] = []
@@ -81,7 +83,7 @@ import Observation
         // Si la abrió Brisa, ahora la usa alguien: ya no es cosa suya cerrarla.
         if !isLeaving { opened = nil }
         guard isSyncing else { return }
-        wasVisited = true
+        (wasVisited, looksAtBoxes) = (true, true)
         if isLeaving { sendSoon(after: 0.3, onlyIfOpen: true) } else if openID != nil { watch() }
     }
 
@@ -108,12 +110,13 @@ import Observation
     }
     func edit(_ id: Note.ID, _ change: (inout Note.Content) -> Void) {
         guard var content = book[id]?.content else { return }
+        let before = content.text
         change(&content)
         book.edit(id, content)
         attended()
         saveSoon()
         // Sin Notas abierta se espera a una pausa larga, para no abrirla a cada frase; al cerrar la nota se envía ya.
-        if isSyncing { sendSoon(after: Self.running == nil ? 20 : 2) }
+        if isSyncing { sendSoon(after: Self.running == nil ? 20 : NoteText.onlyMarksDiffer(before, content.text) ? 0.4 : 2) }
     }
     func paint(_ id: Note.ID, _ tint: Note.Tint) {
         book.paint(id, tint)
@@ -130,7 +133,7 @@ import Observation
     }
 
     func opened(_ id: Note.ID) {
-        (openID, lastActivity) = (id, .now)
+        (openID, lastActivity, looksAtBoxes) = (id, .now, true)
         book.dropBlank(except: id)
         guard isSyncing else { return }
         sync()
@@ -184,6 +187,11 @@ import Observation
     // MARK: Con Notas
 
     private var isOpenByPerson: Bool { opened == nil && Self.running != nil }
+    private static var boxes: NotesApp.Boxes {
+        if !NotesBoxes.isAllowed { return .unavailable }
+        if (CGSessionCopyCurrentDictionary() as? [String: Any])?["CGSSessionScreenIsLocked"] as? Bool == true { return .locked }
+        return running?.isActive == true ? .shown : .free
+    }
     private static var running: NSRunningApplication? { NSRunningApplication.runningApplications(withBundleIdentifier: NotesApp.bundleID).first }
 
     private func syncingChanged() {
@@ -266,8 +274,8 @@ import Observation
             folder = try await Self.background { try NotesApp.ownFolder(named: "Brisa") }
             remember(folder)
         }
-        let listing = try await Self.background { try NotesApp.list(folder.id) }, wanted = book.toRead(listing)
-        let read = try await Self.background { try NotesApp.read(wanted) }
+        let listing = try await Self.background { try NotesApp.list(folder.id) }, boxes = Self.boxes, wanted = Set(book.toRead(listing, seesBoxes: boxes == .shown || boxes == .free) + boxesToLookAt(boxes))
+        let read = try await Self.background { try NotesApp.read(Array(wanted), boxes: boxes) }
         guard isSyncing else { return }
         let before = book
         var after = book
@@ -275,10 +283,13 @@ import Observation
         if after != before { book = after }
 
         let untitled = String(localized: "Nota")
-        for note in book.pending {
-            let content = note.content, link = note.link
+        // Las que se enviaron con las casillas dibujadas se cambian por casillas de verdad: tres intentos cada vez que se abre Notas.
+        let drawn = Self.boxes == .free ? book.drawn.filter { redrawn[$0.id, default: 0] < 3 } : []
+        for note in drawn { redrawn[note.id, default: 0] += 1 }
+        for note in book.pending + drawn {
+            let content = note.content, link = note.link, boxes = Self.boxes
             let remote = try await Self.background {
-                if let link { try NotesApp.update(link, to: content, untitled: untitled) } else { try NotesApp.create(content, in: folder.id, untitled: untitled) }
+                if let link { try NotesApp.update(link, to: content, untitled: untitled, boxes: boxes) } else { try NotesApp.create(content, in: folder.id, untitled: untitled, boxes: boxes) }
             }
             if let remote {
                 book.sent(note.id, content, as: remote)
@@ -290,6 +301,15 @@ import Observation
             book.deletedRemotely(id)
             lastSent = .now
         }
+    }
+
+    /// Marcar una casilla en Notas no cambia la fecha de la nota: hay que mirarlas. Solo las de la nota abierta, al abrirla y al volver
+    /// de Notas, porque para verlas hay que ponerla delante allí. Si la persona ya la tiene delante, mirar no mueve nada.
+    private func boxesToLookAt(_ boxes: NotesApp.Boxes) -> [String] {
+        guard boxes == .shown || boxes == .free && looksAtBoxes else { return [] }
+        if boxes == .free { looksAtBoxes = false }
+        guard let openID, let note = book[openID], !note.isPending, let link = note.link, link.isDrawn == false, NoteText.hasBoxes(note.content.text) else { return [] }
+        return [link.id]
     }
 
     private static func background<Value: Sendable>(_ work: @escaping @Sendable () throws -> Value) async throws -> Value {
@@ -308,6 +328,8 @@ import Observation
         guard Self.running == nil, let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: NotesApp.bundleID) else { return false }
         let options = NSWorkspace.OpenConfiguration()
         (options.activates, options.hides, options.addsToRecentItems) = (false, true, false)
+        // Otra ocasión para las que no se pudieron convertir.
+        redrawn = [:]
         opened = try? await NSWorkspace.shared.openApplication(at: url, configuration: options)
         return opened != nil
     }
@@ -315,7 +337,9 @@ import Observation
         closing?.cancel()
         closing = Task { [weak self] in
             try? await Task.sleep(for: .seconds(8), tolerance: .seconds(1))
-            if !Task.isCancelled, self?.opened != nil { self?.sync() }
+            guard !Task.isCancelled, let self, opened != nil else { return }
+            looksAtBoxes = true
+            sync()
         }
     }
     /// Si acaba de recibir cambios, se le da medio minuto para que los lleve a iCloud.

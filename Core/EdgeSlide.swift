@@ -149,7 +149,7 @@ final class EdgeControl: Sendable {
     private let vibrate: (@Sendable (Vibration) -> Void)?
 
     init(_ actions: EdgeActions = .sides, canStart: @escaping @Sendable () -> Bool = EdgeControl.isFree, press: @escaping @Sendable (Key) -> Void = { EdgeControl.post($0) },
-         pressFine: @escaping @Sendable (Key) -> Void = EdgeControl.postFine, isFine: @escaping @Sendable () -> Bool = EdgeControl.isOptionDown,
+         pressFine: @escaping @Sendable (Key) -> Void = { EdgeControl.post($0, isFine: true) }, isFine: @escaping @Sendable () -> Bool = EdgeControl.isOptionDown,
          perform: @escaping @Sendable (Command) -> Void = { _ in }, hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer,
          isNatural: @escaping @Sendable () -> Bool = { EdgeControl.isNatural() }, vibrate: (@Sendable (Vibration) -> Void)? = nil) {
         let first = actions.resolved(for: nil)
@@ -291,14 +291,7 @@ final class EdgeControl: Sendable {
         return { $0 == .step ? haptics.step(on: Trackpad.touched) : haptics.end() }
     }
 
-    static func postFine(_ key: Key) {
-        switch key {
-        case .soundUp, .soundDown: FineVolume.change(up: key == .soundUp) { post(key) }
-        default: post(key, isFine: true)
-        }
-    }
-
-    /// Con Mayúsculas y ⌥, macOS avanza un cuarto de paso. Solo con ⌥ abriría sus Ajustes.
+    /// Con Mayúsculas y ⌥, macOS avanza un cuarto de paso y enseña su indicador. Solo con ⌥ abriría sus Ajustes.
     static func post(_ key: Key, isFine: Bool = false) {
         DispatchQueue.main.async {
             for phase in [0xA, 0xB] {

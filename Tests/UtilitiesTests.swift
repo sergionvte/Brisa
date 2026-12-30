@@ -569,12 +569,6 @@ final class UtilitiesTests: XCTestCase {
         }
     }
 
-    func testFineVolumeStaysInRange() {
-        XCTAssertEqual(FineVolume.next(after: 0.5, up: true), 0.515625)
-        XCTAssertEqual(FineVolume.next(after: 0.5, up: false), 0.484375)
-        XCTAssertEqual([FineVolume.next(after: 0.99, up: true), FineVolume.next(after: 0.01, up: false)], [1, 0])
-    }
-
     func testShortcutsSendOnlyTheirOwnModifiers() {
         var sent: [(key: Int64, flags: CGEventFlags, isDown: Bool)] = []
         let post: Shortcuts.Post = { sent.append(($0.getIntegerValueField(.keyboardEventKeycode), $0.flags.intersection([.maskCommand, .maskShift, .maskControl, .maskAlternate]), $0.type == .keyDown)) }

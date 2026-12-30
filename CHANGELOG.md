@@ -2,6 +2,22 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.1.0]
+
+Checkboxes in edge notes are now real checkboxes in the Notes app.
+
+### Added
+- Checkboxes in edge notes are now real checkboxes in the Notes app, and can be checked in Brisa, on the Mac or on the iPhone. Marks made on both sides are combined. Checklists created in the Notes app can be edited in Brisa. This needs the Accessibility permission; without it, they’re still sent as ☐ and ☑.
+- Notes already synced with ☐ and ☑ are converted the next time Brisa syncs.
+- “Move up” and “Move down” in the menu of an edge note, besides dragging its tab.
+
+### Changed
+- Syncing with the Notes app is about three times faster and uses much less processor, and checking a box is sent almost at once if Notes is open.
+
+### Fixed
+- In long edge notes, the text no longer jumps up while you type, for example when you press Space after a word macOS suggested, or when a change arrives from the Notes app.
+- Holding ⌥ while you change the volume from a trackpad edge now shows the macOS indicator, and it stays open while you slide.
+
 ## [2.0.0]
 
 Brisa has a new look and simpler screens: you always see what will happen next to what you choose.

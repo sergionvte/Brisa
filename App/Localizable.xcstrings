@@ -3781,12 +3781,12 @@
         }
       }
     },
-    "Para cambiar el orden, arrastra una pestaña hacia arriba o hacia abajo.": {
+    "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "To change the order, drag a tab up or down."
+            "value": "To change the order, drag a tab or use “Move up” and “Move down” in the note’s menu."
           }
         }
       }
@@ -3807,6 +3807,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "So you can clean it without typing anything. The mouse keeps working."
+          }
+        }
+      }
+    },
+    "Para que las casillas se puedan marcar en Notas, activa Brisa en Accesibilidad.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To check boxes in Notes too, turn on Brisa in Accessibility."
           }
         }
       }

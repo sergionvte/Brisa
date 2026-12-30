@@ -41,11 +41,93 @@ final class NotesTests: XCTestCase {
 
     // MARK: Casillas
 
+    private typealias Line = NotesBoxes.Line
+
+    func testBoxesInNotesAreReadAndWritten() {
+        let content = Note.Content(title: "Súper", text: "cena\n☐ pan\n☑ leche & té\n☐ \n• punto\n\nfin")
+        let lines = NoteMarkup.lines(content, untitled: "Nota")
+        XCTAssertEqual(lines.map(\.kind), [.text, .text, .open, .done, .open, .text, .text, .text])
+        XCTAssertEqual(NoteMarkup.html(lines), "<div><h1>Súper</h1></div><div>cena</div><div>pan</div><div>leche &amp; té</div><div><br></div><div>• punto</div><div><br></div><div>fin</div>")
+        // Lo que devuelve Notas cuando ya son casillas: el HTML no dice cuáles están marcadas.
+        let parsed = NoteMarkup.parse("<div><b><span>Súper</span></b></div><div>cena</div><ul>\n<li>pan</li>\n<li>leche &amp; té</li>\n<li><br></li>\n</ul>\n<div>• punto</div><div><br></div><div>fin</div>")
+        XCTAssertTrue(parsed.isReadOnly)
+        XCTAssertEqual(parsed.items, [1, 2, 3])
+        XCTAssertEqual(NoteMarkup.bare(parsed), lines.map(\.text))
+        XCTAssertEqual(NoteMarkup.content(parsed, boxes: lines), content)
+    }
+
+    func testOtherListsAreNotBoxes() {
+        let list = NoteMarkup.parse("<div>A</div><ul><li>uno</li><li>dos</li></ul>")
+        XCTAssertNil(NoteMarkup.content(list, boxes: [.init(text: "A", kind: .text), .init(text: "uno", kind: .other), .init(text: "dos", kind: .open)]))
+        XCTAssertNil(NoteMarkup.content(list, boxes: [.init(text: "A", kind: .text)]))
+        for rich in ["<ol><li>uno</li></ol>", "<ul class=\"Apple-dash-list\"><li>uno</li></ul>", "<ul><li>uno</li><ul><li>dentro</li></ul></ul>", "<ul><li><b>uno</b></li></ul>", "<ul><li>uno<br>dos</li></ul>"] {
+            let parsed = NoteMarkup.parse("<div>A</div>" + rich)
+            XCTAssertTrue(parsed.isReadOnly, rich)
+            XCTAssertTrue(parsed.items.isEmpty, rich)
+        }
+        XCTAssertTrue(NoteMarkup.parse("<ul><li>título</li></ul><div>b</div>").items.isEmpty)
+    }
+
+    func testABoxNobodyCouldSeeChangesNothing() {
+        var book = NoteBook()
+        sync(&book, [remote("a", "1", "A", "☑ uno")])
+        var unclear = remote("a", "2", "A", "• uno", readOnly: true)
+        unclear.isUnclear = true
+        sync(&book, [unclear])
+        XCTAssertEqual(book.notes[0].content.text, "☑ uno")
+        XCTAssertFalse(book.notes[0].isReadOnly)
+        // Sigue pendiente de leer hasta que se pueda.
+        XCTAssertEqual(book.toRead([.init(id: "a", stamp: "2")]), ["a"])
+        sync(&book, [remote("a", "2", "A", "☐ uno")])
+        XCTAssertEqual(book.notes[0].content.text, "☐ uno")
+        // Una nueva se ve, solo para leer, y se vuelve a mirar cuando haya permiso.
+        var new = remote("b", "1", "B", "• dos", readOnly: true)
+        new.isUnclear = true
+        sync(&book, [remote("a", "2", "A", "☐ uno"), new])
+        let listing = [NoteBook.Listed(id: "a", stamp: "2"), .init(id: "b", stamp: "1")]
+        XCTAssertEqual(book.notes.first { $0.link?.id == "b" }?.isReadOnly, true)
+        XCTAssertEqual(book.toRead(listing), [])
+        XCTAssertEqual(book.toRead(listing, seesBoxes: true), ["b"])
+    }
+
+    func testMarksFromBothSidesAreJoined() {
+        func lines(_ text: String) -> [Line] { NoteMarkup.lines(.init(title: "A", text: text), untitled: "") }
+        let old = lines("☐ uno\n☐ dos\n☑ tres")
+        XCTAssertEqual(NotesBoxes.joined(lines("☑ uno\n☐ dos\nnuevo\n☑ tres"), from: old, to: lines("☐ uno\n☑ dos\n☐ tres\n")), lines("☑ uno\n☑ dos\nnuevo\n☐ tres"))
+        XCTAssertEqual(NotesBoxes.joined(old, from: old, to: old), old)
+        XCTAssertEqual(NoteMarkup.content(old), .init(title: "A", text: "☐ uno\n☐ dos\n☑ tres"))
+        XCTAssertEqual(lines("☑ ")[1].kind, .open)
+
+        var book = NoteBook()
+        let id = book.add(), sent = Note.Content(title: "A", text: "☑ uno\n☐ dos"), both = Note.Content(title: "A", text: "☑ uno\n☑ dos")
+        book.edit(id, sent)
+        var reply = remote("a", "1", "A", both.text)
+        reply.joined = both
+        book.sent(id, sent, as: reply)
+        XCTAssertEqual(book[id]?.content, both)
+        XCTAssertFalse(book.hasWork)
+    }
+
+    func testDrawnBoxesAreFoundOnce() {
+        var book = NoteBook()
+        var old = remote("a", "1", "A", "☐ uno")
+        old.isDrawn = true
+        sync(&book, [old, remote("b", "1", "B", "☐ de verdad"), remote("c", "1", "C", "texto")])
+        XCTAssertEqual(book.drawn.map(\.content.title), ["A"])
+        XCTAssertFalse(book.hasWork)
+        let note = book.drawn[0]
+        book.sent(note.id, note.content, as: remote("a", "2", "A", "☐ uno"))
+        XCTAssertTrue(book.drawn.isEmpty)
+    }
+
     func testMarks() {
         XCTAssertEqual(NoteText.toggled(NoteText.open, in: "a\n• b\n☑ c"), "☐ a\n☐ b\n☑ c")
         XCTAssertEqual(NoteText.toggled(NoteText.open, in: "☐ a\n☑ c"), "a\nc")
         XCTAssertEqual(NoteText.toggled(NoteText.bullet, in: "☐ a"), "• a")
         XCTAssertEqual(NoteText.onReturn("☑ a"), .next("☐ "))
+        XCTAssertTrue(NoteText.onlyMarksDiffer("☐ a\n☑ b", "☑ a\n☑ b"))
+        XCTAssertFalse(NoteText.onlyMarksDiffer("☐ a", "☐ ab"))
+        XCTAssertFalse(NoteText.onlyMarksDiffer("☐ a", "☐ a"))
         XCTAssertEqual(NoteText.onReturn("• "), .endList)
         XCTAssertEqual(NoteText.onReturn("hola"), .plain)
     }

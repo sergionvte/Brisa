@@ -69,7 +69,7 @@ final class Utilities {
             applySwitcher()
         }
     }
-    /// Notas en el borde de la pantalla. No necesita Accesibilidad.
+    /// Notas en el borde de la pantalla. Accesibilidad solo hace falta para que las casillas lo sean también en Notas.
     var edgeNotes: Bool {
         didSet {
             defaults.set(edgeNotes, forKey: "edgeNotes")
