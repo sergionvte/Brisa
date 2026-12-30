@@ -2,20 +2,33 @@ import SwiftUI
 
 /// Siempre está presente, así que también se encarga de abrir la ventana al arrancar.
 struct MenuBarIcon: View {
+    /// La racha y, debajo, una línea más corta. En un solo color, que macOS adapta a la barra.
+    private static let gust: NSImage = {
+        let image = NSImage(size: NSSize(width: 19, height: 16), flipped: true) { _ in
+            var path = Gust(lineWidth: 1.9, radius: 3.7).path(in: CGRect(x: 0.5, y: 1, width: 18, height: 10))
+            path.addPath(Path(roundedRect: CGRect(x: 0.5, y: 13, width: 10.5, height: 1.9), cornerRadius: 0.95))
+            NSColor.black.setFill()
+            NSBezierPath(cgPath: path.cgPath).fill()
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }()
+
     @Environment(Monitor.self) private var monitor
     @Environment(Utilities.self) private var utilities
     @Environment(\.openWindow) private var openWindow
 
     /// Solo una memoria al límite tapa la taza: si no, parecería que ya no se mantiene despierto.
-    private var symbol: String {
+    private var symbol: String? {
         // Que se vea por qué no se puede escribir, y dónde arreglarlo.
         if utilities.isKeyboardLocked { return "keyboard.fill" }
         if utilities.isAwake && monitor.pressure != .critical { return "cup.and.saucer.fill" }
-        return monitor.pressure == .normal ? "wind" : monitor.pressure.symbol
+        return monitor.pressure == .normal ? nil : monitor.pressure.symbol
     }
 
     var body: some View {
-        Image(systemName: symbol)
+        (symbol.map { Image(systemName: $0) } ?? Image(nsImage: Self.gust))
             .accessibilityLabel("Brisa. " + monitor.pressure.headline + (utilities.isAwake ? ". " + String(localized: "Manteniendo el Mac despierto") : "") + (utilities.isKeyboardLocked ? ". " + String(localized: "Teclado bloqueado") : ""))
             .task {
                 AppDelegate.openMainWindow = {
@@ -80,18 +93,9 @@ private struct MenuHomePage: View {
                 Status()
                 VStack(spacing: 8) {
                     FolderPicker()
-                    CleanRow().padding(.top, 4)
+                    CleanRow()
                 }
-                VStack(spacing: 8) {
-                    Button { open(.tools) } label: {
-                        HStack(spacing: 4) {
-                            Text("Utilidades").lettering(.strong)
-                            Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.soft).accessibilityHidden(true)
-                        }
-                    }
-                    .buttonStyle(BareStyle()).help("Se abre en Brisa").frame(maxWidth: .infinity, alignment: .leading).padding(.leading, 4)
-                    UtilityGrid()
-                }
+                UtilityGrid()
             }
             Spacer(minLength: 0)
             Measures().padding(.bottom, 4)
@@ -152,16 +156,17 @@ private struct FolderPicker: View {
 
 /// La fila se queda aunque no haya nada: así el resto no se mueve de sitio.
 private struct CleanRow: View {
+    @Environment(\.theme) private var theme
     @Environment(AppModel.self) private var model
     @Environment(\.openInBrisa) private var open
 
     var body: some View {
-        let isWorthIt = model.isWorthCleaning
+        let isWorthIt = model.isWorthCleaning, shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
         let (title, line) = if isWorthIt { (String(localized: "Limpiar \(model.suggestedBytes.asSize)"), String(localized: "Cachés y archivos que sobran")) }
             else if model.hasScanned { (String(localized: "Poco que limpiar"), String(localized: "Tu Mac está al día")) }
             else { (String(localized: "Mirando tu Mac…"), String(localized: "Solo mira, no toca nada.")) }
         HStack(spacing: 10) {
-            Glyph(icon: .clean, size: 32)
+            IconView(icon: .clean, size: 22).frame(width: 28, height: 32)
             VStack(alignment: .leading, spacing: 1) {
                 Text(title).lettering(.strong)
                 Text(line).lettering(.caption).foregroundStyle(Palette.muted)
@@ -170,20 +175,22 @@ private struct CleanRow: View {
             Spacer(minLength: 0)
             if isWorthIt {
                 Button("Revisar") {
-                    model.opensPreview = true
-                    open(.home)
+                    model.selectSuggested()
+                    UserDefaults.standard.set(CleanTab.system.rawValue, forKey: "cleanTab")
+                    open(.clean)
                 }
                 .buttonStyle(.pill).fixedSize().help("Se abre en Brisa").accessibilityLabel("Revisar \(model.suggestedBytes.asSize)")
             }
         }
-        .frame(height: 32).card(padding: 10)
+        // Las mismas esquinas que las carpetas de encima.
+        .frame(height: 32).padding(10).environment(\.isOnCard, true).background(theme.card, in: shape).contrastBorder(shape)
     }
 }
 
 /// Los interruptores, en dos filas de cuatro: el panel no crece, y una tercera taparía lo de abajo.
 private struct UtilityGrid: View {
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 4), spacing: 8) { ForEach(Utility.quick) { UtilityCell(utility: $0) } }
+        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 4), spacing: 12) { ForEach(Utility.quick) { UtilityCell(utility: $0) } }
     }
 }
 
@@ -209,11 +216,11 @@ private struct UtilityCell: View {
             if isBlocked { openPrivacySettings("Privacy_Accessibility") } else { utility.isOn.toggle() }
         } label: {
             VStack(spacing: 5) {
-                Glyph(icon: utility.icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
+                Glyph(icon: utility.icon, size: 44, fill: isBlocked ? .caution : isOn ? .on : .neutral, isWindy: true)
                     .environment(\.isOnCard, isHovering)
-                    .opacity(isHovering && isOn ? 0.88 : 1).animation(.easeOut(duration: 0.18), value: isOn).animation(.easeOut(duration: 0.12), value: isHovering)
+                    .opacity(isHovering && isOn ? 0.88 : 1).animation(.easeOut(duration: 0.12), value: isHovering)
                 VStack(spacing: 0) {
-                    Text(utility.shortName).font(.system(size: 12, weight: isOn ? .semibold : .regular))
+                    Text(utility.shortName).font(.system(size: 12)).foregroundStyle(isOn || isBlocked ? Palette.ink : Palette.muted)
                     // El hueco se reserva siempre: nada se mueve al encender algo.
                     Text(status ?? " ").lettering(.caption).foregroundStyle(Palette.soft).frame(height: 14)
                 }
@@ -224,6 +231,7 @@ private struct UtilityCell: View {
         .buttonStyle(BareStyle()).onHover { isHovering = $0 }
         .contextMenu {
             if isBlocked { Button("Apagar") { utility.isOn = false } }
+            if utility == .awake { AwakeDurations() }
             Button("Opciones…") { open(.tools, utility) }
         }
         .help(isBlocked ? String(localized: "Activa Brisa en Ajustes del Sistema, Accesibilidad") : name)
@@ -231,26 +239,45 @@ private struct UtilityCell: View {
     }
 }
 
+/// Elegir cuánto también lo enciende.
+private struct AwakeDurations: View {
+    var body: some View {
+        let utilities = Utilities.shared
+        Picker("Durante", selection: Binding { utilities.duration } set: {
+            utilities.duration = $0
+            if !utilities.isAwake { utilities.toggleAwake() }
+        }) { ForEach(Utilities.Duration.allCases) { Text($0.title) } }
+            .pickerStyle(.inline).labelsHidden()
+    }
+}
+
 /// Una vista por dato: cada segundo solo se redibuja el que cambia.
 private struct Measures: View {
-    @Environment(\.openInBrisa) private var open
-
     var body: some View {
         HStack(spacing: 0) {
+            MemoryLink()
+            Spacer(minLength: 0)
+            CPUMeasure()
+            Spacer(minLength: 0)
+            DiskMeasure()
+        }
+        .lettering(.caption).foregroundStyle(Palette.soft).lineLimit(1).frame(height: 28).padding(.horizontal, 4)
+    }
+}
+/// Lleva a las apps, salvo que arriba ya haya un botón para eso.
+private struct MemoryLink: View {
+    @Environment(Monitor.self) private var monitor
+    var body: some View {
+        if monitor.pressure.isTight { MemoryMeasure() } else {
             Button { MenuPanel.shared.showsApps = true } label: {
                 HStack(spacing: 3) {
                     MemoryMeasure()
-                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(Palette.soft).accessibilityHidden(true)
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).accessibilityHidden(true)
                 }
                 .frame(height: 28)
             }
-            .help("Ver apps").accessibilityHint("Ver apps")
-            Spacer(minLength: 0)
-            Button { open(.home) } label: { CPUMeasure().frame(height: 28) }.help("Se abre en Brisa")
-            Spacer(minLength: 0)
-            Button { open(.home) } label: { DiskMeasure().frame(height: 28) }.help("Se abre en Brisa")
+            .buttonStyle(BareStyle()).help("Ver apps").accessibilityHint("Ver apps")
         }
-        .buttonStyle(BareStyle()).lettering(.caption).foregroundStyle(Palette.soft).lineLimit(1).padding(.horizontal, 4)
     }
 }
 private func figure(_ text: String) -> Text { Text(text).fontWeight(.semibold).foregroundStyle(Palette.ink) }
@@ -272,7 +299,6 @@ private struct DiskMeasure: View {
 /// Volver y dónde se está. Esc también vuelve.
 struct MenuPageBar<Trailing: View>: View {
     let title: String
-    var icon: BrisaIcon?
     var isLocked = false
     let back: () -> Void
     @ViewBuilder var trailing: Trailing
@@ -282,10 +308,7 @@ struct MenuPageBar<Trailing: View>: View {
             Button("Volver", systemImage: "chevron.left", action: back)
                 .buttonStyle(IconStyle()).fontWeight(.semibold).keyboardShortcut(.cancelAction).help("Volver")
                 .disabled(isLocked).opacity(isLocked ? 0.4 : 1).padding(.leading, -6)
-            HStack(spacing: 7) {
-                if let icon { IconView(icon: icon, size: 16) }
-                Text(title).lettering(.strong)
-            }
+            Text(title).lettering(.strong)
             Spacer(minLength: 0)
             trailing
         }
@@ -309,17 +332,5 @@ struct MenuHeading: View {
             }
         }
         .accessibilityElement(children: .combine)
-    }
-}
-
-extension View {
-    /// Tarjeta con una lista que se desplaza por dentro.
-    func menuListCard() -> some View { modifier(MenuListCard()) }
-}
-private struct MenuListCard: ViewModifier {
-    @Environment(\.theme) private var theme
-    func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        content.environment(\.isOnCard, true).background(theme.card).clipShape(shape).contrastBorder(shape)
     }
 }

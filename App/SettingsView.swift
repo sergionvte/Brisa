@@ -10,22 +10,19 @@ struct SettingsView: View {
         Page {
             PageHeader(title: String(localized: "Ajustes"))
         } content: {
-            Block(String(localized: "Aspecto")) {
-                VStack(alignment: .leading, spacing: 12) {
-                    VStack(alignment: .leading, spacing: 12) {
-                        Text("Tema").lettering(.strong)
-                        HStack(spacing: 12) { ForEach(Theme.allCases) { swatch($0) } }
-                    }
-                    .padding(8)
+            Block(String(localized: "Tema")) {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(spacing: 12) { ForEach(Theme.allCases) { option in ThemeSwatch(option: option, isChosen: option == theme) { theme = option } } }.padding(.horizontal, 8)
                     SettingRow(String(localized: "Claro u oscuro")) { Segments(title: String(localized: "Claro u oscuro"), options: Appearance.allCases, selection: $appearance) { $0.title } }
                 }
                 .rowsCard()
             }
             Block(String(localized: "Brisa en tu Mac")) {
                 VStack(spacing: 0) {
+                    LanguageRow()
                     LoginToggle()
                     SettingRow(String(localized: "Opciones para programar"), String(localized: "Simuladores, restos de Xcode, dependencias y proyectos.")) {
-                        Toggle("Opciones para programar", isOn: $isDeveloper).labelsHidden().toggleStyle(.switch)
+                        Toggle("Opciones para programar", isOn: $isDeveloper).labelsHidden().toggleStyle(.gust)
                     }
                     UpdatesRow()
                 }
@@ -34,20 +31,58 @@ struct SettingsView: View {
         }
         .onChange(of: appearance) { appearance.apply() }
     }
+}
 
-    private func swatch(_ option: Theme) -> some View {
-        let isChosen = option == theme
-        return Button { theme = option } label: {
+/// Cada tema con su racha. Al elegirlo, se vuelve a dibujar una vez.
+private struct ThemeSwatch: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let option: Theme
+    let isChosen: Bool
+    let choose: () -> Void
+    @State private var turn = 1.0
+    @State private var wave = 0.0
+
+    var body: some View {
+        Button(action: choose) {
             VStack(spacing: 8) {
-                Circle().fill(option.accent).frame(width: 20, height: 20)
-                    .frame(maxWidth: .infinity).frame(height: 60)
-                    .background { Backdrop(theme: option).clipShape(.rect(cornerRadius: 12, style: .continuous)) }
-                    .overlay { if isChosen { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(option.accent, lineWidth: 2) } }
+                Gust(turn: turn, lineWidth: 6, radius: 10, wave: wave).fill(option.accent).frame(width: 56, height: 26)
+                    .frame(maxWidth: .infinity).frame(height: 64)
+                    .background(option.ground, in: .rect(cornerRadius: 14, style: .continuous))
+                    .padding(4).overlay { if isChosen { RoundedRectangle(cornerRadius: 18, style: .continuous).strokeBorder(option.accent, lineWidth: 2.5) } }
                 Text(option.title).fontWeight(isChosen ? .semibold : .regular).lineLimit(1)
             }
         }
         .buttonStyle(BareStyle())
         .accessibilityAddTraits(isChosen ? .isSelected : [])
+        .onChange(of: isChosen) { if isChosen && !reduceMotion { withAnimation(.gust(1.1)) { turn += 2 } } }
+        .onHover { if $0 { ripple($wave, reduceMotion: reduceMotion) } }
+    }
+}
+
+/// macOS elige los textos al abrir la app: el cambio se ve al volver a abrirla, y cuándo lo decide la persona.
+private struct LanguageRow: View {
+    @State private var language = Language(saved: UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?[Language.key] as? [String])
+    private let updates = Updates.shared
+
+    private var isPending: Bool {
+        let system = CFPreferencesCopyValue(Language.key as CFString, kCFPreferencesAnyApplication, kCFPreferencesCurrentUser, kCFPreferencesAnyHost) as? [String]
+        return language.shown(system: system ?? []) != Bundle.main.preferredLocalizations.first
+    }
+
+    var body: some View {
+        let isPending = isPending
+        SettingRow(String(localized: "Idioma"), isPending ? String(localized: "Se verá al volver a abrir Brisa.") : nil) {
+            HStack(spacing: 10) {
+                if isPending { Button("Reabrir") { try? updates.reopen(Bundle.main.bundleURL) }.buttonStyle(.pill).disabled(updates.isAppWorking) }
+                Segments(title: String(localized: "Idioma"), options: Language.allCases, selection: $language) {
+                    // Cada uno en su idioma: quien no entienda el actual tiene que poder encontrar el suyo.
+                    switch $0 { case .system: String(localized: "Automático"); case .es: "Español"; case .en: "English" }
+                }
+            }
+        }
+        .onChange(of: language) {
+            if let saved = language.saved { UserDefaults.standard.set(saved, forKey: Language.key) } else { UserDefaults.standard.removeObject(forKey: Language.key) }
+        }
     }
 }
 

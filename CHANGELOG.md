@@ -2,6 +2,47 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.0.0]
+
+Brisa has a new look and simpler screens: you always see what will happen next to what you choose.
+
+### Changed
+- In Utilities → Edges, the drawing of the trackpad is now the only control: each edge, corner and inward gesture shows what it does and is changed right there. The lists that repeated it below are gone, and nothing you had chosen changes.
+- The drawing works with the keyboard (Tab to enter, arrows to move, Space to open the menu) and with VoiceOver.
+- The explanation of the inward gestures only appears when one is on.
+- In Clean, “What will happen” is always next to the list, in Mac and in Projects, instead of a preview sheet: how much space you’ll have, what comes back by itself, what goes to the Trash and, by name, what is lost forever. It changes as you check things, and the result shows up in the same place.
+- When you click, Brisa repeats the dry run. If something can’t be cleaned anymore, nothing is deleted: it’s unchecked and you see why before clicking again.
+- “Free up space” in Home is now “Review” and opens Clean with what’s safe already checked, like the one in the menu bar panel.
+- After cleaning, nothing is left checked.
+- New look: flat backgrounds, new colors in the six themes, rounded titles, and switches, checkboxes and buttons of its own. What’s on is filled with the theme color, and measurements end in a curl, like a gust of wind.
+- Motion only when you do something: the color crosses what you turn on and leaves on the other side when you turn it off, what was cleaned leaves with the wind, and a gust is drawn at the end. Nothing moves by itself, and with Reduce Motion there are no gusts.
+- The gust rolls as it moves forward and settles at the end. The bars draw themselves once when you open a screen, and their curl opens and closes when you check something or move the pointer over them.
+- In the sidebar and in the selectors, the background slides to what you choose, and the icon of the section sways once. Switches and checkboxes give a little when pressed.
+- With a wide window, Clean shows how much each row weighs next to the others.
+- Home shows the disk as a full-width line that ends in a curl, instead of a ring, and says next to it what would be cleaned, part by part, with a single button to review it.
+- The memory and processor curves are now in Apps → Open. Home keeps how much each one is using.
+- The sidebar only has the five sections and Settings; it no longer repeats the nine utilities. Open each one from Utilities, and go back with the arrow, <kbd>Esc</kbd> or by clicking Utilities.
+- Each screen is a single panel, without cards inside it.
+- Organize shows “What will happen” next to the list instead of a preview sheet, and the result, with “Undo last”, in the same place. The dry run is repeated when you click: if something changed, nothing is moved.
+- Apps → Open has the state of the memory next to the list. An app you close leaves with the wind, and its gap stays until you move the pointer away, so nothing shifts under it. Brisa notices that an app has closed sooner.
+- Forcing an app to quit and uninstalling are decided in that same column, without separate windows. Pressing Return never confirms them.
+- When uninstalling, leftovers have clear names, such as Caches or Preferences, and you can see the total. If the app is open, you can quit it right there.
+- In Utilities, the options of the one you choose are next to the list. Only Trackpad edges and Hide menu bar icons open their own screen.
+- New app icon and menu bar icon: a gust that curls at the end.
+- The title of each screen stays in place while the rest scrolls, with its tabs and “Refresh” next to it, always in the same spot. The search field for installed apps is there too, above the list.
+- The sidebar, the tabs and the lists respond to the first click even when another app is in front.
+- The line between the sidebar and the panel is gone. To hide the sidebar, use the View menu.
+- When the pointer is over a button, a gust runs along its edge and curls around the corner, without touching the text. Buttons that delete for good don’t have it.
+- The menu bar panel has the new look: plain tiles for the folders, utilities that are off are just an outline, and the bars show how much each app or group weighs. An app you close leaves with the wind, and organizing ends with a gust.
+- When organizing from the panel, what can’t be moved comes first, with the reason, and “One by one…” is next to “Organize”.
+- In the panel, the processor and the disk are only figures, and the “Utilities” heading is gone: “Open Brisa” was already there. The options of each utility are still in its context menu.
+- Edge notes, the welcome screen and Settings have the new look too. The tab of the open note stands out, and in Settings each theme shows its background with its gust.
+
+### Added
+- Language in Settings: automatic, Spanish or English. It’s the same setting macOS keeps for Brisa, and you see the change when Brisa reopens.
+- In the panel, right-click “Awake” to choose for how long.
+- In Clean, “Quit” next to what can’t be cleaned because its app is open. Once it closes, Brisa looks again and keeps what you had checked.
+
 ## [1.21.0]
 
 ### Added

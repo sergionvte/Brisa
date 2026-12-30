@@ -22,7 +22,7 @@ extension CornerTap.Corner {
 }
 
 /// Lo que se puede elegir en un menú de borde o de esquina.
-protocol TrackpadAction: Hashable, CaseIterable {
+protocol TrackpadAction: Hashable, CaseIterable, Sendable {
     var name: String { get }
     var symbol: String { get }
 }
@@ -94,53 +94,76 @@ extension EdgeActions.Tap: TrackpadAction {
     }
 }
 
-/// Lo elegido en un borde o una esquina. En una app, `nil` es «como en todas».
-@MainActor private struct Slot<Action: TrackpadAction & Sendable> {
-    @Binding var choice: EdgeActions.Choice<Action>?
-    /// Lo que hace en todas; solo cuenta en una app.
-    let shared: Action?
-    let isApp: Bool
+/// Lo elegido en una zona, sin importar si es de deslizar o de tocar. En una app, no tener nada propio es «como en todas».
+@MainActor private struct Slot {
+    struct Option: Sendable { let title: String, symbol: String?, isChosen: Bool, choose: @MainActor () -> Void }
+    let name: String?, symbol: String?
+    /// En una app, si cambia algo respecto a todas.
+    let isOwn: Bool
+    /// «Como en todas: …», solo en una app.
+    let shared: Option?
+    let off: Option
+    let actions: [Option]
 
-    var isOwn: Bool { isApp && choice != nil }
-    var action: Action? { choice == nil ? shared : choice?.action }
-    var name: String { action?.name ?? String(localized: "Apagado") }
-    var sharedName: String { String(localized: "Como en todas: \(shared?.name ?? String(localized: "Apagado"))") }
-}
+    init<Action: TrackpadAction>(_ choice: EdgeActions.Choice<Action>?, shared: Action?, isApp: Bool, set: @escaping @MainActor (EdgeActions.Choice<Action>?) -> Void) {
+        let action = isApp && choice == nil ? shared : choice?.action, off = String(localized: "Apagado")
+        (name, symbol, isOwn) = (action?.name, action?.symbol, isApp && choice != nil)
+        self.shared = isApp ? Option(title: String(localized: "Como en todas: \(shared?.name ?? off)"), symbol: nil, isChosen: choice == nil) { set(nil) } : nil
+        self.off = Option(title: off, symbol: nil, isChosen: isApp ? choice == .off : action == nil) { set(.off) }
+        actions = Action.allCases.map { option in Option(title: option.name, symbol: option.symbol, isChosen: choice == .does(option)) { set(.does(option)) } }
+    }
 
-/// Las opciones de un menú, con «Apagado» delante y, en una app, «Como en todas» antes.
-private struct ActionItems<Action: TrackpadAction & Sendable>: View {
-    let title: String
-    let slot: Slot<Action>
-    var body: some View {
-        Picker(title, selection: slot.$choice) {
-            if slot.isApp {
-                Text(slot.sharedName).tag(EdgeActions.Choice<Action>?.none)
-                Divider()
-            }
-            Text("Apagado").tag(EdgeActions.Choice<Action>?.some(.off))
-            Divider()
-            ForEach(Array(Action.allCases), id: \.self) { Label($0.name, systemImage: $0.symbol).tag(EdgeActions.Choice<Action>?.some(.does($0))) }
-        }
-        .pickerStyle(.inline).labelsHidden()
+    var spoken: String { !isOwn && shared != nil ? shared!.title : name ?? off.title }
+
+    /// El menú se crea al abrirlo y se suelta al cerrarlo: con uno por zona siempre listo, la pantalla ocupaba más.
+    func menu() -> NSMenu {
+        let menu = NSMenu()
+        if let shared { menu.items = [MenuChoice(shared), .separator()] }
+        menu.items += [MenuChoice(off), .separator()] + actions.map { MenuChoice($0) }
+        return menu
     }
 }
 
-/// Dibujo del trackpad y una lista: cada borde y cada esquina se puede cambiar en los dos sitios. Encima, para todas las apps o solo para una.
+private final class MenuChoice: NSMenuItem {
+    private let choose: @MainActor () -> Void
+    init(_ option: Slot.Option) {
+        choose = option.choose
+        super.init(title: option.title, action: #selector(run), keyEquivalent: "")
+        target = self
+        state = option.isChosen ? .on : .off
+        image = option.symbol.flatMap { NSImage(systemSymbolName: $0, accessibilityDescription: nil) }
+    }
+    required init(coder: NSCoder) { fatalError("Se crea con init(_:)") }
+    @MainActor @objc private func run() { choose() }
+}
+
+/// La vista de AppKit que hay detrás del dibujo: los menús necesitan una para saber dónde salir.
+private struct MenuAnchor: NSViewRepresentable {
+    final class Flipped: NSView { override var isFlipped: Bool { true } }
+    let view: Flipped
+    func makeNSView(context: Context) -> Flipped { view }
+    func updateNSView(_ view: Flipped, context: Context) {}
+}
+
+/// El dibujo del trackpad es el control: cada zona dice lo que hace y se cambia ahí mismo. Encima, para todas las apps o solo para una.
 struct TrackpadMap: View {
     @Environment(\.theme) private var theme
     @Binding var actions: EdgeActions
-    @State private var hovered: AnyHashable?
     @State private var selected: String?
+    /// La zona en la que están las flechas del teclado.
+    @State private var cursor = TrackpadZone.edge(.left)
+    @State private var size = CGSize(width: 560, height: 296)
+    @State private var anchor = MenuAnchor.Flipped()
+    @FocusState private var isFocused: Bool
 
-    private static let size = CGSize(width: 288, height: 184), side = 38.0, gap = 5.0
+    private static let margin = 12.0
 
     private var app: EdgeActions.App? { actions.apps.first { $0.id == selected } }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             EdgeAppsRow(actions: $actions, selected: $selected)
-            map.frame(maxWidth: .infinity)
-            Columns(spacing: 28, lineSpacing: 16) { lists }
+            map.frame(maxWidth: 640).frame(maxWidth: .infinity)
             if let app {
                 HStack(spacing: 12) {
                     Text("Lo marcado solo cambia con \(app.name) delante.").foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
@@ -151,121 +174,126 @@ struct TrackpadMap: View {
                     }
                     .buttonStyle(.pill)
                 }
-            } else {
-                Columns(spacing: 28, lineSpacing: 10) { flicks }
+            } else if !actions.flicks.isEmpty {
+                Text("Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo. Se parece a mover el puntero: si salta sin querer, apágalo.")
+                    .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
-    }
-
-    @ViewBuilder private var lists: some View {
-        list(String(localized: "Bordes: desliza un dedo"), EdgeSlide.Edge.allCases, \.name, edgeSlot)
-        list(String(localized: "Esquinas: toca dos veces"), CornerTap.Corner.allCases, \.name, cornerSlot)
-    }
-
-    /// Aún en pruebas: vale para todas las apps y viene apagado.
-    @ViewBuilder private var flicks: some View {
-        list(String(localized: "Hacia dentro (en pruebas)"), EdgeSlide.Edge.allCases, \.name) { edge in
-            Slot(choice: Binding { actions.flicks[edge].map { .does($0) } ?? .off } set: { actions.flicks[edge] = $0?.action }, shared: nil, isApp: false)
-        }
-        Text("Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo. Se parece a mover el puntero: si salta sin querer, apágalo.")
-            .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true).frame(maxWidth: .infinity, alignment: .leading)
-    }
-
-    private func edgeSlot(_ edge: EdgeSlide.Edge) -> Slot<EdgeActions.Slide> { slot(edge, \.edges, \.edges) }
-    private func cornerSlot(_ corner: CornerTap.Corner) -> Slot<EdgeActions.Tap> { slot(corner, \.corners, \.corners) }
-
-    private func slot<Place: Hashable, Action: TrackpadAction & Sendable>(_ place: Place, _ all: WritableKeyPath<EdgeActions, [Place: Action]>,
-                                                                         _ own: WritableKeyPath<EdgeActions.App, [Place: EdgeActions.Choice<Action>]>) -> Slot<Action> {
-        let shared = actions[keyPath: all][place]
-        guard let app else {
-            return Slot(choice: Binding { shared.map { .does($0) } ?? .off } set: { actions[keyPath: all][place] = $0?.action }, shared: nil, isApp: false)
-        }
-        return Slot(choice: Binding { app[keyPath: own][place] } set: { choice in
-            guard let index = actions.apps.firstIndex(where: { $0.id == app.id }) else { return }
-            actions.apps[index][keyPath: own][place] = choice
-        }, shared: shared, isApp: true)
+        .onChange(of: selected) { if selected != nil, case .flick(let edge) = cursor { cursor = .edge(edge) } }
     }
 
     private var map: some View {
-        let side = Self.side, gap = Self.gap, long = CGSize(width: Self.size.width - 2 * side - 4 * gap, height: Self.size.height - 2 * side - 4 * gap)
-        let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        return VStack(spacing: gap) {
-            HStack(spacing: gap) { corner(.topLeft); edge(.top, long.width, side); corner(.topRight) }
-            HStack(spacing: gap) { edge(.left, side, long.height); Color.clear.frame(width: long.width, height: long.height); edge(.right, side, long.height) }
-            HStack(spacing: gap) { corner(.bottomLeft); edge(.bottom, long.width, side); corner(.bottomRight) }
-        }
-        .padding(gap).background(theme.track, in: shape).contrastBorder(shape)
-        // La lista de debajo dice lo mismo y se recorre mejor.
-        .accessibilityHidden(true)
-    }
-    private func edge(_ edge: EdgeSlide.Edge, _ width: Double, _ height: Double) -> some View { zone(edge, edge.name, edgeSlot(edge), width, height) }
-    private func corner(_ corner: CornerTap.Corner) -> some View { zone(corner, corner.name, cornerSlot(corner), Self.side, Self.side) }
-
-    /// El color marca lo que hace algo; en una app, solo lo que cambia en ella.
-    private func zone<Action>(_ place: some Hashable, _ name: String, _ slot: Slot<Action>, _ width: Double, _ height: Double) -> some View {
-        let isOn = slot.isApp ? slot.isOwn : slot.action != nil, isHovered = hovered == AnyHashable(place)
-        let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        return Menu { ActionItems(title: name, slot: slot) } label: {
-            Image(systemName: slot.action?.symbol ?? "minus").font(.system(size: 14, weight: .semibold))
-                .foregroundStyle(isOn ? Palette.ink : Palette.muted)
-                .frame(width: width, height: height)
-                .background(isOn ? theme.glow : theme.card, in: shape)
-                .overlay { if isHovered { shape.strokeBorder(theme.accent, lineWidth: 2) } }
-                .contentShape(shape)
-        }
-        .menuStyle(.button).buttonStyle(BareStyle()).menuIndicator(.hidden).focusable(false)
-        .onHover { if $0 { hovered = place } else if hovered == AnyHashable(place) { hovered = nil } }
-        .help("\(name): \(slot.name)")
-    }
-
-    private func list<Place: Hashable, Action>(_ title: String, _ places: [Place], _ name: KeyPath<Place, String>, _ slot: @escaping (Place) -> Slot<Action>) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(title).lettering(.strong)
-            ForEach(places, id: \.self) { place in
-                let slot = slot(place), isShared = slot.isApp && !slot.isOwn
-                HStack(spacing: 8) {
-                    Text(place[keyPath: name]).foregroundStyle(hovered == AnyHashable(place) ? Palette.ink : Palette.muted).fixedSize().accessibilityHidden(true)
-                    Spacer(minLength: 0)
-                    Menu { ActionItems(title: place[keyPath: name], slot: slot) } label: {
-                        HStack(spacing: 6) {
-                            if slot.isOwn { Circle().fill(theme.accent).frame(width: 6, height: 6) }
-                            Text(slot.name).lineLimit(1).foregroundStyle(isShared ? Palette.muted : Palette.ink)
-                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold)).foregroundStyle(isShared ? Palette.muted : Palette.ink)
-                        }
-                    }
-                    .menuStyle(.button).buttonStyle(.pill).menuIndicator(.hidden).fixedSize()
-                    .accessibilityLabel("\(title). \(place[keyPath: name])").accessibilityValue(isShared ? slot.sharedName : slot.name)
-                }
-                .frame(height: 30)
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous), zones = TrackpadZone.all(inApp: app != nil)
+        return ZStack(alignment: .topLeading) {
+            MenuAnchor(view: anchor).accessibilityHidden(true)
+            ForEach(Array(zones.enumerated()), id: \.element) { index, zone in
+                let frame = zone.frame(in: size)
+                ZoneButton(zone: zone, slot: slot(zone), app: app?.name, isCurrent: isFocused && cursor == zone) { open(zone) }
+                    .frame(width: frame.width, height: frame.height).offset(x: frame.minX, y: frame.minY)
+                    .accessibilitySortPriority(Double(zones.count - index))
+            }
+            if app == nil {
+                let top = TrackpadZone.flick(.top).frame(in: size), last = TrackpadZone.flick(.bottom).frame(in: size)
+                Text("Hacia dentro (en pruebas)").lettering(.caption).foregroundStyle(Palette.muted)
+                    .frame(width: last.maxX - top.minX, height: TrackpadZone.caption).offset(x: top.minX, y: top.minY - TrackpadZone.caption)
+                    .accessibilityHidden(true)
             }
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, alignment: .topLeading).frame(height: 296)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
+        .padding(Self.margin).background(theme.track, in: shape).contrastBorder(shape)
+        // Tab entra en el dibujo entero y las flechas lo recorren.
+        .focusable().focusEffectDisabled().focused($isFocused)
+        .onMoveCommand { direction in
+            let way: TrackpadZone.Direction? = switch direction { case .up: .up; case .down: .down; case .left: .left; case .right: .right; @unknown default: nil }
+            if let way { cursor = cursor.next(way, in: size, inApp: app != nil) }
+        }
+        .onKeyPress(keys: [.space, .return]) { _ in
+            open(cursor)
+            return .handled
+        }
+        .accessibilityElement(children: .contain).accessibilityLabel("Trackpad")
+    }
+
+    private func open(_ zone: TrackpadZone) {
+        cursor = zone
+        let slot = slot(zone), frame = zone.frame(in: size), anchor = anchor
+        // En la siguiente vuelta, para que el botón no se quede hundido mientras el menú está abierto.
+        RunLoop.main.perform(inModes: [.common]) {
+            MainActor.assumeIsolated {
+                let menu = slot.menu()
+                menu.minimumWidth = frame.width
+                _ = menu.popUp(positioning: nil, at: NSPoint(x: frame.minX, y: frame.maxY + 4), in: anchor)
+            }
+        }
+    }
+
+    private func slot(_ zone: TrackpadZone) -> Slot {
+        switch zone {
+        case .edge(let edge): slot(edge, \.edges, \.edges)
+        case .corner(let corner): slot(corner, \.corners, \.corners)
+        case .flick(let edge): Slot(actions.flicks[edge].map { .does($0) } ?? .off, shared: nil, isApp: false) { actions.flicks[edge] = $0?.action }
+        }
+    }
+
+    private func slot<Place: Hashable, Action: TrackpadAction & Sendable>(_ place: Place, _ all: WritableKeyPath<EdgeActions, [Place: Action]>,
+                                                                         _ own: WritableKeyPath<EdgeActions.App, [Place: EdgeActions.Choice<Action>]>) -> Slot {
+        let shared = actions[keyPath: all][place]
+        guard let app else { return Slot(shared.map { .does($0) } ?? .off, shared: nil, isApp: false) { actions[keyPath: all][place] = $0?.action } }
+        return Slot(app[keyPath: own][place], shared: shared, isApp: true) { choice in
+            guard let index = actions.apps.firstIndex(where: { $0.id == app.id }) else { return }
+            actions.apps[index][keyPath: own][place] = choice
+        }
     }
 }
 
-/// Columnas iguales si caben, y si no, una debajo de otra. `ViewThatFits` haría las dos versiones enteras para quedarse con una.
-private struct Columns: Layout {
-    let spacing: Double, lineSpacing: Double
-
-    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
-        let width = proposal.replacingUnspecifiedDimensions().width, sizes = sizes(subviews, in: width)
-        let height = isWide(width, subviews) ? sizes.map(\.height).max() ?? 0 : sizes.map(\.height).reduce(0, +) + lineSpacing * Double(max(0, sizes.count - 1))
-        return CGSize(width: width, height: height)
-    }
-
-    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
-        var origin = bounds.origin
-        for (view, size) in zip(subviews, sizes(subviews, in: bounds.width)) {
-            view.place(at: origin, proposal: ProposedViewSize(size))
-            if isWide(bounds.width, subviews) { origin.x += size.width + spacing } else { origin.y += size.height + lineSpacing }
+private extension TrackpadZone {
+    var spokenName: String {
+        switch self {
+        case .edge(let edge): "\(String(localized: "Bordes: desliza un dedo")). \(edge.name)"
+        case .corner(let corner): "\(String(localized: "Esquinas: toca dos veces")). \(corner.name)"
+        case .flick(let edge): "\(String(localized: "Hacia dentro (en pruebas)")). \(edge.name)"
         }
     }
+    /// Hacia dónde va el dedo al entrar.
+    var arrow: String? {
+        guard case .flick(let edge) = self else { return nil }
+        return switch edge { case .top: "arrow.down"; case .bottom: "arrow.up"; case .left: "arrow.right"; case .right: "arrow.left" }
+    }
+}
 
-    private func column(_ width: Double, _ count: Int) -> Double { (width - spacing * Double(count - 1)) / Double(max(1, count)) }
-    /// Con un ancho de cero, cada columna dice lo mínimo que necesita.
-    private func isWide(_ width: Double, _ views: Subviews) -> Bool { views.allSatisfy { $0.sizeThatFits(.zero).width <= column(width, views.count) } }
-    private func sizes(_ views: Subviews, in width: Double) -> [CGSize] {
-        let column = isWide(width, views) ? column(width, views.count) : width
-        return views.map { CGSize(width: column, height: $0.sizeThatFits(ProposedViewSize(width: column, height: nil)).height) }
+/// Una zona: lo que hace, y rellena si hace algo. Con una app elegida, solo se rellena lo que cambia en ella.
+private struct ZoneButton: View {
+    @Environment(\.theme) private var theme
+    @State private var isHovered = false
+    let zone: TrackpadZone, slot: Slot, app: String?, isCurrent: Bool
+    let open: () -> Void
+
+    var body: some View {
+        let isOn = app == nil ? slot.name != nil : slot.isOwn, isEmpty = app == nil && slot.name == nil
+        let shape = RoundedRectangle(cornerRadius: zone.arrow == nil ? 13 : 10, style: .continuous)
+        Button(action: open) {
+            VStack(spacing: 4) {
+                if zone.arrow == nil, let symbol = slot.symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).frame(height: 17) }
+                HStack(spacing: 6) {
+                    if let arrow = zone.arrow { Image(systemName: arrow).font(.system(size: 11, weight: .semibold)) } else if isEmpty { Image(systemName: "plus").font(.system(size: 11, weight: .semibold)) }
+                    if slot.isOwn { Circle().fill(theme.accent).frame(width: 6, height: 6) }
+                    Text(slot.name ?? (isEmpty && zone.arrow == nil ? String(localized: "Elegir") : slot.off.title))
+                        .font(.system(size: zone.arrow == nil ? 13 : 12, weight: isOn ? .semibold : .regular)).lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.center)
+                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+                }
+                if slot.isOwn, let app { Text(app).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1) }
+            }
+            .padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity)
+            .foregroundStyle(isOn || isHovered ? Palette.ink : Palette.muted)
+            .background { if isOn { shape.fill(theme.glow) } else if !isEmpty { shape.fill(theme.card) } else { shape.strokeBorder(Palette.muted.opacity(0.45)) } }
+            .contrastBorder(shape)
+            .overlay { if isCurrent || isHovered { shape.strokeBorder(theme.accent, lineWidth: isCurrent ? 3 : 1.5) } }
+            .contentShape(shape)
+        }
+        .buttonStyle(BareStyle()).focusable(false).onHover { isHovered = $0 }
+        .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
+        .accessibilityLabel(zone.spokenName).accessibilityValue(slot.spoken).accessibilityHint("Abre un menú").accessibilityAction(.default, open)
+        .help(zone.spokenName)
     }
 }

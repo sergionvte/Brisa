@@ -49,7 +49,7 @@ import SwiftUI
     }
 
     /// La abre otro proceso cuando esta termina: dos a la vez se disputarían ⌘ Tab y los gestos.
-    private func reopen(_ app: URL) throws {
+    func reopen(_ app: URL) throws {
         let script = "for i in $(seq 100); do kill -0 $0 2>/dev/null || break; sleep 0.1; done; exec /usr/bin/open \"$1\""
         try Process.run(URL(filePath: "/bin/sh"), arguments: ["-c", script, "\(getpid())", app.path])
         NSApp.terminate(nil)

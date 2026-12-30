@@ -1,5 +1,6 @@
 import AppKit
 import Observation
+import SwiftUI
 
 struct AppUsage: Identifiable, Equatable {
     let id: pid_t
@@ -32,6 +33,9 @@ final class Monitor {
     private(set) var appsAreFresh = false
     /// Apps a las que se pidió cerrar y siguen abiertas pasados unos segundos.
     private(set) var stubborn: Set<pid_t> = []
+
+    /// Las que alguien ha pedido cerrar aquí: solo esas se van con el viento.
+    private(set) var asked: Set<pid_t> = []
 
     private struct Entry {
         let app: NSRunningApplication
@@ -142,7 +146,10 @@ final class Monitor {
                             isIdle: !entry.isProtected && !entry.app.isActive && Date.now.timeIntervalSince(last) > AppUsage.idleAfter,
                             isProtected: entry.isProtected)
         }.sorted { ($0.bytes, $1.id) > ($1.bytes, $0.id) }
-        if new != apps { apps = new }
+        if new != apps {
+            let left = Set(apps.map(\.id)).subtracting(new.map(\.id))
+            withAnimation(left.isDisjoint(with: asked) ? nil : Wind.gap) { apps = new }
+        }
         if watched.apps && !appsAreFresh { appsAreFresh = true }
         let remaining = stubborn.intersection(new.map(\.id))
         if remaining != stubborn { stubborn = remaining }
@@ -170,21 +177,31 @@ final class Monitor {
     /// Cierre normal: la app puede pedir que guardes.
     func quit(_ usage: AppUsage) {
         guard !usage.isProtected else { return }
+        asked.insert(usage.id)
         usage.app.terminate()
         Task {
-            try? await Task.sleep(for: .seconds(4))
-            if !usage.app.isTerminated { stubborn.insert(usage.id) }
+            if await !usage.app.hasQuit(within: 4) { stubborn.insert(usage.id) }
             await refreshApps()
         }
     }
 
     func forceQuit(_ usage: AppUsage) {
         guard !usage.isProtected else { return }
+        asked.insert(usage.id)
         usage.app.forceTerminate()
         Task {
-            try? await Task.sleep(for: .seconds(1))
+            _ = await usage.app.hasQuit(within: 2)
             await refreshApps()
         }
+    }
+}
+
+extension NSRunningApplication {
+    /// Espera a que se cierre, sin pasar de esos segundos.
+    @MainActor func hasQuit(within seconds: Double) async -> Bool {
+        let end = Date.now.addingTimeInterval(seconds)
+        while !isTerminated && Date.now < end { try? await Task.sleep(for: .milliseconds(200)) }
+        return isTerminated
     }
 }
 

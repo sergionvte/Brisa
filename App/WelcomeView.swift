@@ -18,12 +18,14 @@ enum DeveloperTools {
 struct WelcomeView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.theme) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var turn = 0.0
 
     var body: some View {
         VStack(spacing: 32) {
-            VStack(spacing: 16) {
-                Glyph(icon: .wind, size: 72, fill: .on)
-                Text("Te damos la bienvenida a Brisa").headline(.display).multilineTextAlignment(.center)
+            VStack(spacing: 24) {
+                FinishGust(turn: turn)
+                Text("Te damos la bienvenida a Brisa").headline(.title).multilineTextAlignment(.center)
             }
             VStack(alignment: .leading, spacing: 18) {
                 point(.clean, String(localized: "Recupera espacio y memoria"), String(localized: "Quita lo que sobra y cierra lo que no usas."))
@@ -31,20 +33,21 @@ struct WelcomeView: View {
                 point(.shield, String(localized: "Tú decides"), String(localized: "Antes de limpiar u ordenar, ves la lista de lo que va a pasar."))
             }
             VStack(spacing: 16) {
-                Button("Empezar") { dismiss() }.buttonStyle(.primaryPill).keyboardShortcut(.defaultAction)
-                Text("Brisa está siempre arriba, en la barra de menús.").foregroundStyle(Palette.soft)
+                ColumnButton(String(localized: "Empezar")) { dismiss() }.keyboardShortcut(.defaultAction).frame(width: 220)
+                Text("Brisa está siempre arriba, en la barra de menús.").foregroundStyle(Palette.muted)
             }
         }
-        .padding(32).frame(width: 520)
-        .presentationBackground { Backdrop(theme: theme) }
+        .padding(40).frame(width: 520)
+        .presentationBackground(theme.card)
+        .onAppear { FinishGust.advance($turn, isDone: true, reduceMotion: reduceMotion) }
     }
 
     private func point(_ icon: BrisaIcon, _ title: String, _ text: String) -> some View {
         HStack(spacing: 14) {
-            Glyph(icon: icon, size: 40)
+            IconView(icon: icon, size: 26).frame(width: 32)
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).lettering(.strong)
-                Text(text).foregroundStyle(Palette.soft).fixedSize(horizontal: false, vertical: true)
+                Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
         .accessibilityElement(children: .combine)

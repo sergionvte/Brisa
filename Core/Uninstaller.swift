@@ -65,6 +65,9 @@ struct Uninstaller: Sendable {
         }
     }
 
+    /// El simulacro de un resto.
+    func canTrash(_ item: Leftover) -> Bool { policy.allowsUninstall(item.url) && (try? FileOperations.dryRun.trash(item.url)) != nil }
+
     /// Primero la app: si no se puede mover, sus restos se quedan como estaban.
     func uninstall(_ app: InstalledApp, leftovers: [Leftover], trash: (URL) throws -> Void = FileOperations.live.trash) throws -> [String] {
         guard policy.allowsUninstall(app.url) else { throw BrisaError.notAllowed }

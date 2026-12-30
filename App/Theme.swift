@@ -23,29 +23,36 @@ enum Theme: String, CaseIterable, Identifiable {
 struct ThemeColors: Sendable {
     /// Lo encendido o medido.
     let accent: Color
-    /// Interruptores y casillas.
-    let tint: Color
     let card: Color
     /// Relleno neutro sobre una tarjeta.
     let chip: Color
     /// Pista de anillos y selectores.
     let track: Color
-    /// Acento suave y opaco, para el icono de lo que está encendido.
+    /// Acento suave y opaco, para lo elegido que lleva texto normal.
     let glow: Color
-    fileprivate let day: [Color]
-    fileprivate let night: [Color]
+    /// Texto y dibujos encima de la ráfaga.
+    let onAccent: Color
+    /// Medidas de lo que conviene revisar: se distingue de la ráfaga sin ser un aviso.
+    let review: Color
+    /// Fondo liso de toda la ventana.
+    let ground: Color
 
     fileprivate static let all = Dictionary(uniqueKeysWithValues: Theme.allCases.map { ($0, make($0)) })
 
+    private struct Shades { let ground, card, chip, accent, onAccent, review: UInt32 }
+
+    /// Los pares están comprobados: 4,5 o más en texto y 3 o más en dibujos, sobre fondo, tarjeta y relieve.
     private static func make(_ theme: Theme) -> ThemeColors {
-        // Acento, fondo de arriba abajo, tarjeta e iconos; primero en claro y después en oscuro.
-        let (accent, day, darkAccent, night, card, chip): (UInt32, [UInt32], UInt32, [UInt32], UInt32, UInt32) = switch theme {
-        case .brisa: (0x00907A, [0xBFE3DD, 0xEBE3D6], 0x00A888, [0x12332F, 0x0D1517], 0x1D3835, 0x2C4A46)
-        case .oceano: (0x257DE0, [0xBDD6F0, 0xEADFD3], 0x338CED, [0x14294A, 0x0D131D], 0x1D3050, 0x2C4166)
-        case .lavanda: (0x6A4CE2, [0xD5CCF2, 0xEFE2E4], 0x9887EF, [0x2A2150, 0x13101F], 0x322A55, 0x443B6B)
-        case .atardecer: (0xD9541E, [0xF7D3BD, 0xF3E4D0], 0xE76624, [0x45221A, 0x1B1210], 0x472B24, 0x5C3B32)
-        case .bosque: (0x008A17, [0xC6DFC5, 0xE9E3CF], 0x0A9A20, [0x17331C, 0x0E1510], 0x213925, 0x304C35)
-        case .grafito: (0x5F6672, [0xD5D9DF, 0xE6E3DF], 0x8A93A1, [0x282B31, 0x131417], 0x2E3138, 0x40444D)
+        func shades(_ ground: UInt32, _ card: UInt32, _ chip: UInt32, _ accent: UInt32, _ review: UInt32) -> Shades {
+            .init(ground: ground, card: card, chip: chip, accent: accent, onAccent: card == 0xFFFFFF ? card : ground, review: review)
+        }
+        let (day, night) = switch theme {
+        case .brisa: (shades(0xCDE8E3, 0xFFFFFF, 0xE3F1EE, 0x006E62, 0x5B45C9), shades(0x0A2529, 0x12363B, 0x1D4A50, 0x5CE6D0, 0xC0B0FF))
+        case .oceano: (shades(0xCFE0F4, 0xFFFFFF, 0xE6EFF9, 0x1557B0, 0x7A3FB8), shades(0x0B1D36, 0x14304F, 0x20456C, 0x7CC0FF, 0xD9B0FF))
+        case .lavanda: (shades(0xDDD6F5, 0xFFFFFF, 0xEEEAFA, 0x5B3FD1, 0x96306F), shades(0x1A1433, 0x2A2149, 0x3C3163, 0xB9A8FF, 0xF5A6D6))
+        case .atardecer: (shades(0xF7DCCB, 0xFFFFFF, 0xFBEDE4, 0xA83C0C, 0x6A45B5), shades(0x2B1511, 0x40231C, 0x59342A, 0xFF9E6E, 0xD3B8FF))
+        case .bosque: (shades(0xD3E6D0, 0xFFFFFF, 0xE7F1E5, 0x1B6B2B, 0x5B45C9), shades(0x0F2314, 0x1A3520, 0x28492F, 0x7FDD8C, 0xC9B6FF))
+        case .grafito: (shades(0xDCE0E5, 0xFFFFFF, 0xEDEFF2, 0x454C58, 0x5B45C9), shades(0x17191D, 0x24272C, 0x363A41, 0xC3CBD6, 0xC0B0FF))
         }
         func mix(_ base: UInt32, _ top: UInt32, _ amount: Double) -> UInt32 {
             [16, 8, 0].reduce(0) { result, shift in
@@ -53,36 +60,17 @@ struct ThemeColors: Sendable {
                 return result | UInt32((a + (b - a) * amount).rounded()) << shift
             }
         }
-        return ThemeColors(accent: .dynamic(accent, darkAccent),
-                           // La marca blanca de una casilla necesita más contraste que el lavanda claro.
-                           tint: .dynamic(accent, theme == .lavanda ? 0x8E7CEB : darkAccent),
-                           card: .dynamic(0xFFFFFF, card), chip: .dynamic(0xF1EDE9, chip), track: .dynamic(0xF1EDE9, night[1]),
-                           glow: .dynamic(mix(0xFFFFFF, accent, 0.2), mix(card, darkAccent, 0.3)),
-                           day: day.map { .dynamic($0, $0) }, night: night.map { .dynamic($0, $0) })
+        func both(_ path: KeyPath<Shades, UInt32>) -> Color { .dynamic(day[keyPath: path], night[keyPath: path]) }
+        return ThemeColors(accent: both(\.accent), card: both(\.card), chip: both(\.chip), track: .dynamic(day.chip, night.ground),
+                           glow: .dynamic(mix(day.card, day.accent, 0.18), mix(night.card, night.accent, 0.2)),
+                           onAccent: both(\.onAccent), review: both(\.review), ground: both(\.ground))
     }
 }
 
-/// Fondo de toda la ventana: una imagen diminuta estirada. Un degradado en vivo reservaría memoria gráfica para toda la ventana.
+/// Fondo de toda la ventana: un color liso, que no necesita guardar ninguna imagen.
 struct Backdrop: View {
-    @Environment(\.colorScheme) private var scheme
     let theme: Theme
-
-    var body: some View {
-        Group { if let image = Self.image(theme: theme, scheme: scheme) { Image(decorative: image, scale: 1).resizable().interpolation(.high) } }
-            .ignoresSafeArea().accessibilityHidden(true)
-    }
-
-    private struct Key: Hashable { let theme: Theme, scheme: ColorScheme }
-    @MainActor private static var cache: [Key: CGImage] = [:]
-
-    @MainActor private static func image(theme: Theme, scheme: ColorScheme) -> CGImage? {
-        let key = Key(theme: theme, scheme: scheme)
-        if let image = cache[key] { return image }
-        let gradient = LinearGradient(colors: scheme == .dark ? theme.night : theme.day, startPoint: .top, endPoint: .bottom)
-        let image = ImageRenderer(content: gradient.frame(width: 8, height: 256)).cgImage
-        cache[key] = image
-        return image
-    }
+    var body: some View { theme.ground.ignoresSafeArea().accessibilityHidden(true) }
 }
 
 enum Appearance: String, CaseIterable {
@@ -109,7 +97,7 @@ extension EnvironmentValues { @Entry var theme = Theme.brisa }
 
 private struct Themed: ViewModifier {
     @AppStorage("theme") private var theme = Theme.brisa
-    func body(content: Content) -> some View { content.environment(\.theme, theme).tint(theme.tint).foregroundStyle(Palette.ink) }
+    func body(content: Content) -> some View { content.environment(\.theme, theme).tint(theme.accent).toggleStyle(.gustCheckbox).foregroundStyle(Palette.ink) }
 }
 /// Las hojas y los popovers no siempre heredan el tema: también la llevan.
 extension View { func themed() -> some View { modifier(Themed()) } }

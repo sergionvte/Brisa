@@ -44,40 +44,67 @@ final class InterfaceTests: XCTestCase {
         XCTAssertEqual(groups.rest, [2, 3, 9, 8])
     }
 
-    func testCleanupPreviewTexts() {
-        func row(_ megabytes: Int64, _ fate: CleanupFate = .trashed, skipped: Bool = false) -> PreviewText.Row {
-            .init(bytes: megabytes * 1_000_000, fate: fate, isSkipped: skipped)
-        }
-        let five = Int64(5_000_000).asSize, nine = Int64(9_000_000).asSize, fourteen = Int64(14_000_000).asSize
-        let trash = PreviewText.cleanup([row(2), row(3)])
-        XCTAssertEqual(trash, .init(title: "\(five) irán a la papelera", line: "Podrás recuperarlo hasta que vacíes la papelera.", action: "Mover a la papelera"))
+    func testPlanCountsOnlyWhatFreesSpaceNow() throws {
+        XCTAssertNil(CleanupPlan(items: []))
+        let freed = try XCTUnwrap(CleanupPlan(items: [item("a", 9_000_000)]))
+        XCTAssertNil(freed.title)
+        XCTAssertEqual(freed.freed, 9_000_000)
+        XCTAssertEqual(freed.action, "Liberar \(Int64(9_000_000).asSize)")
+        XCTAssertEqual(freed.lines.map(\.bytes), [9_000_000, 0, 0])
+        XCTAssertTrue(freed.risks.isEmpty)
 
-        let freed = PreviewText.cleanup([row(9, .freed), row(700, .freed, skipped: true)])
-        XCTAssertEqual(freed.title, "Vas a liberar \(nine)")
-        XCTAssertEqual(freed.action, "Liberar \(nine)")
-        XCTAssertFalse(freed.line.contains("Otros"))
-
-        // Lo que va a la papelera no cuenta como espacio liberado.
-        let mixed = PreviewText.cleanup([row(5), row(9, .freed)])
-        XCTAssertEqual(mixed.title, freed.title)
-        XCTAssertTrue(mixed.line.hasSuffix("Otros \(five) irán a la papelera."))
-
-        let lost = PreviewText.cleanup([row(5, .freed), row(9, .lost)])
-        XCTAssertEqual(lost, .init(title: "Vas a liberar \(fourteen)", line: "No se podrá recuperar.", action: "Borrar para siempre"))
-
-        // Si lo irreversible se va a saltar, no se anuncia.
-        XCTAssertEqual(PreviewText.cleanup([row(5), row(9, .lost, skipped: true)]), .cleanup([row(5)]))
-
-        let impossible = PreviewText.cleanup([row(9, .lost, skipped: true)])
-        XCTAssertEqual(impossible.title, "Ahora no se puede hacer")
-        XCTAssertEqual(impossible.action, "Borrar para siempre")
+        // Lo que va a la papelera sigue ocupando.
+        let trash = try XCTUnwrap(CleanupPlan(items: [item("t", 5_000_000, .temporary)]))
+        XCTAssertEqual((trash.freed, trash.trashed).0, 0)
+        XCTAssertEqual(trash.title, "\(Int64(5_000_000).asSize) irán a la papelera")
+        XCTAssertEqual(trash.action, "Mover a la papelera")
+        let mixed = try XCTUnwrap(CleanupPlan(items: [item("a", 9_000_000), item("t", 5_000_000, .temporary)]))
+        XCTAssertEqual(mixed.action, freed.action)
+        XCTAssertEqual(mixed.freed, 9_000_000)
+        XCTAssertEqual(mixed.trashed, 5_000_000)
     }
 
-    func testOrganizePreviewTexts() {
-        XCTAssertEqual(PreviewText.organize(["Audio", "Audio", "Datos"], mode: .files).title, "3 archivos irán a 2 carpetas")
-        XCTAssertEqual(PreviewText.organize(["Audio"], mode: .files).title, "1 archivo irá a 1 carpeta")
-        XCTAssertEqual(PreviewText.organize(["Rust", "Go"], mode: .projects).title, "2 proyectos irán a 2 carpetas")
-        XCTAssertEqual(PreviewText.organize([], mode: .files).title, "Ahora no se puede hacer")
+    func testPlanNamesWhatIsLostAndAsksToAcceptIt() throws {
+        let all = [item("a", 1), item("poco", 2, .trash), item("mucho", 8, .trash), item("sim", 4, .simulators), item("App", 16, .orphans)]
+        let plan = try XCTUnwrap(CleanupPlan(items: all))
+        XCTAssertEqual(plan.action, "Borrar para siempre")
+        XCTAssertTrue(plan.isDanger)
+        XCTAssertEqual(plan.risks.map { $0.rows.map(\.name) }, [["mucho", "sim", "poco"], ["App"]])
+        XCTAssertEqual(plan.risks.map(\.bytes), [14, 16])
+        XCTAssertEqual(plan.freed, 15)
+        XCTAssertTrue(plan.risks[0].promise.contains("3"))
+        // Aceptar vale para lo que se leyó: con otro elemento, el riesgo es otro.
+        let more = try XCTUnwrap(CleanupPlan(items: all + [item("otro", 2, .trash)]))
+        XCTAssertNotEqual(more.risks[0], plan.risks[0])
+        XCTAssertEqual(more.risks[1], plan.risks[1])
+        // Marcar algo sin riesgo no obliga a aceptar de nuevo.
+        XCTAssertEqual(CleanupPlan(items: all + [item("z", 32)])?.risks, plan.risks)
+    }
+
+    func testProjectPlanNamesUnsavedHistory() throws {
+        let web = DevFolder(url: URL(filePath: "/d/web/node_modules"), group: "JavaScript", note: "", bytes: 8)
+        var git = DevFolder(url: URL(filePath: "/d/tienda/.git"), group: DevFolders.gitGroup, note: "", bytes: 2)
+        let safe = try XCTUnwrap(CleanupPlan(folders: [web], name: \.url.path))
+        XCTAssertTrue(safe.risks.isEmpty)
+        XCTAssertEqual((safe.freed, safe.trashed).1, 8)
+        git.git = GitState(changes: 3, unpushed: 2)
+        let plan = try XCTUnwrap(CleanupPlan(folders: [web, git], name: \.url.path))
+        XCTAssertEqual(plan.freed, 0)
+        XCTAssertEqual(plan.lines.map(\.bytes), [8])
+        XCTAssertTrue(plan.isDanger)
+        XCTAssertTrue(plan.risks[0].promise.contains("tienda"))
+        XCTAssertEqual(plan.risks[0].rows.first?.detail, "3 archivos con cambios, 2 commits sin subir")
+    }
+
+    func testOrganizeTexts() {
+        XCTAssertEqual(organizeTitle(["Audio", "Audio", "Datos"], mode: .files), "3 archivos irán a 2 carpetas")
+        XCTAssertEqual(organizeTitle(["Audio"], mode: .files), "1 archivo irá a 1 carpeta")
+        XCTAssertEqual(organizeTitle(["Rust", "Go"], mode: .projects), "2 proyectos irán a 2 carpetas")
+        XCTAssertEqual(organizeTitle([], mode: .files), "Ahora no se puede hacer")
+        XCTAssertEqual(Organizer.Applied().title(.files), "No se pudo ordenar")
+        XCTAssertEqual(Organizer.Restored(moved: 2, failures: ["a"]).title, "No todo ha podido volver")
+        XCTAssertEqual(Organizer.Restored(moved: 0, missing: ["a"]).title, "No quedaba nada que devolver")
+        XCTAssertEqual(Organizer.Restored(moved: 2).title, "Deshecho")
     }
 
     func testReportTexts() {
@@ -112,5 +139,42 @@ final class InterfaceTests: XCTestCase {
             XCTAssertFalse(english.isEmpty, "Sin inglés: \(key)")
             XCTAssertEqual(english.matches(of: /%(@|lld)/).map(\.output.0), key.matches(of: /%(@|lld)/).map(\.output.0), key)
         }
+    }
+}
+
+/// El dibujo del trackpad: dónde va cada zona y cómo se recorre con las flechas.
+final class TrackpadZoneTests: XCTestCase {
+    private let size = CGSize(width: 566, height: 296)
+
+    func testZonesFitWithoutOverlapping() {
+        for width in [480.0, 566, 616] {
+            let size = CGSize(width: width, height: 296), zones = TrackpadZone.all(inApp: false), frames = zones.map { $0.frame(in: size) }
+            XCTAssertEqual(zones.count, 12)
+            for (index, frame) in frames.enumerated() {
+                XCTAssertTrue(CGRect(origin: .zero, size: size).insetBy(dx: -0.01, dy: -0.01).contains(frame), "\(zones[index])")
+                XCTAssertGreaterThan(frame.width, 90)
+                for other in frames[(index + 1)...] { XCTAssertFalse(frame.insetBy(dx: 0.01, dy: 0.01).intersects(other), "\(zones[index])") }
+            }
+        }
+        XCTAssertEqual(TrackpadZone.all(inApp: true).count, 8)
+    }
+
+    func testArrowsReachEveryZoneAndStopAtTheEdge() {
+        for inApp in [false, true] {
+            var seen: Set<TrackpadZone> = [.edge(.left)], pending = Array(seen)
+            while let zone = pending.popLast() {
+                for way in TrackpadZone.Direction.allCases {
+                    let next = zone.next(way, in: size, inApp: inApp)
+                    if seen.insert(next).inserted { pending.append(next) }
+                }
+            }
+            XCTAssertEqual(seen, Set(TrackpadZone.all(inApp: inApp)))
+        }
+        XCTAssertEqual(TrackpadZone.corner(.topLeft).next(.left, in: size, inApp: false), .corner(.topLeft))
+        XCTAssertEqual(TrackpadZone.corner(.topLeft).next(.right, in: size, inApp: false), .edge(.top))
+        XCTAssertEqual(TrackpadZone.corner(.topLeft).next(.down, in: size, inApp: false), .edge(.left))
+        XCTAssertEqual(TrackpadZone.edge(.left).next(.right, in: size, inApp: true), .edge(.right))
+        XCTAssertEqual(TrackpadZone.edge(.top).next(.down, in: size, inApp: true), .edge(.bottom))
+        XCTAssertEqual(TrackpadZone.flick(.left).next(.right, in: size, inApp: false), .flick(.right))
     }
 }

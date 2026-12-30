@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/imagenes/icono.png" width="128" alt="Icono de Brisa: tres corrientes de aire sobre un fondo turquesa">
+  <img src="docs/imagenes/icono.png" width="128" alt="Icono de Brisa: dos rachas de viento que se curvan al final, verde y lila, sobre un fondo verde azulado oscuro">
 </p>
 
 <h1 align="center">Brisa</h1>
@@ -9,7 +9,7 @@
 <p align="center"><a href="README.md">English</a> · Español</p>
 
 <p align="center">
-  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede liberar, el disco, las carpetas para ordenar y el estado de la memoria y el procesador">
+  <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede liberar, el disco, las carpetas para ordenar, la memoria y el procesador y, a la derecha, lo que va a pasar">
 </p>
 
 Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. Solo se conecta a internet cuando le pides que busque actualizaciones o instale una (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
@@ -35,7 +35,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 
 | Sección | Para qué sirve |
 |---|---|
-| **Inicio** | Cuánto puedes liberar, con su vista previa a un clic; el disco en un anillo, tres carpetas para ordenar, y la memoria y el procesador en vivo. |
+| **Inicio** | Cuánto puedes liberar, a un clic de revisarlo; qué se limpiaría y cuánto espacio te quedaría, el disco, tres carpetas para ordenar, y la memoria y el procesador en vivo. |
 | **Limpiar → Mac** | Cachés, temporales, registros, restos de Xcode, simuladores y papelera, en dos grupos: «Listo para limpiar» y «Revísalo antes». |
 | **Limpiar → Proyectos** (opcional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` y equivalentes de otros lenguajes. |
 | **Organizar** | Reparte archivos por tipo o proyectos por tecnología, y se puede deshacer. |
@@ -43,7 +43,7 @@ Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de i
 | **Apps → Instaladas** | Desinstala una app junto con los restos que deja. |
 | **Utilidades** | Mantener el Mac despierto, invertir el desplazamiento, hacer clic central sin botón central, usar gestos con el ratón, controlar volumen, brillo, música y ventanas desde los bordes y las esquinas del trackpad, cambiar de ventana como con Alt + Tab, tener notas en el borde de la pantalla, esconder iconos de la barra de menús y bloquear el teclado para limpiarlo. |
 
-También tiene un panel en la **barra de menús** para ordenar una carpeta, cerrar apps y encender utilidades sin abrir la ventana; seis temas de color y aspecto claro, oscuro o automático. Está en español e inglés y sigue el idioma del Mac; para cambiarlo solo en Brisa, ve a **Ajustes del Sistema → General → Idioma y región → Aplicaciones**.
+También tiene un panel en la **barra de menús** para ordenar una carpeta, cerrar apps y encender utilidades sin abrir la ventana; seis temas de color y aspecto claro, oscuro o automático. Está en español e inglés y sigue el idioma del Mac; para cambiarlo solo en Brisa, elige otro en **Ajustes** y ábrela de nuevo.
 
 Lo de programar (Proyectos, simuladores, restos de Xcode y proyectos) aparece solo si Brisa ve que usas el Mac para eso. Se activa o se quita en **Ajustes → Opciones para programar**.
 
@@ -95,22 +95,22 @@ El acceso total al disco se da en **Ajustes del Sistema → Privacidad y segurid
 
 ## Uso
 
-1. Pulsa **Liberar espacio** en Inicio para limpiar lo seguro, o elige una tarea en la barra lateral.
+1. Pulsa **Revisar** en Inicio para ver lo que es seguro limpiar, ya marcado, o elige una tarea en la barra lateral.
 2. Marca lo que quieras. Lo seguro ya viene marcado en Limpiar → Mac; en Proyectos no hay nada marcado.
-3. Pulsa **Liberar espacio** (**Vista previa** en las demás secciones) y mira la vista previa. Es un simulacro: hace las mismas comprobaciones que la acción real, sin mover nada, y dice qué se saltaría y por qué.
+3. En Limpiar, **Qué va a pasar** está siempre junto a la lista: el espacio que tendrás, lo que irá a la papelera y lo que se pierde para siempre. Al pulsar el botón, Brisa hace primero un simulacro con las mismas comprobaciones que la acción real; si algo ya no se puede limpiar, no borra nada y te dice por qué. Organizar y desinstalar funcionan igual, con su propia columna.
 4. Confirma. Si algo es irreversible o borra un historial de Git, antes hay que aceptar un aviso.
 
 **Lo seguro se borra al momento**, sin pasar por la papelera, así que al terminar el espacio ya está libre. Lo que va a la papelera sigue ocupando hasta que la vacías, desde Finder o desde Limpiar → Mac → Revísalo antes → Papelera.
 
 ### Ventana, Dock y barra de menús
 
-<img src="docs/imagenes/barra.png" width="300" alt="Panel de la barra de menús con el estado de la memoria, tres carpetas para ordenar, lo que se puede limpiar y las utilidades">
+<img src="docs/imagenes/barra.png" width="300" alt="Panel de la barra de menús con el estado de la memoria, tres carpetas para ordenar, lo que se puede limpiar, las utilidades y las cifras">
 
 Desde el panel puedes:
 
 - **Ordenar Descargas, Escritorio o Documentos.** Ves la propuesta, la confirmas y, si no te convence, la deshaces. Puedes cerrar el panel a la mitad: al volver a abrirlo sigue donde estaba.
 - **Ver qué apps conviene cerrar**, en «Ver apps» o pulsando la medida de memoria. La lista no se mueve mientras tienes el puntero encima y avisa si una app sigue abierta.
-- **Encender y apagar utilidades.** Las encendidas llevan un aro.
+- **Encender y apagar utilidades.** Las encendidas van rellenas de color. Con clic derecho llegas a sus opciones y, en «Despierto», eliges cuánto dura.
 
 Sobre la ventana:
 
@@ -127,6 +127,7 @@ Sobre la ventana:
 | <kbd>⌘1</kbd> a <kbd>⌘5</kbd> | Inicio, Limpiar, Organizar, Apps y Utilidades |
 | <kbd>⌘,</kbd> | Ajustes |
 | <kbd>⌘R</kbd> | Volver a buscar en Inicio, Limpiar u Organizar |
+| <kbd>⌘F</kbd> | Buscar una app en Apps → Instaladas |
 | <kbd>⌘W</kbd> | Cerrar la ventana y dejar Brisa en la barra |
 | <kbd>⌘Q</kbd> | Salir del todo |
 
@@ -205,7 +206,7 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 
 ## Utilidades
 
-Se activan en la sección Utilidades o desde la barra de menús. Cada una tiene su pantalla en el menú lateral, con su interruptor y sus opciones; un punto señala las que están encendidas.
+Se activan en la sección Utilidades o desde la barra de menús. Pulsa una para ver sus opciones junto a la lista. Bordes del trackpad y Esconder iconos de la barra abren su propia pantalla; se vuelve con <kbd>Esc</kbd>.
 
 | Utilidad | Qué hace | Cómo ahorra |
 |---|---|---|
@@ -213,7 +214,7 @@ Se activan en la sección Utilidades o desde la barra de menús. Cada una tiene 
 | **Invertir el desplazamiento** | Cambia el sentido del ratón, del trackpad o de ambos, por separado. El Magic Mouse va con el trackpad | Solo se ejecuta al desplazarte |
 | **Clic central** | Con tres dedos en el trackpad, con los botones izquierdo y derecho del ratón a la vez, o con las dos formas | Solo se ejecuta al hacer clic o tocar el trackpad |
 | **Gestos con el ratón** | Con los botones izquierdo y derecho pulsados a la vez, mover el ratón equivale a deslizar tres dedos: a los lados cambia de escritorio, uno por gesto, arriba abre Mission Control y abajo muestra las ventanas de la app. Sin moverlo solo es un clic central si esa opción está marcada en «Clic central» | Solo se ejecuta con los botones pulsados |
-| **Bordes del trackpad** | Desliza un dedo por un borde, o toca dos veces una esquina, para hacer lo que elijas en cada uno. Bordes: volumen, brillo, luz del teclado, adelantar o retroceder lo que suena, cambiar de canción, de pestaña, de ventana o de escritorio, recorrer la página, deshacer y rehacer o mover el cursor del texto. Esquinas: pausar, canción siguiente o anterior, silenciar, ventana anterior, Mission Control o bloquear la pantalla. Cualquiera puede estar apagado. Al principio, el borde derecho es el volumen y el izquierdo, el brillo. Con ⌥ pulsada, el volumen y el brillo cambian de cuarto en cuarto de paso, y puedes elegir la sensibilidad de los bordes. Cada app puede tener los suyos: la añades y cambias solo los bordes o esquinas que quieras; el resto sigue como en todas. A cada paso se nota una vibración corta, que se puede quitar | Descarta en el primer contacto los dedos que no empiezan en un borde o una esquina en uso |
+| **Bordes del trackpad** | Desliza un dedo por un borde, o toca dos veces una esquina, para hacer lo que elijas en cada uno. Bordes: volumen, brillo, luz del teclado, adelantar o retroceder lo que suena, cambiar de canción, de pestaña, de ventana o de escritorio, recorrer la página, deshacer y rehacer o mover el cursor del texto. Esquinas: pausar, canción siguiente o anterior, silenciar, ventana anterior, Mission Control o bloquear la pantalla. Cualquiera puede estar apagado. Se eligen en un dibujo del trackpad, con el ratón o con el teclado. Al principio, el borde derecho es el volumen y el izquierdo, el brillo. Con ⌥ pulsada, el volumen y el brillo cambian de cuarto en cuarto de paso, y puedes elegir la sensibilidad de los bordes. Cada app puede tener los suyos: la añades y cambias solo los bordes o esquinas que quieras; el resto sigue como en todas. A cada paso se nota una vibración corta, que se puede quitar | Descarta en el primer contacto los dedos que no empiezan en un borde o una esquina en uso |
 | **Cambiar de ventana** | Mantén ⌘ y pulsa Tab para ver todas las ventanas en miniatura, de la más reciente a la más antigua; al soltar ⌘ vas a la elegida. Incluye las de otros escritorios, las que están a pantalla completa y las minimizadas. El atajo se puede cambiar | macOS avisa al pulsar el atajo; Brisa no vigila el teclado |
 | **Notas en el borde** | Pestañas finas de color en el borde de la pantalla, a la derecha o a la izquierda. Acerca el puntero para ver los nombres y pulsa una para escribir, con casillas y listas. Arrastra una pestaña hacia arriba o hacia abajo para cambiar el orden. Si quieres, se sincronizan con una carpeta de la app Notas y las tienes en el iPhone. También pueden ocultarse cuando hay una app a pantalla completa | macOS avisa cuando llega el puntero. No hace falta tener Notas abierta: Brisa la abre escondida unos segundos al abrir una nota o guardar cambios |
 | **Esconder iconos de la barra** | Elige qué iconos guardar: los de tus apps y algunos de Apple, como el wifi, la batería, el sonido o Bluetooth. Una flecha en la barra de menús los saca con un clic, y se vuelven a esconder solos a los 5, 10 o 30 segundos, o solo cuando pulses. Con el clic derecho en la flecha se abren sus opciones | Con los iconos escondidos no hay nada en marcha, salvo una comprobación cada medio minuto si escondes el aviso de privacidad. Brisa solo mira si estás usando alguno mientras están a la vista |
@@ -260,6 +261,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **2.0.0** | macOS 26 o posterior | Nueva imagen, y lo que va a pasar siempre a la vista: [ver cambios](CHANGELOG.md#200) |
 | **1.21.0** | macOS 26 o posterior | Reordenar las notas del borde arrastrándolas: [ver cambios](CHANGELOG.md#1210) |
 | **1.20.0** | macOS 26 o posterior | Esconder iconos de la barra de menús y, en pruebas, entrar desde un borde del trackpad: [ver cambios](CHANGELOG.md#1200) |
 | **1.19.0** | macOS 26 o posterior | Más acciones en los bordes del trackpad, y distintas en cada app: [ver cambios](CHANGELOG.md#1190) |
@@ -355,9 +357,9 @@ El script pasa los tests, compila, verifica la firma y crea el `.zip` y su suma 
 Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace posible:
 
 - **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ven Inicio, Apps → Abiertas o el panel. La lista de apps, que es lo más caro, solo se lee cuando se enseña. Si falta memoria, avisa macOS.
-- **Sin imágenes grandes.** El fondo es una imagen diminuta estirada y las tarjetas no usan bordes degradados, que ocupaban hasta 20 MB cada uno.
+- **Sin imágenes grandes.** El fondo es un color liso y no hay bordes degradados, que ocupaban hasta 20 MB cada uno.
 - **Al cerrar la ventana se suelta la interfaz** a los pocos segundos.
-- **Los medidores son capas de Core Animation**, que anima el servidor gráfico y no la app.
+- **Nada se mueve solo.** Las animaciones responden a algo que haces y terminan; las curvas de memoria y procesador son capas de Core Animation.
 - **Solo se redibuja lo que cambia.** Cada medidor es una vista independiente y las lecturas se redondean a lo que se muestra.
 - **Se recuerda a qué app pertenece cada proceso** en vez de preguntarlo en cada lectura.
 - **El panel de ventanas se crea al abrirlo y se suelta al cerrarlo.** Solo quedan en memoria las miniaturas de las 16 ventanas más recientes, al tamaño en que se ven, y solo se renuevan al abrir el panel: entre un uso y otro no queda nada vigilando.
@@ -398,7 +400,7 @@ Compila una vez y ejecuta los grupos en paralelo. Trabajan en carpetas temporale
 - **Un icono de la interfaz:** un caso en `App/BrisaIcon.swift`, sobre una cuadrícula de 24 puntos.
 - **El icono de la app:** `App/AppIcon.icon` se abre con Icon Composer, incluido en Xcode.
 
-Toda acción que mueva o borre debe pasar por `FileOperations`, para que la vista previa pueda simularla.
+Toda acción que mueva o borre debe pasar por `FileOperations`, para que el simulacro pueda probarla antes.
 
 ## Preguntas frecuentes
 
@@ -409,7 +411,7 @@ En parte. Ahí macOS mezcla cachés, sistemas de simulador, contenedores y datos
 Parte de lo que marcaste fue a la papelera: vacíala. macOS también puede tardar un poco en actualizar la cifra.
 
 **¿Por qué una caché sale bloqueada?**
-Su app está abierta. Ciérrala y analiza de nuevo.
+Su app está abierta. Pulsa **Cerrar** a su lado: cuando se cierra, Brisa vuelve a mirar y conserva lo que tenías marcado.
 
 **¿Por qué Safari parece usar tan poca memoria?**
 macOS ejecuta las pestañas como procesos aparte y Brisa no los suma.

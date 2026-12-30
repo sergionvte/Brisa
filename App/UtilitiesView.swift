@@ -1,27 +1,33 @@
 import SwiftUI
 
-/// Todas a la vista, con su interruptor. Lo que se puede ajustar en cada una está en su pantalla.
+/// Todas a la vista, con su interruptor. Las opciones de la elegida, en la columna.
 struct UtilitiesView: View {
+    let chosen: Utility
+
     var body: some View {
-        let count = Utility.allCases.count(where: \.isOn)
-        Page(spacing: 20) {
-            PageHeader(title: String(localized: "Utilidades"),
-                       line: count == 0 ? String(localized: "Ninguna encendida") : counted(count, String(localized: "encendida"), String(localized: "encendidas")))
-        } content: {
-            PermissionNotice()
-            VStack(spacing: 0) {
-                ForEach(Utility.allCases) { utility in
-                    UtilityRow(utility: utility)
-                    if utility.isOn { UtilityWarnings(utility: utility).inRow(leading: 56) }
+        // Las que necesitan todo el ancho no se quedan elegidas: abren su pantalla.
+        let chosen = chosen.isWide ? .awake : chosen, count = Utility.allCases.count(where: \.isOn)
+        HStack(spacing: 0) {
+            Page(spacing: 20) {
+                PageHeader(title: String(localized: "Utilidades"),
+                           line: count == 0 ? String(localized: "Ninguna encendida") : counted(count, String(localized: "encendida"), String(localized: "encendidas")))
+            } content: {
+                PermissionNotice()
+                VStack(spacing: 0) {
+                    ForEach(Utility.allCases) { utility in
+                        UtilityRow(utility: utility, isChosen: utility == chosen)
+                        if utility.isOn { UtilityWarnings(utility: utility).inRow(leading: 56) }
+                    }
                 }
+                .rowsCard()
             }
-            .rowsCard()
+            SideColumn(title: chosen.name) { UtilityOptions(utility: chosen) } footer: {}.id(chosen)
         }
         .refreshesUtilities()
     }
 }
 
-/// La pantalla de una utilidad: su interruptor, sus avisos y sus opciones.
+/// La pantalla de una utilidad que necesita todo el ancho: su interruptor, sus avisos y sus opciones.
 struct UtilityView: View {
     @Environment(Utilities.self) private var utilities
     let utility: Utility
@@ -29,7 +35,11 @@ struct UtilityView: View {
     var body: some View {
         let isOn = utility.isOn, isBlocked = utility.isBlocked
         Page(spacing: 20) {
-            PageHeader(title: utility.name, line: utility.text)
+            HStack(alignment: .top, spacing: 6) {
+                Button("Volver a Utilidades", systemImage: "chevron.left") { Place(.tools).save() }
+                    .buttonStyle(IconStyle()).fontWeight(.semibold).keyboardShortcut(.cancelAction).help("Volver a Utilidades").padding(.top, 2).padding(.leading, -8)
+                PageHeader(title: utility.name, line: utility.text)
+            }
         } content: {
             if isBlocked { PermissionNotice() }
             HStack(spacing: 12) {
@@ -40,7 +50,7 @@ struct UtilityView: View {
                 }
                 .accessibilityHidden(true)
                 Spacer(minLength: 0)
-                Toggle(utility.name, isOn: Binding { isOn } set: { utility.isOn = $0 }).labelsHidden().toggleStyle(.switch)
+                Toggle(utility.name, isOn: Binding { isOn } set: { utility.isOn = $0 }).labelsHidden().toggleStyle(.gust)
             }
             .frame(minHeight: 36).card()
             if isOn { UtilityWarnings(utility: utility) }
@@ -63,6 +73,11 @@ private extension View {
             MenuBarIcons.shared.refresh()
         }
     }
+}
+
+extension Utility {
+    /// Sus opciones no caben en la columna.
+    var isWide: Bool { self == .edges || self == .menuBar }
 }
 
 private extension Utility {
@@ -158,10 +173,8 @@ private struct UtilityOptions: View {
         @Bindable var store = store
         switch utility {
         case .awake:
-            HStack(spacing: 12) {
-                Text("Durante").accessibilityHidden(true)
-                Segments(title: String(localized: "Durante"), options: Utilities.Duration.allCases, selection: $utilities.duration) { $0.title }
-            }
+            Text("Durante").lettering(.strong).accessibilityHidden(true)
+            Choices(title: String(localized: "Durante"), options: Utilities.Duration.allCases, selection: $utilities.duration) { $0.title }
             Toggle("Dejar que se apague la pantalla", isOn: $utilities.allowsDisplaySleep)
             note(String(localized: "Al cerrar la tapa se duerme igual."))
         case .scroll:
@@ -180,11 +193,14 @@ private struct UtilityOptions: View {
                 utilities.edgeActions = $0
                 if !$0.isEmpty && !utilities.trackpadEdges { utilities.trackpadEdges = true }
             })
-            HStack(spacing: 12) {
-                Text("Sensibilidad").accessibilityHidden(true)
-                Segments(title: String(localized: "Sensibilidad"), options: EdgeActions.Speed.allCases, selection: $utilities.edgeActions.speed, name: \.name)
+            FlowRow(spacing: 12) {
+                HStack(spacing: 12) {
+                    Text("Sensibilidad").accessibilityHidden(true)
+                    Segments(title: String(localized: "Sensibilidad"), options: EdgeActions.Speed.allCases, selection: $utilities.edgeActions.speed, name: \.name)
+                }
+                .padding(.trailing, 12)
+                Toggle("Vibrar un poco a cada paso", isOn: $utilities.edgesVibrate).frame(minHeight: 28)
             }
-            Toggle("Vibrar un poco a cada paso", isOn: $utilities.edgesVibrate)
             note(String(localized: "Desliza justo por el borde. El puntero no se mueve mientras tanto."))
             let edges = utilities.edgeActions.slides
             if !edges.isDisjoint(with: [.volume, .brightness]) { note(String(localized: "Mantén ⌥ para afinar el volumen y el brillo.")) }
@@ -201,16 +217,14 @@ private struct UtilityOptions: View {
             note(String(localized: "Mantén \(held) y pulsa \(key) para avanzar; con Mayúsculas, hacia atrás. Al soltar \(held) vas a la ventana elegida."))
             if utilities.switcherShortcut.replacesSystem { note(String(localized: "Sustituye al ⌘ Tab de macOS mientras está encendido.")) }
         case .notes:
-            HStack(spacing: 12) {
-                Text("Lado de la pantalla").accessibilityHidden(true)
-                Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
-            }
+            Text("Lado de la pantalla").lettering(.strong).accessibilityHidden(true)
+            Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
             note(String(localized: "Para cambiar el orden, arrastra una pestaña hacia arriba o hacia abajo."))
             Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
             Toggle("Verlas también en el iPhone, con la app Notas", isOn: $store.isSyncing)
             if store.isSyncing {
-                HStack(spacing: 12) {
-                    Text("Carpeta de Notas").accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Carpeta de Notas").lettering(.strong).accessibilityHidden(true)
                     FolderMenu(name: store.folder?.name ?? "Brisa") {
                         if !store.folders.contains(where: { $0.name == "Brisa" }) { Button("Brisa") { store.choose(nil) } }
                         ForEach(store.folders, id: \.self) { folder in Button(folder.name) { store.choose(folder) } }
@@ -313,35 +327,77 @@ private extension SystemIcon {
     }
 }
 
-/// El interruptor y la flecha son dos controles; con el ratón, el resto de la fila también lleva a su pantalla.
+/// Pulsar la fila enseña sus opciones; el interruptor es otro control.
 private struct UtilityRow: View {
     let utility: Utility
+    let isChosen: Bool
 
     var body: some View {
         let isBlocked = utility.isBlocked, isOn = utility.isOn, name = utility.name
         HStack(spacing: 12) {
-            HStack(spacing: 12) {
-                Glyph(icon: utility.icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(name).lettering(.strong)
-                    Text(utility.text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            Button { Place(.tools, utility).save() } label: {
+                HStack(spacing: 12) {
+                    Glyph(icon: utility.icon, size: 36, fill: isBlocked ? .caution : isOn ? .on : .neutral)
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(name).lettering(.strong)
+                            if utility.isWide { Image(systemName: "chevron.right").font(.system(size: 10, weight: .semibold)).foregroundStyle(Palette.muted).accessibilityHidden(true) }
+                        }
+                        Text(utility.text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                    }
+                    .multilineTextAlignment(.leading)
+                    Spacer(minLength: 0)
+                    if let status = isBlocked ? String(localized: "Falta permiso") : utility.status {
+                        Text(status).monospacedDigit().foregroundStyle(isBlocked ? Palette.ink : Palette.muted).lineLimit(1).fixedSize()
+                    }
                 }
-                Spacer(minLength: 0)
-                if let status = isBlocked ? String(localized: "Falta permiso") : utility.status {
-                    Text(status).monospacedDigit().foregroundStyle(isBlocked ? Palette.ink : Palette.muted).lineLimit(1).fixedSize()
-                }
+                .frame(minHeight: 60)
             }
-            .frame(minHeight: 60).contentShape(.rect).onTapGesture(perform: open).accessibilityElement(children: .combine)
-            Toggle(name, isOn: Binding { isOn } set: { utility.isOn = $0 }).labelsHidden().toggleStyle(.switch)
-            Button(action: open) {
-                Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).foregroundStyle(Palette.muted).frame(width: 16, height: 28)
-            }
-            .buttonStyle(BareStyle()).accessibilityLabel("Opciones de \(name)")
+            .buttonStyle(BareStyle()).accessibilityHint("Opciones de \(name)").accessibilityAddTraits(isChosen ? .isSelected : [])
+            Toggle(name, isOn: Binding { isOn } set: { utility.isOn = $0 }).labelsHidden().toggleStyle(.gust)
         }
-        .row(minHeight: 60)
+        .row(minHeight: 60, isChosen: isChosen)
     }
+}
 
-    private func open() { Place(.tools, utility).save() }
+/// Una de varias, en vertical: para la columna, donde `Segments` no cabe.
+private struct Choices<Value: Hashable>: View {
+    @Environment(\.theme) private var theme
+    let title: String
+    let options: [Value]
+    @Binding var selection: Value
+    let name: (Value) -> String
+
+    var body: some View {
+        VStack(spacing: 2) {
+            ForEach(options, id: \.self) { option in
+                let isActive = option == selection
+                HStack(spacing: 8) {
+                    Text(name(option)).fontWeight(isActive ? .semibold : .regular)
+                    Spacer(minLength: 0)
+                    if isActive { Image(systemName: "checkmark").font(.system(size: 12, weight: .semibold)) }
+                }
+                .foregroundStyle(isActive ? theme.onAccent : Palette.ink)
+                .padding(.horizontal, 10).frame(height: 32)
+                .background(isActive ? theme.accent : .clear, in: .rect(cornerRadius: 10, style: .continuous))
+                .contentShape(.rect)
+                .onClick { selection = option }
+            }
+        }
+        .contentShape(.focusEffect, .rect(cornerRadius: 12))
+        .focusable(interactions: .activate)
+        .onMoveCommand { direction in
+            guard let index = options.firstIndex(of: selection) else { return }
+            switch direction {
+            case .up where index > 0: selection = options[index - 1]
+            case .down where index < options.count - 1: selection = options[index + 1]
+            default: break
+            }
+        }
+        .accessibilityRepresentation {
+            Picker(title, selection: $selection) { ForEach(options, id: \.self) { Text(name($0)) } }
+        }
+    }
 }
 
 private extension Utilities {

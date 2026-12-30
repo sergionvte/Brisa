@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/imagenes/icono.png" width="128" alt="Brisa icon: three streams of air on a turquoise background">
+  <img src="docs/imagenes/icono.png" width="128" alt="Brisa icon: two gusts of wind that curl at the end, green and lilac, on a dark teal background">
 </p>
 
 <h1 align="center">Brisa</h1>
@@ -9,7 +9,7 @@
 <p align="center">English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
-  <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can free up, the disk, the folders to organize and the memory and processor status">
+  <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can free up, the disk, the folders to organize, the memory and processor and, on the right, what will happen">
 </p>
 
 Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It only connects to the internet when you ask it to check for updates or install one (if you sync your notes, the Notes app does that), doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
@@ -35,7 +35,7 @@ Brisa is for anyone who wants a lighter Mac without having to know about compute
 
 | Section | What it’s for |
 |---|---|
-| **Home** | How much you can free up, with its preview one click away; the disk in a ring, three folders to organize, and live memory and processor. |
+| **Home** | How much you can free up, one click away from reviewing it; what would be cleaned and how much space you’d have, the disk, three folders to organize, and live memory and processor. |
 | **Clean → Mac** | Caches, temporary files, logs, Xcode leftovers, simulators and Trash, in two groups: “Ready to clean” and “Review first”. |
 | **Clean → Projects** (optional) | `.venv`, `node_modules`, `target`, `vendor`, `.git` and their equivalents in other languages. |
 | **Organize** | Sorts files by type or projects by technology, and can be undone. |
@@ -43,7 +43,7 @@ Brisa is for anyone who wants a lighter Mac without having to know about compute
 | **Apps → Installed** | Uninstalls an app together with the leftovers it leaves behind. |
 | **Utilities** | Keep the Mac awake, reverse scrolling, middle-click without a middle button, use mouse gestures, control volume, brightness, music and windows from the edges and corners of the trackpad, switch windows like Alt + Tab, keep notes at the edge of the screen, hide icons from the menu bar, and lock the keyboard to clean it. |
 
-It also has a **menu bar** panel to organize a folder, quit apps and turn on utilities without opening the window; six color themes and a light, dark or automatic appearance. It’s available in English and Spanish and follows your Mac’s language; to change it for Brisa only, go to **System Settings → General → Language & Region → Applications**.
+It also has a **menu bar** panel to organize a folder, quit apps and turn on utilities without opening the window; six color themes and a light, dark or automatic appearance. It’s available in English and Spanish and follows your Mac’s language; to change it for Brisa only, choose another in **Settings** and reopen it.
 
 The developer features (Projects, simulators, Xcode leftovers and project sorting) appear only if Brisa sees that you use the Mac for that. Turn them on or off in **Settings → Developer options**.
 
@@ -95,22 +95,22 @@ Full Disk Access is granted in **System Settings → Privacy & Security → Full
 
 ## Usage
 
-1. Click **Free up space** in Home to clean what’s safe, or choose a task in the sidebar.
+1. Click **Review** in Home to see what’s safe to clean, already checked, or choose a task in the sidebar.
 2. Select what you want. What’s safe is already selected in Clean → Mac; in Projects nothing is selected.
-3. Click **Free up space** (**Preview** in the other sections) and look at the preview. It’s a dry run: it does the same checks as the real action, without moving anything, and says what would be skipped and why.
+3. In Clean, **What will happen** is always next to the list: the space you’ll have, what goes to the Trash and what is lost forever. When you click the button, Brisa first does a dry run with the same checks as the real action; if something can’t be cleaned anymore, it deletes nothing and tells you why. Organize and uninstalling work the same way, with their own column.
 4. Confirm. If something is irreversible or deletes a Git history, you have to accept a warning first.
 
 **What’s safe is deleted right away**, without going through the Trash, so the space is free when it finishes. What goes to the Trash keeps taking up space until you empty it, from Finder or from Clean → Mac → Review first → Trash.
 
 ### Window, Dock and menu bar
 
-<img src="docs/imagenes/menubar.png" width="300" alt="Menu bar panel with the memory status, three folders to organize, what can be cleaned and the utilities">
+<img src="docs/imagenes/menubar.png" width="300" alt="Menu bar panel with the memory status, three folders to organize, what can be cleaned, the utilities and the figures">
 
 From the panel you can:
 
 - **Organize Downloads, Desktop or Documents.** You see the proposal, confirm it and, if you don’t like the result, undo it. You can close the panel halfway: when you open it again, it’s where you left it.
 - **See which apps are worth quitting**, in “See apps” or by clicking the memory figure. The list doesn’t move while the pointer is over it, and it tells you if an app is still open.
-- **Turn utilities on and off.** The ones that are on have a ring.
+- **Turn utilities on and off.** The ones that are on are filled with color. Right-click one for its options, or “Awake” to choose for how long.
 
 About the window:
 
@@ -127,6 +127,7 @@ About the window:
 | <kbd>⌘1</kbd> to <kbd>⌘5</kbd> | Home, Clean, Organize, Apps and Utilities |
 | <kbd>⌘,</kbd> | Settings |
 | <kbd>⌘R</kbd> | Search again in Home, Clean or Organize |
+| <kbd>⌘F</kbd> | Search for an app in Apps → Installed |
 | <kbd>⌘W</kbd> | Close the window and leave Brisa in the menu bar |
 | <kbd>⌘Q</kbd> | Quit completely |
 
@@ -205,7 +206,7 @@ Removing a `.git` deletes **all the local commits** of that project; the files s
 
 ## Utilities
 
-Turn them on in the Utilities section or from the menu bar. Each one has its own screen in the sidebar, with its switch and options; a dot marks the ones that are on.
+Turn them on in the Utilities section or from the menu bar. Click one to see its options next to the list. Trackpad edges and Hide menu bar icons open their own screen; go back with <kbd>Esc</kbd>.
 
 | Utility | What it does | How it saves resources |
 |---|---|---|
@@ -213,7 +214,7 @@ Turn them on in the Utilities section or from the menu bar. Each one has its own
 | **Reverse scrolling** | Changes the direction of the mouse, the trackpad or both, separately. The Magic Mouse goes with the trackpad | Only runs while you scroll |
 | **Middle click** | With three fingers on the trackpad, with the left and right mouse buttons at once, or both ways | Only runs when you click or touch the trackpad |
 | **Mouse gestures** | With the left and right buttons held together, moving the mouse is like swiping with three fingers: sideways switches desktops, one per gesture, up opens Mission Control and down shows the app’s windows. Without moving, it’s a middle click only if that option is selected in “Middle click” | Only runs while the buttons are held |
-| **Trackpad edges** | Slide a finger along an edge, or tap a corner twice, to do what you choose for each one. Edges: volume, brightness, keyboard light, skip forward or back in what’s playing, change track, switch tabs, windows or desktops, scroll the page, undo and redo, or move the text cursor. Corners: pause, next or previous track, mute, previous window, Mission Control or lock the screen. Any of them can be off. To start with, the right edge is volume and the left one brightness. Hold ⌥ to change volume and brightness in quarter steps, and choose how sensitive the edges are. Each app can have its own: add it and change only the edges or corners you want; the rest stay as in all apps. You feel a short vibration at each step, which can be turned off | Discards fingers that don’t start on an edge or corner in use at first contact |
+| **Trackpad edges** | Slide a finger along an edge, or tap a corner twice, to do what you choose for each one. Edges: volume, brightness, keyboard light, skip forward or back in what’s playing, change track, switch tabs, windows or desktops, scroll the page, undo and redo, or move the text cursor. Corners: pause, next or previous track, mute, previous window, Mission Control or lock the screen. Any of them can be off. You choose on a drawing of the trackpad, with the mouse or the keyboard. To start with, the right edge is volume and the left one brightness. Hold ⌥ to change volume and brightness in quarter steps, and choose how sensitive the edges are. Each app can have its own: add it and change only the edges or corners you want; the rest stay as in all apps. You feel a short vibration at each step, which can be turned off | Discards fingers that don’t start on an edge or corner in use at first contact |
 | **Switch windows** | Hold ⌘ and press Tab to see a preview of every window, most recent first; release ⌘ to go to the chosen one. It includes windows on other desktops, in full screen and minimized. You can change the shortcut | macOS reports when the shortcut is pressed; Brisa doesn’t watch the keyboard |
 | **Edge notes** | Thin colored tabs at the edge of the screen, on the right or the left. Move the pointer there to see their names and click one to write, with checkboxes and lists. Drag a tab up or down to change the order. If you want, they sync with a folder of the Notes app, so you have them on your iPhone. They can also hide when an app is in full screen | macOS reports when the pointer arrives. Notes doesn’t need to be open: Brisa opens it hidden for a few seconds when you open a note or save changes |
 | **Hide menu bar icons** | Choose which icons to put away: those of your apps and some of Apple’s, such as Wi-Fi, the battery, sound or Bluetooth. An arrow in the menu bar brings them out with a click, and they hide again by themselves after 5, 10 or 30 seconds, or only when you click. Right-clicking the arrow opens its options | Nothing runs while they’re hidden, except a check every half a minute if you hide the privacy indicator. Brisa only looks at whether you’re using one of them while they’re out |
@@ -323,9 +324,9 @@ The script runs the tests, builds, verifies the signature and creates the `.zip`
 Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it possible:
 
 - **Nothing in view, nothing running.** `Monitor` only has a timer while Home, Apps → Open or the panel are visible. The list of apps, the most expensive part, is only read while it’s shown. If memory runs low, macOS sends a notification.
-- **No large images.** The background is a tiny stretched image, and the cards don’t use gradient borders, which took up to 20 MB each.
+- **No large images.** The background is a flat color, and there are no gradient borders, which took up to 20 MB each.
 - **Closing the window releases the interface** within a few seconds.
-- **The meters are Core Animation layers**, animated by the window server and not by the app.
+- **Nothing moves by itself.** Animations respond to something you do and then end; the memory and processor curves are Core Animation layers.
 - **Only what changes is redrawn.** Each meter is a separate view, and readings are rounded to what’s shown.
 - **It remembers which app each process belongs to** instead of asking on every reading.
 - **The window panel is created when it opens and released when it closes.** Only the previews of the 16 most recent windows stay in memory, at the size they’re shown, and they’re only renewed when the panel opens: between uses, nothing keeps watching.
@@ -366,7 +367,7 @@ It builds once and runs the groups in parallel. They work in temporary folders a
 - **An interface icon:** a case in `App/BrisaIcon.swift`, on a 24-point grid.
 - **The app icon:** `App/AppIcon.icon` opens with Icon Composer, included in Xcode.
 
-Any action that moves or deletes must go through `FileOperations`, so the preview can simulate it.
+Any action that moves or deletes must go through `FileOperations`, so the dry run can try it first.
 
 ## FAQ
 
@@ -377,7 +378,7 @@ Partly. macOS mixes caches, simulator systems, containers and app data there; Br
 Some of what you selected went to the Trash: empty it. macOS can also take a while to update the figure.
 
 **Why is a cache locked?**
-Its app is open. Close it and scan again.
+Its app is open. Click **Quit** next to it: once it closes, Brisa looks again and keeps what you had checked.
 
 **Why does Safari seem to use so little memory?**
 macOS runs tabs as separate processes and Brisa doesn’t add them up.

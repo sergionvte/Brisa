@@ -37,6 +37,19 @@ final class DryRunTests: XCTestCase {
         XCTAssertEqual(snapshot(), before)
     }
 
+    func testProblemsAreFoundBeforeCleaningAndTouchNothing() {
+        let before = snapshot(), policy = SafetyPolicy(home: home, temporaryRoots: [])
+        func item(_ path: String, _ category: CleanupCategory) -> CleanupItem {
+            CleanupItem(name: path, detail: "", bytes: 1, category: category, target: .file(home.appending(path: path)))
+        }
+        let foo = item("Library/Caches/com.foo.app", .caches), bar = item("Library/Caches/com.bar.app", .caches), outside = item("D/z", .caches), trash = item(".Trash/b", .trash)
+        func problems(_ running: [RunningApp]) -> Set<CleanupItem.ID> { Set(Cleaner.problems([foo, bar, outside, trash], policy: policy, orphans: nil, running: running).keys) }
+        XCTAssertEqual(problems([]), [outside.id])
+        // La app se ha abierto entre marcar y pulsar.
+        XCTAssertEqual(problems([RunningApp(bundleID: "com.bar.app", name: "Bar")]), [outside.id, bar.id])
+        XCTAssertEqual(snapshot(), before)
+    }
+
     func testSimulationNoticesMissingPermission() throws {
         try fm.setAttributes([.posixPermissions: 0o555], ofItemAtPath: home.appending(path: "Library/Caches").path)
         XCTAssertThrowsError(try FileOperations.dryRun.trash(home.appending(path: "Library/Caches/com.foo.app")))

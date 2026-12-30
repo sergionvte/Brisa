@@ -27,6 +27,7 @@ struct HeldApps<Content: View>: View {
     @State private var isPointing = false
     @FocusState private var focused: pid_t?
     @AccessibilityFocusState private var spoken: pid_t?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         let live = isMenu ? monitor.apps.filter { !$0.isProtected } : monitor.apps
@@ -36,7 +37,11 @@ struct HeldApps<Content: View>: View {
         let current = Dictionary(live.map { ($0.id, $0) }) { first, _ in first }
         content(ShownApps(isReady: isReady, idle: items(groups.idle, current), rest: items(groups.rest, current), focused: $focused, spoken: $spoken))
             .onHover { isPointing = $0 }
-            .onChange(of: (isPointing || focused != nil || spoken != nil) && isReady && !groups.isEmpty) { _, isHeld in frozen = isHeld ? (groups, current) : nil }
+            .onChange(of: (isPointing || focused != nil || spoken != nil) && isReady && !groups.isEmpty) { _, isHeld in
+                // Al soltarla se cierran los huecos de las que se cerraron desde aquí.
+                let hasGaps = !isHeld && frozen?.apps.keys.contains { current[$0] == nil && monitor.asked.contains($0) } == true
+                withAnimation(hasGaps && !reduceMotion ? .smooth(duration: 0.2) : nil) { frozen = isHeld ? (groups, current) : nil }
+            }
             .onChange(of: live.map(\.id)) { _, ids in
                 guard !isMenu, frozen != nil else { return }
                 frozen?.groups.append(ids)
@@ -52,10 +57,33 @@ struct HeldApps<Content: View>: View {
 }
 
 extension View {
+    /// Al irse de la lista, solo se la lleva el viento si se ha pedido cerrarla aquí: las demás se van sin moverse.
+    func leaves(_ item: AppItem) -> some View {
+        transition(Monitor.shared.asked.contains(item.id) ? AnyTransition(Wind.leaving(0)) : .identity)
+    }
     /// El botón de una app: mientras tenga el foco, la lista no se mueve.
     func holds(_ item: AppItem, in shown: ShownApps) -> some View { focused(shown.focused, equals: item.id).spoken(item, in: shown) }
     /// Lo mismo cuando VoiceOver está en su nombre.
     func spoken(_ item: AppItem, in shown: ShownApps) -> some View { accessibilityFocused(shown.spoken, equals: item.id) }
+}
+
+/// Una app de la lista. Cerrada, se va con el viento y su hueco se queda mientras el puntero esté en ella: nada cambia de sitio debajo de él.
+struct LeavingRow<Content: View>: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let item: AppItem
+    let shown: ShownApps
+    var height: CGFloat = 48
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        ZStack {
+            if item.isClosed {
+                Color.clear.frame(height: height).accessibilityElement().accessibilityLabel("\(item.app.name). \(String(localized: "Cerrada"))").spoken(item, in: shown)
+            } else { content.transition(Wind()) }
+        }
+        // Solo la que se ha pedido cerrar aquí.
+        .animation(reduceMotion || !Monitor.shared.asked.contains(item.id) ? nil : .timingCurve(0.5, 0, 0.8, 0.4, duration: 0.23), value: item.isClosed)
+    }
 }
 
 /// «Cerrar», igual en la ventana y en el panel.

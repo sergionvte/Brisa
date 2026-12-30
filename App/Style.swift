@@ -86,21 +86,24 @@ extension Double { var asPercent: String { formatted(.percent.precision(.fractio
 
 /// Colores comunes a todos los temas. Los que cambian están en `ThemeColors`.
 enum Palette {
-    static let ink = Color.dynamic(0x1A1615, 0xF4F0ED)
+    static let ink = Color.dynamic(0x10272B, 0xEEF5F3)
     /// Texto secundario directamente sobre el fondo de color.
-    static let soft = Color.dynamic(0x453F3D, 0xD0CAC6)
+    static let soft = Color.dynamic(0x3C5254, 0xBDCDCB)
     /// Texto secundario sobre una tarjeta; sobre el fondo no se lee bien.
-    static let muted = Color.dynamic(0x6B6461, 0xB9B3B0)
-    static let onInk = Color.dynamic(0xFFFFFF, 0x1A1615)
-    static let danger = Color.dynamic(0xB3261E, 0xF2857D)
-    static let dangerFill = Color.dynamic(0xFBE5E2, 0x4A2321)
-    static let cautionFill = Color.dynamic(0xFFF0D2, 0x47340F)
-    static let cautionIcon = Color.dynamic(0xA85800, 0xFFBE55)
+    static let muted = Color.dynamic(0x48605F, 0xB3C5C3)
+    /// Encima del rojo.
+    static let onDanger = Color.dynamic(0xFFFFFF, 0x10272B)
+    static let danger = Color.dynamic(0xB3261E, 0xFF9A8A)
+    static let dangerFill = Color.dynamic(0xFCE4E1, 0x48302F)
+    static let cautionFill = Color.dynamic(0xFFF0D2, 0x3D3A22)
+    static let cautionIcon = Color.dynamic(0x8A5200, 0xFFC24B)
 }
 
 extension EnvironmentValues {
     /// Dentro de una tarjeta o una hoja los rellenos neutros son `chip`; sobre el fondo, `card`.
     @Entry var isOnCard = false
+    /// Dentro del panel de la ventana los grupos no llevan tarjeta: el panel ya lo es.
+    @Entry var isInPanel = false
 }
 
 // MARK: Letra y medidas
@@ -110,41 +113,42 @@ enum Lettering { case display, title, section, strong, caption }
 extension View {
     func lettering(_ style: Lettering) -> some View {
         let (size, weight, tracking): (CGFloat, Font.Weight, CGFloat) = switch style {
-        case .display: (40, .semibold, -1)
-        case .title: (26, .semibold, -0.6)
-        case .section: (17, .semibold, -0.2)
+        case .display: (40, .semibold, -0.4)
+        case .title: (26, .semibold, -0.26)
+        case .section: (17, .semibold, 0)
         case .strong: (13, .semibold, 0)
         case .caption: (11, .regular, 0)
         }
-        return font(.system(size: size, weight: weight)).tracking(tracking).monospacedDigit()
+        // Redonda, como la racha, solo en títulos: la de leer es la de siempre.
+        let design: Font.Design = switch style { case .display, .title, .section: .rounded; case .strong, .caption: .default }
+        return font(.system(size: size, weight: weight, design: design)).tracking(tracking).monospacedDigit()
     }
     /// Titular de hasta dos líneas que nunca se encoge.
     func headline(_ style: Lettering) -> some View {
-        lettering(style).lineLimit(2).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        lettering(style).lineLimit(3).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
     }
-    /// Ancho común del contenido y de la barra inferior.
+    /// Ancho común del contenido.
     func pageWidth() -> some View {
         frame(maxWidth: 760, alignment: .leading).padding(.horizontal, 24).frame(maxWidth: .infinity)
     }
     /// Tarjeta lisa y opaca. Sin sombra a propósito: se guardaría como una imagen del tamaño de cada tarjeta.
     func card(padding: CGFloat = 16) -> some View {
-        self.padding(padding).frame(maxWidth: .infinity, alignment: .leading).modifier(CardSurface())
+        modifier(CardSurface(padding: padding, isRows: false))
     }
     /// Tarjeta de filas: cada fila pone el resto del margen, que es donde se ve su realce.
-    func rowsCard() -> some View { card(padding: 8) }
+    func rowsCard() -> some View { modifier(CardSurface(padding: 8, isRows: true)) }
+    /// El panel de cada pantalla: sube por detrás de la barra de herramientas.
+    func windowPanel() -> some View { modifier(WindowSurface(isColumn: false)) }
+    /// La columna de al lado, en relieve.
+    func sideColumn(_ label: String) -> some View {
+        padding(16).frame(width: 248).modifier(WindowSurface(isColumn: true)).padding(.leading, 10)
+            .accessibilityElement(children: .contain).accessibilityLabel(label)
+    }
     func row(minHeight: CGFloat = 44, isChosen: Bool = false) -> some View { modifier(RowSurface(minHeight: minHeight, isChosen: isChosen)) }
     /// Aviso debajo de su fila, alineado con el nombre.
     func inRow(leading: CGFloat = 36) -> some View { padding(.leading, leading).padding(.trailing, 8).padding(.bottom, 8) }
-    /// Hoja común: fondo de tarjeta, también en su borde. Sin alto, el de su contenido.
-    func sheetSurface(height: CGFloat? = 560) -> some View { modifier(SheetSurface(height: height)) }
     /// Borde que solo aparece con «Aumentar contraste».
     func contrastBorder(_ shape: some InsettableShape) -> some View { modifier(ContrastBorder(shape: shape)) }
-    /// «Actualizar», igual en todas las pantallas que lo tienen.
-    func refreshButton(isDisabled: Bool, action: @escaping () -> Void) -> some View {
-        toolbar {
-            Button("Actualizar", systemImage: "arrow.clockwise", action: action).keyboardShortcut("r").help("Actualizar").disabled(isDisabled)
-        }
-    }
 }
 
 private struct ContrastBorder<S: InsettableShape>: ViewModifier {
@@ -155,20 +159,26 @@ private struct ContrastBorder<S: InsettableShape>: ViewModifier {
     }
 }
 
-private struct CardSurface: ViewModifier {
+private struct WindowSurface: ViewModifier {
     @Environment(\.theme) private var theme
+    let isColumn: Bool
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
-        content.environment(\.isOnCard, true).background(theme.card, in: shape).contrastBorder(shape)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        content.environment(\.isOnCard, !isColumn).environment(\.isInPanel, !isColumn)
+            .background { (isColumn ? theme.chip : theme.card).clipShape(shape).contrastBorder(shape).padding(.top, 10).ignoresSafeArea(edges: .vertical) }
     }
 }
 
-private struct SheetSurface: ViewModifier {
+private struct CardSurface: ViewModifier {
     @Environment(\.theme) private var theme
-    let height: CGFloat?
+    @Environment(\.isInPanel) private var isInPanel
+    let padding: CGFloat
+    let isRows: Bool
     func body(content: Content) -> some View {
-        content.padding(24).frame(width: 580, height: height, alignment: .topLeading)
-            .environment(\.isOnCard, true).presentationBackground(theme.card)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        let content = content.frame(maxWidth: .infinity, alignment: .leading).environment(\.isOnCard, true)
+        // En el panel, el realce de las filas sobresale y su texto queda alineado con el titular.
+        if isInPanel { content.padding(.horizontal, isRows ? -8 : 0) } else { content.padding(padding).background(theme.card, in: shape).contrastBorder(shape) }
     }
 }
 
@@ -191,16 +201,20 @@ struct Page<Header: View, Content: View>: View {
     var spacing: CGFloat = 24
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
+    /// Con la barra de desplazamiento siempre a la vista, el contenido es más estrecho que el panel.
+    @State private var width: CGFloat?
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: spacing) {
-                header
-                VStack(alignment: .leading, spacing: 24) { content }
+        VStack(alignment: .leading, spacing: 0) {
+            // Fijo: si se desplazara, acabaría bajo la barra de herramientas, que se queda con los clics.
+            VStack(alignment: .leading, spacing: 0) { header }.pageWidth().frame(width: width).padding(.top, 12).padding(.bottom, 8)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 24) { content }.pageWidth().padding(.top, spacing - 8).padding(.bottom, 24)
             }
-            .pageWidth().padding(.top, 12).padding(.bottom, 24)
+            .scrollBounceBehavior(.basedOnSize)
+            .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, new in width = new }
         }
-        .scrollBounceBehavior(.basedOnSize)
+        .windowPanel()
     }
 }
 
@@ -212,22 +226,64 @@ struct PageHeader<Trailing: View>: View {
     @ViewBuilder var trailing: Trailing
 
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 12) {
-                    Text(title).headline(.title)
-                    if isBusy { ProgressView().controlSize(.small) }
-                }
-                if let line { Text(line).foregroundStyle(Palette.soft).fixedSize(horizontal: false, vertical: true) }
+        VStack(alignment: .leading, spacing: 4) {
+            // Los controles no se mueven: en la ventana pequeña es el titular el que pasa a dos líneas.
+            HStack(alignment: .top, spacing: 12) {
+                heading.fixedSize(horizontal: false, vertical: true).frame(minHeight: 30)
+                Spacer(minLength: 0)
+                trailing.fixedSize()
             }
-            Spacer(minLength: 0)
-            trailing
+            if let line { Text(line).foregroundStyle(Palette.soft).fixedSize(horizontal: false, vertical: true) }
         }
         .accessibilityElement(children: .contain)
+    }
+
+    private var heading: some View {
+        HStack(spacing: 12) {
+            Text(title).headline(.title)
+            if isBusy { ProgressView().controlSize(.small) }
+        }
     }
 }
 extension PageHeader where Trailing == EmptyView {
     init(title: String, line: String? = nil, isBusy: Bool = false) { self.init(title: title, line: line, isBusy: isBusy) { EmptyView() } }
+}
+
+/// Los controles de una cabecera: «Actualizar» y, si las hay, sus pestañas.
+struct HeaderTools<Tabs: View>: View {
+    let isDisabled: Bool
+    let refresh: () -> Void
+    @ViewBuilder var tabs: Tabs
+    var body: some View {
+        HStack(spacing: 8) {
+            Button("Actualizar", systemImage: "arrow.clockwise", action: refresh).buttonStyle(IconStyle(isFilled: true)).fontWeight(.semibold)
+                .keyboardShortcut("r").help("Actualizar").disabled(isDisabled)
+            tabs
+        }
+    }
+}
+extension HeaderTools where Tabs == EmptyView {
+    init(isDisabled: Bool, refresh: @escaping () -> Void) { self.init(isDisabled: isDisabled, refresh: refresh) { EmptyView() } }
+}
+
+/// Buscar dentro de una pantalla. ⌘F lleva aquí y Esc lo vacía.
+struct SearchField: View {
+    @Environment(\.theme) private var theme
+    @FocusState private var isFocused: Bool
+    let prompt: LocalizedStringKey
+    @Binding var text: String
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundStyle(Palette.muted).accessibilityHidden(true)
+            TextField(prompt, text: $text, prompt: Text(prompt).foregroundStyle(Palette.muted)).textFieldStyle(.plain).focused($isFocused).onExitCommand { text = "" }
+            if !text.isEmpty { Button("Vaciar", systemImage: "xmark.circle.fill") { text = "" }.labelStyle(.iconOnly).buttonStyle(.plain).foregroundStyle(Palette.muted).help("Vaciar") }
+        }
+        .padding(.horizontal, 11).frame(height: 32).background(theme.track, in: shape).contrastBorder(shape)
+        .overlay { if isFocused { shape.strokeBorder(theme.accent, lineWidth: 2) } }
+        .background { Button("") { isFocused = true }.keyboardShortcut("f").opacity(0).accessibilityHidden(true) }
+        .contentShape(.rect).onTapGesture { isFocused = true }
+    }
 }
 
 /// Título de un bloque, sobre el fondo y fuera de su tarjeta, con su dato a la derecha.
@@ -246,7 +302,7 @@ struct BlockTitle: View {
             if isCaution { CautionIcon(size: 15) }
             Text(title).lettering(isSmall ? .strong : .section)
             Spacer(minLength: 0)
-            if let value { Text(value).font(.system(size: isSmall ? 11 : 13)).monospacedDigit().foregroundStyle(isOnCard ? Palette.muted : Palette.soft).padding(.trailing, isOverRows ? 44 : 0) }
+            if let value { Text(value).font(.system(size: isSmall ? 11 : 13)).monospacedDigit().foregroundStyle(isOnCard ? Palette.muted : Palette.soft).padding(.trailing, isOverRows ? 28 : 0) }
         }
         .lineLimit(1).accessibilityElement(children: .combine).accessibilityAddTraits(.isHeader)
     }
@@ -266,7 +322,7 @@ struct Block<Content: View>: View {
 
 // MARK: Botones
 
-/// Botones en cápsula. En una fila (`inline`) solo se ve el texto hasta que se pasa el ratón o llega el foco.
+/// Botones de esquinas suaves. En una fila (`inline`) solo se ve el texto hasta que se pasa el ratón o llega el foco.
 struct PillStyle: ButtonStyle {
     enum Kind { case primary, danger, secondary, inline }
     var kind = Kind.secondary
@@ -279,7 +335,7 @@ struct PillStyle: ButtonStyle {
 
     private var fill: Color {
         switch kind {
-        case .primary: Palette.ink
+        case .primary: theme.accent
         case .danger: Palette.danger
         case .secondary: isOnCard ? theme.chip : theme.card
         // La fila ya está en `chip` con el ratón encima.
@@ -289,14 +345,21 @@ struct PillStyle: ButtonStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         let isFilled = kind == .primary || kind == .danger, isTall = isFilled || size == .large
+        // Lo que aún no se puede pulsar es un contorno: apagado del todo no se leería.
+        let isHollow = isFilled && !isEnabled, shape = RoundedRectangle(cornerRadius: isTall ? 11 : 9, style: .continuous)
         let label = configuration.label
             .lettering(.strong).lineLimit(1)
             .padding(.horizontal, isTall ? 18 : 14).frame(minHeight: isTall ? 36 : 28)
-            .foregroundStyle(isFilled ? Palette.onInk : Palette.ink)
-            .background(fill, in: .capsule)
-        Group { if kind == .secondary { label.contrastBorder(Capsule()) } else { label } }
-            .opacity(!isEnabled ? 0.4 : isHovering && kind != .inline ? 0.88 : 1).pressable(configuration.isPressed, isHovering: isHovering)
-            .contentShape(.capsule).contentShape(.focusEffect, .capsule)
+            .foregroundStyle(isHollow ? Palette.muted : kind == .primary ? theme.onAccent : kind == .danger ? Palette.onDanger : Palette.ink)
+            .background {
+                if isHollow { shape.strokeBorder(Palette.muted, lineWidth: 1.5) } else {
+                    shape.fill(fill)
+                    if kind == .primary || kind == .secondary { HoverGust(isHovering: isHovering && isEnabled, color: kind == .primary ? theme.onAccent.opacity(0.6) : theme.accent, radius: isTall ? 11 : 9, isInset: kind == .primary) }
+                }
+            }
+        Group { if kind == .secondary { label.contrastBorder(shape) } else { label } }
+            .opacity(!isEnabled && !isHollow ? 0.4 : isHovering && isEnabled && kind == .danger ? 0.88 : 1).pressable(configuration.isPressed, isHovering: isHovering)
+            .contentShape(shape).contentShape(.focusEffect, shape)
             .onHover { isHovering = $0 }
     }
 }
@@ -308,15 +371,18 @@ extension ButtonStyle where Self == PillStyle {
 
 /// Botón de solo icono, de 28.
 struct IconStyle: ButtonStyle {
+    /// Con fondo también en reposo.
+    var isFilled = false
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.theme) private var theme
     @Environment(\.isOnCard) private var isOnCard
     @State private var isHovering = false
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.labelStyle(.iconOnly)
+        configuration.label.labelStyle(.iconOnly).sways(isHovering)
             .frame(width: 28, height: 28)
-            .background(isHovering ? isOnCard ? theme.chip : theme.card : .clear, in: .circle)
-            .pressable(configuration.isPressed, isHovering: isHovering, scale: 0.9)
-            .contentShape(.circle).contentShape(.focusEffect, .circle)
+            .background(isFilled && isHovering && isEnabled ? theme.glow : isFilled || isHovering ? isOnCard ? theme.chip : theme.card : .clear, in: .rect(cornerRadius: 9, style: .continuous))
+            .opacity(isEnabled ? 1 : 0.4).pressable(configuration.isPressed, isHovering: isHovering, scale: 0.9)
+            .contentShape(.rect).contentShape(.focusEffect, .rect(cornerRadius: 9))
             .onHover { isHovering = $0 }
     }
 }
@@ -345,6 +411,12 @@ struct BareStyle: ButtonStyle {
     }
 }
 
+/// Un botón sin aspecto ni foco propios. `onTapGesture` pierde el primer clic si hay otra app delante; un botón, no.
+private struct UnstyledButton: ButtonStyle { func makeBody(configuration: Configuration) -> some View { configuration.label } }
+extension View {
+    func onClick(_ action: @escaping () -> Void) -> some View { Button(action: action) { self }.buttonStyle(UnstyledButton()).focusable(false) }
+}
+
 /// Elegir carpeta, a la derecha del titular.
 struct FolderMenu<Items: View>: View {
     let name: String
@@ -367,6 +439,10 @@ struct FolderMenu<Items: View>: View {
 struct Segments<Value: Hashable>: View {
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.isOnCard) private var isOnCard
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var places
+    private let shape = RoundedRectangle(cornerRadius: 11, style: .continuous)
     let title: String
     let options: [Value]
     @Binding var selection: Value
@@ -380,13 +456,18 @@ struct Segments<Value: Hashable>: View {
                 Text(name(option)).fontWeight(.semibold).hidden()
                     .overlay { Text(name(option)).fontWeight(isActive ? .semibold : .regular).foregroundStyle(isActive ? Palette.ink : Palette.muted) }
                     .lineLimit(1).padding(.horizontal, 12).frame(height: 24)
-                    .background(isActive ? scheme == .dark ? theme.chip : theme.card : .clear, in: .capsule)
+                    .matchedGeometryEffect(id: option, in: places)
                     .contentShape(.rect)
-                    .onTapGesture { selection = option }
+                    .onClick { selection = option }
             }
         }
-        .padding(2).background(theme.track, in: .capsule).contrastBorder(Capsule()).fixedSize()
-        .contentShape(.focusEffect, .capsule)
+        // Un solo fondo que se desliza hasta lo elegido.
+        .background {
+            RoundedRectangle(cornerRadius: 8, style: .continuous).fill(scheme == .dark ? theme.chip : theme.card)
+                .matchedGeometryEffect(id: selection, in: places, isSource: false).animation(reduceMotion ? nil : .snappy(duration: 0.26), value: selection)
+        }
+        .padding(3).background(scheme == .dark && !isOnCard ? theme.card : theme.track, in: shape).contrastBorder(shape).fixedSize()
+        .contentShape(.focusEffect, shape)
         .focusable(interactions: .activate)
         .onMoveCommand { direction in
             guard let index = options.firstIndex(of: selection) else { return }
@@ -414,31 +495,6 @@ struct KeyboardRing: View {
 }
 
 // MARK: Iconos y avisos
-
-/// Icono en un círculo. Lo encendido lleva además un aro: en claro, sin él, destacaría más lo apagado.
-struct Glyph: View {
-    enum Fill { case neutral, on, caution }
-    @Environment(\.theme) private var theme
-    @Environment(\.isOnCard) private var isOnCard
-    let icon: BrisaIcon
-    var size: CGFloat = 32
-    var fill = Fill.neutral
-
-    private var colors: (icon: Color, circle: Color) {
-        switch fill {
-        case .neutral: (Palette.ink, isOnCard ? theme.chip : theme.card)
-        case .on: (Palette.ink, theme.glow)
-        case .caution: (Palette.cautionIcon, Palette.cautionFill)
-        }
-    }
-
-    var body: some View {
-        IconView(icon: icon, size: size * 0.54).foregroundStyle(colors.icon)
-            .frame(width: size, height: size).background(colors.circle, in: .circle)
-            .overlay { if fill == .on { Circle().strokeBorder(theme.accent, lineWidth: 2) } }
-            .accessibilityHidden(true)
-    }
-}
 
 /// Triángulo de lo que pide atención. El texto que lo acompaña va siempre en tinta.
 struct CautionIcon: View {
@@ -536,6 +592,8 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
     var isMeasuring = false
     var isMuted = false
     var note: RowNote?
+    /// Cuánto pesa frente a lo más grande de su lista. Solo donde sobra ancho.
+    var share: Share?
     @Binding var isExpanded: Bool
     @ViewBuilder let checkbox: Checkbox
     /// Delante del nombre: un icono o una carpetita.
@@ -548,7 +606,7 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
                 HStack(spacing: 12) {
                     lead
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title).lettering(.strong).lineLimit(1)
+                        Text(title).lettering(.strong).lineLimit(note == nil ? 1 : 2).fixedSize(horizontal: false, vertical: note != nil)
                         if let note {
                             if note.tone == .plain { Text(note.text).lettering(.caption).foregroundStyle(Palette.muted) } else { CautionLine(text: note.text, isDanger: note.tone == .danger) }
                         }
@@ -556,7 +614,8 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
                     .multilineTextAlignment(.leading).padding(.vertical, note == nil ? 0 : 8)
                     Spacer(minLength: 0)
                     if isMeasuring { ProgressView().controlSize(.mini) } else if let value {
-                        Text(value).monospacedDigit().foregroundStyle(Palette.muted)
+                        if let share { share }
+                        Text(value).monospacedDigit().foregroundStyle(Palette.muted).frame(minWidth: share == nil ? nil : 62, alignment: .trailing)
                     }
                     Image(systemName: "chevron.right").font(.system(size: 11, weight: .semibold)).rotationEffect(.degrees(isExpanded ? 90 : 0))
                         .foregroundStyle(Palette.muted).frame(width: 16).accessibilityHidden(true)
@@ -568,6 +627,16 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
             .accessibilityValue(isExpanded ? String(localized: "desplegado") : String(localized: "contraído"))
         }
         .row()
+    }
+}
+/// Medida sencilla de una fila: el rizo se reserva para lo importante.
+struct Share: View {
+    @Environment(\.theme) private var theme
+    let value: Double
+    var isReview = false
+    var width: CGFloat = 60
+    var body: some View {
+        Capsule().fill(isReview ? theme.review : theme.accent).frame(width: max(4, width * min(value, 1)), height: 4).frame(width: width, alignment: .leading).accessibilityHidden(true)
     }
 }
 extension DisclosureRow where Lead == EmptyView {
@@ -643,28 +712,4 @@ struct ItemRow: View {
     }
 
     private func reveal(_ url: URL) { NSWorkspace.shared.activateFileViewerSelecting([url]) }
-}
-
-/// Barra inferior común: qué hay marcado y el único botón que importa.
-struct ActionBar: View {
-    @Environment(\.theme) private var theme
-    @Environment(\.colorSchemeContrast) private var contrast
-    let summary: String
-    var isWorking = false
-    let isEnabled: Bool
-    var title = String(localized: "Vista previa")
-    let action: () -> Void
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Text(summary).lettering(.strong).lineLimit(1).truncationMode(.middle)
-            Spacer(minLength: 0)
-            if isWorking { ProgressView().controlSize(.small) }
-            Button(title, action: action).buttonStyle(.primaryPill).disabled(!isEnabled || isWorking)
-        }
-        .padding(.leading, 20).padding(.trailing, 8).frame(height: 52)
-        .background(theme.chip, in: .capsule)
-        .overlay { Capsule().strokeBorder(Palette.ink.opacity(contrast == .increased ? 0.3 : 0.09)).allowsHitTesting(false) }
-        .pageWidth().padding(.bottom, 16)
-    }
 }

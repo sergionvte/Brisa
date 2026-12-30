@@ -394,7 +394,7 @@ struct SwitcherView: View {
     let close: (Int) -> Void
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 20, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         VStack(spacing: SwitcherGrid.spacing) {
             ForEach(model.grid.rows, id: \.self) { row in
                 HStack(spacing: SwitcherGrid.spacing) { ForEach(row, id: \.self) { index in if model.items.indices.contains(index) { cell(index) } } }

@@ -22,7 +22,7 @@ struct LoginToggle: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingRow(String(localized: "Abrir al iniciar sesión"), String(localized: "Se queda en la barra de menús, sin abrir la ventana.")) {
                 Toggle("Abrir al iniciar sesión", isOn: Binding { status == .enabled || status == .requiresApproval } set: { change($0) })
-                    .labelsHidden().toggleStyle(.switch).disabled(!isInstalled)
+                    .labelsHidden().toggleStyle(.gust).disabled(!isInstalled)
             }
             Group {
                 if !isInstalled {

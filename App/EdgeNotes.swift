@@ -620,7 +620,8 @@ struct EdgeTabs: View {
                         if index > 0 { Button("Subir") { move(note.id, index - 1) } }
                         if index < notes.count - 1 { Button("Bajar") { move(note.id, index + 1) } }
                     }
-                    .modifier(slide(index))
+                    .accessibilityAddTraits(note.id == store.openID ? .isSelected : [])
+                    .modifier(slide(index, isOpen: note.id == store.openID))
                     // Un clic la abre; en cuanto se mueve un poco, es arrastrarla.
                     .highPriorityGesture(DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { drag(note.id, $0.translation.height) }.onEnded { _ in drop() })
                     .modifier(Moved(drag: model.drag, id: note.id, index: index))
@@ -666,9 +667,9 @@ struct EdgeTabs: View {
         .frame(width: Self.hovered + 20, height: Self.row)
     }
 
-    private func slide(_ index: Int, hides: Bool = false) -> Slide {
+    private func slide(_ index: Int, hides: Bool = false, isOpen: Bool = false) -> Slide {
         Slide(isOut: model.isRevealed, isHovered: model.isRevealed && (model.drag?.start ?? model.hovered) == index, delay: Double(min(index, 9)) * 0.014,
-              rest: hides ? Self.hovered + 12 : Self.hovered - Self.mark, peek: Self.hovered - Self.out, isOnLeft: model.isOnLeft)
+              rest: hides ? Self.hovered + 12 : Self.hovered - Self.mark, peek: Self.hovered - Self.out, isOnLeft: model.isOnLeft, isOpen: isOpen)
     }
 
     /// La que se arrastra va con el puntero, por delante; las demás le hacen hueco.
@@ -687,7 +688,7 @@ struct EdgeTabs: View {
     private struct Slide: ViewModifier {
         @Environment(\.theme) private var theme
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        let isOut: Bool, isHovered: Bool, delay: Double, rest: Double, peek: Double, isOnLeft: Bool
+        let isOut: Bool, isHovered: Bool, delay: Double, rest: Double, peek: Double, isOnLeft: Bool, isOpen: Bool
 
         func body(content: Content) -> some View {
             // La misma forma dentro y fuera: si cambiara al moverse, se vería el salto.
@@ -695,12 +696,14 @@ struct EdgeTabs: View {
             let shape = UnevenRoundedRectangle(topLeadingRadius: left, bottomLeadingRadius: left, bottomTrailingRadius: right, topTrailingRadius: right, style: .continuous)
             content
                 .background(isHovered ? theme.chip : theme.card).clipShape(shape).contrastBorder(shape).contentShape(shape)
+                // La nota abierta: un aro, y asoma tanto como la que está bajo el puntero.
+                .overlay { if isOpen && isOut { shape.strokeBorder(theme.accent, lineWidth: 2) } }
                 .shadow(color: .black.opacity(isOut ? isHovered ? 0.3 : 0.2 : 0), radius: isHovered ? 7 : 5, y: 2)
                 // Se mueve entera: sin esto, el color y el texto irían cada uno a su ritmo.
                 .geometryGroup()
-                .offset(x: (!isOut ? rest : isHovered ? 0 : peek) * (isOnLeft ? -1 : 1))
+                .offset(x: (!isOut ? rest : isHovered || isOpen ? 0 : peek) * (isOnLeft ? -1 : 1))
                 // La que está bajo el puntero sale la primera.
-                .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.22) : .smooth(duration: 0.36), value: isHovered)
+                .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.22) : .smooth(duration: 0.36), value: isHovered || isOpen)
                 // Una tras otra al salir; al recogerse, todas a una.
                 .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.32, extraBounce: 0.04).delay(delay) : .smooth(duration: 0.36), value: isOut)
                 .frame(width: EdgeTabs.hovered, alignment: isOnLeft ? .trailing : .leading)
@@ -739,13 +742,13 @@ struct NoteView: View {
     }
 
     private func page(_ note: Note) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         return VStack(alignment: .leading, spacing: 14) {
             header(note)
             if note.isReadOnly {
                 Notice(String(localized: "Tiene fotos, listas, casillas o formato de Notas. Aquí solo se lee el texto, para no estropearla."), action: String(localized: "Abrir")) { store.showInNotes(id) }
             }
-            NoteEditor(text: note.content.text, isEditable: !note.isReadOnly, startsHere: !note.content.isBlank, tint: NSColor(note.tint.color), handle: editor) { text in store.edit(id) { $0.text = text } }
+            NoteEditor(text: note.content.text, isEditable: !note.isReadOnly, startsHere: !note.content.isBlank, tint: NSColor(note.tint.color), check: NSColor(theme.accent), tick: NSColor(theme.onAccent), handle: editor) { text in store.edit(id) { $0.text = text } }
             ZStack {
                 if isDeleting { deleting(note).transition(.opacity) } else { footer(note).transition(.opacity) }
             }
@@ -763,7 +766,7 @@ struct NoteView: View {
         HStack(spacing: 9) {
             Circle().fill(note.tint.color).frame(width: 11, height: 11).animation(.easeOut(duration: 0.25), value: note.tint).accessibilityHidden(true)
             TextField("Título", text: Binding { note.content.title } set: { new in store.edit(id) { $0.title = new } })
-                .textFieldStyle(.plain).font(.system(size: 18, weight: .bold)).tracking(-0.3).disabled(note.isReadOnly).onSubmit { editor.focus() }
+                .textFieldStyle(.plain).lettering(.section).disabled(note.isReadOnly).onSubmit { editor.focus() }
             HStack(spacing: 0) {
                 Button(model.isPinned ? "Soltar" : "Dejar a la vista", systemImage: model.isPinned ? "pin.fill" : "pin", action: pin)
                     .contentTransition(.symbolEffect(.replace)).animation(.snappy(duration: 0.25), value: model.isPinned)
@@ -822,11 +825,11 @@ struct NoteView: View {
     }
 }
 
-/// Los botones que van juntos comparten una cápsula.
+/// Los botones que van juntos comparten su fondo.
 private struct ButtonGroup: ViewModifier {
     @Environment(\.theme) private var theme
     // El realce al pasar el puntero va sobre `chip`, no sobre la tarjeta.
-    func body(content: Content) -> some View { content.environment(\.isOnCard, false).padding(2).background(theme.chip, in: .capsule) }
+    func body(content: Content) -> some View { content.environment(\.isOnCard, false).padding(2).background(theme.chip, in: .rect(cornerRadius: 11, style: .continuous)) }
 }
 
 extension NotesApp.Failure {
@@ -851,6 +854,7 @@ struct NoteEditor: NSViewRepresentable {
     /// Si el cursor empieza aquí al abrir la nota.
     let startsHere: Bool
     let tint: NSColor
+    let check: NSColor, tick: NSColor
     let handle: Handle
     let changed: (String) -> Void
 
@@ -882,8 +886,8 @@ struct NoteEditor: NSViewRepresentable {
     }
     private func update(_ view: Editor) {
         if view.isEditable != isEditable { view.isEditable = isEditable }
-        let isRecolored = view.tint != tint
-        view.tint = tint
+        let isRecolored = view.tint != tint || view.check != check
+        (view.tint, view.check, view.tick) = (tint, check, tick)
         // Mientras se compone un acento el texto todavía no es definitivo.
         if view.shown != text, !view.hasMarkedText() {
             let selection = view.selectedRange(), length = (text as NSString).length
@@ -911,6 +915,8 @@ struct NoteEditor: NSViewRepresentable {
 
     @MainActor final class Editor: NSTextView, @preconcurrency NSTextStorageDelegate {
         var tint = NSColor.controlAccentColor
+        /// La casilla marcada, igual que en el resto de Brisa.
+        var check = NSColor.controlAccentColor, tick = NSColor.white
         /// Lo mismo que `string`, listo para comparar.
         var shown = ""
         private static let ink = NSColor(Palette.ink), muted = NSColor(Palette.muted), size = 14.5
@@ -982,19 +988,19 @@ struct NoteEditor: NSViewRepresentable {
         private func drawBox(_ box: NSRect, isDone: Bool) {
             guard isDone else {
                 let outline = NSBezierPath(roundedRect: box.insetBy(dx: 0.75, dy: 0.75), xRadius: 5, yRadius: 5)
-                outline.lineWidth = 1.5
+                outline.lineWidth = 1.7
                 Self.muted.setStroke()
                 return outline.stroke()
             }
-            tint.setFill()
+            check.setFill()
             NSBezierPath(roundedRect: box, xRadius: 5.5, yRadius: 5.5).fill()
-            let tick = NSBezierPath()
-            tick.move(to: NSPoint(x: box.minX + 5, y: box.minY + 9.2))
-            tick.line(to: NSPoint(x: box.minX + 7.8, y: box.minY + 12.2))
-            tick.line(to: NSPoint(x: box.minX + 12.8, y: box.minY + 5.8))
-            (tick.lineWidth, tick.lineCapStyle, tick.lineJoinStyle) = (2, .round, .round)
-            NSColor.white.setStroke()
-            tick.stroke()
+            let mark = NSBezierPath()
+            mark.move(to: NSPoint(x: box.minX + 4.9, y: box.minY + 9.3))
+            mark.line(to: NSPoint(x: box.minX + 7.9, y: box.minY + 12.3))
+            mark.line(to: NSPoint(x: box.minX + 13.2, y: box.minY + 6.2))
+            (mark.lineWidth, mark.lineCapStyle, mark.lineJoinStyle) = (2.2, .round, .round)
+            tick.setStroke()
+            mark.stroke()
         }
         /// Centrada con las mayúsculas de su línea.
         private func boxRect(_ index: Int) -> NSRect? {

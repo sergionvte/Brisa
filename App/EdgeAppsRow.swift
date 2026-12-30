@@ -80,9 +80,13 @@ private struct ChoiceStyle: ButtonStyle {
         configuration.label.fontWeight(isSelected ? .semibold : .regular)
             .padding(.horizontal, 14).frame(minHeight: 28)
             .foregroundStyle(isSelected || isHovering ? Palette.ink : Palette.muted)
-            .background(isSelected ? theme.glow : theme.track, in: .capsule).contrastBorder(Capsule())
+            .background {
+                RoundedRectangle(cornerRadius: 11, style: .continuous).fill(isSelected ? theme.glow : theme.track)
+                HoverGust(isHovering: isHovering, color: theme.accent, radius: 11)
+            }
+            .contrastBorder(RoundedRectangle(cornerRadius: 11, style: .continuous))
             .pressable(configuration.isPressed, isHovering: isHovering)
-            .contentShape(.capsule).contentShape(.focusEffect, .capsule)
+            .contentShape(.rect).contentShape(.focusEffect, .rect(cornerRadius: 11))
             .onHover { isHovering = $0 }
     }
 }

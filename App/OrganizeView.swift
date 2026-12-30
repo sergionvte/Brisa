@@ -13,10 +13,20 @@ struct OrganizeView: View {
     @State private var needsPermission = false
     @State private var notice: String?
     @State private var isChoosingFolder = false
-    @State private var preview: Preview?
+    /// Cómo acabó lo último; se enseña hasta cerrarlo o marcar otra cosa.
+    @State private var outcome: Outcome?
+    /// Lo que ha parado el simulacro: no se ha movido nada y ya no está marcado.
+    @State private var stopped: [CleanupReport.Failure] = []
+    @State private var isChecking = false
+    @State private var isWide = false
+
+    private enum Outcome {
+        case organized(Organizer.Applied, Organizer.Mode)
+        case undone(Organizer.Restored)
+    }
 
     private let store = OrganizerStore.shared
-    private var isWorking: Bool { store.isWorking }
+    private var isWorking: Bool { store.isWorking || isChecking }
 
     private var mode: Organizer.Mode { isDeveloper ? savedMode : .files }
     private var folder: URL {
@@ -24,44 +34,22 @@ struct OrganizeView: View {
     }
     private var chosen: [OrganizerMove] { plan?.moves.filter { selection.contains($0.id) } ?? [] }
 
+    /// Marcar otra cosa cierra lo que se contaba de antes.
+    private var marked: Binding<Set<URL>> { Binding { selection } set: { (selection, outcome, stopped) = ($0, nil, []) } }
+
     var body: some View {
-        let hasMoves = plan?.moves.isEmpty == false, count = chosen.count
-        Page(spacing: 20) {
-            header
-        } content: {
-            folders
-            if mode == .projects && hasMoves {
-                Notice(String(localized: "Mover un proyecto puede romper rutas guardadas, entornos virtuales de Python y proyectos recientes de tu editor."))
-            }
-            if let plan { proposal(plan) }
+        HStack(spacing: 0) {
+            page
+            column
         }
-        .safeAreaInset(edge: .bottom) {
-            if hasMoves {
-                ActionBar(summary: count == 0 ? String(localized: "Marca lo que quieras ordenar") : counted(count, String(localized: "marcado"), String(localized: "marcados")), isWorking: isWorking, isEnabled: count > 0) {
-                    Task { await simulate() }
-                }
-            }
-        }
-        .toolbar {
-            if isDeveloper {
-                ToolbarItem(placement: .principal) {
-                    // Cada modo empieza en su carpeta. Aquí y no al cambiar `mode`: si no, borraría la que se elige desde fuera a la vez que el modo.
-                    Picker("Qué ordenar", selection: Binding { savedMode } set: { if $0 != savedMode { (savedMode, folderPath) = ($0, "") } }) {
-                        Text("Archivos").tag(Organizer.Mode.files)
-                        Text("Proyectos").tag(Organizer.Mode.projects)
-                    }.pickerStyle(.segmented).disabled(isWorking)
-                }
-            }
-        }
-        .refreshButton(isDisabled: isWorking || (plan == nil && problem == nil)) { Task { await reload() } }
+        .onGeometryChange(for: Bool.self) { $0.size.width >= 800 } action: { isWide = $0 }
         .task(id: "\(mode.rawValue)|\(folderPath)|\(store.revision)") { await reload() }
         .fileImporter(isPresented: $isChoosingFolder, allowedContentTypes: [.folder]) { result in
-            if case .success(let url) = result { folderPath = url.path }
+            if case .success(let url) = result { choose(url) }
         }
-        .sheet(item: $preview) { PreviewSheet(preview: $0).themed() }
         .alert("¿Deshacer lo último?", isPresented: Binding { undoing != nil } set: { if !$0 { undoing = nil } }, presenting: undoing) { session in
             Button("Cancelar", role: .cancel) {}
-            Button("Deshacer") { run { try await store.undo(session)?.failures } }
+            Button("Deshacer") { Task { await undo(session) } }
         } message: { session in
             Text("\(counted(session.moves.count, String(localized: "elemento volverá"), String(localized: "elementos volverán"))) a \(KnownFolder.name(of: session.folder)).")
         }
@@ -77,12 +65,21 @@ struct OrganizeView: View {
             if plan.moves.isEmpty { (String(localized: "Todo en su sitio"), String(localized: "No hay nada suelto que ordenar.")) }
             else {
                 (String(localized: "\(mode == .files ? counted(plan.moves.count, String(localized: "archivo"), String(localized: "archivos")) : counted(plan.moves.count, String(localized: "proyecto"), String(localized: "proyectos"))) por ordenar"),
-                 String(localized: "Dentro de \(name). No se sobrescribe nada."))
+                 nil)
             }
         } else { (String(localized: "Mirando \(name)…"), nil) }
         return VStack(alignment: .leading, spacing: 14) {
             PageHeader(title: title, line: line, isBusy: plan == nil && problem == nil) {
-                if let last = store.history.last { Button("Deshacer lo último") { undoing = last }.buttonStyle(.pill).disabled(isWorking) }
+                HeaderTools(isDisabled: isWorking || (plan == nil && problem == nil)) { Task { await reload() } } tabs: {
+                    if isDeveloper {
+                        // Cada modo empieza en su carpeta. Aquí y no al cambiar `mode`: si no, borraría la que se elige desde fuera a la vez que el modo.
+                        Segments(title: String(localized: "Qué ordenar"), options: [Organizer.Mode.files, .projects],
+                                 selection: Binding { savedMode } set: { if $0 != savedMode { (savedMode, folderPath, outcome, stopped) = ($0, "", nil, []) } }) {
+                            $0 == .files ? String(localized: "Archivos") : String(localized: "Proyectos")
+                        }
+                        .disabled(isWorking)
+                    }
+                }
             }
             if needsPermission {
                 HStack(spacing: 8) {
@@ -97,9 +94,11 @@ struct OrganizeView: View {
     /// Siempre a la vista: también es la salida cuando no hay nada que ordenar o la carpeta no se puede leer.
     private var folders: some View {
         let places = KnownFolder.quick + (isDeveloper ? [.developer] : []), isKnown = places.contains { $0.url.isSamePlace(as: folder) }
-        return HStack(spacing: 12) {
+        // En la ventana pequeña, con cinco, los nombres no cabrían en una fila.
+        let count = places.count + 1, columns = isWide || count < 5 ? count : 3
+        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: columns), spacing: 8) {
             ForEach(places) { place in
-                FolderButton(folder: place, size: .page, isChosen: place.url.isSamePlace(as: folder)) { folderPath = place.url.path }
+                FolderButton(folder: place, size: .page, isChosen: place.url.isSamePlace(as: folder)) { choose(place.url) }
             }
             if isKnown {
                 Button { isChoosingFolder = true } label: {
@@ -118,27 +117,24 @@ struct OrganizeView: View {
     }
 
     @ViewBuilder private func proposal(_ plan: Organizer.Plan) -> some View {
-        let groups = plan.moves.byGroup.sorted { $0.name < $1.name }, renamed = plan.moves.count(where: \.isRenamed)
+        let groups = plan.moves.byGroup.sorted { $0.name < $1.name }, largest = groups.map(\.moves.count).max() ?? 1
         if !groups.isEmpty {
-            Block(String(localized: "Propuesta: \(counted(groups.count, String(localized: "carpeta"), String(localized: "carpetas")))"),
-                  value: renamed == 0 ? nil : counted(renamed, String(localized: "cambiará de nombre"), String(localized: "cambiarán de nombre"))) {
-                LazyVStack(spacing: 0) {
-                    ForEach(groups) { groupRows($0.name, $0.moves) }
-                    if !plan.skipped.isEmpty { skippedRows(plan.skipped) }
-                }
-                .rowsCard()
+            LazyVStack(spacing: 0) {
+                ForEach(groups) { groupRows($0.name, $0.moves, largest) }
+                if !plan.skipped.isEmpty { skippedRows(plan.skipped) }
             }
+            .rowsCard().disabled(isWorking)
         } else if !plan.skipped.isEmpty { LazyVStack(spacing: 0) { skippedRows(plan.skipped) }.rowsCard() }
     }
 
-    @ViewBuilder private func groupRows(_ group: String, _ moves: [OrganizerMove]) -> some View {
-        DisclosureRow(title: group, value: "\(moves.count)", isExpanded: $expanded.has(group)) {
-            GroupCheckbox(title: String(localized: "Marcar \(group)"), ids: Set(moves.map(\.id)), selection: $selection)
+    @ViewBuilder private func groupRows(_ group: String, _ moves: [OrganizerMove], _ largest: Int) -> some View {
+        DisclosureRow(title: group, value: "\(moves.count)", share: isWide ? Share(value: Double(moves.count) / Double(largest)) : nil, isExpanded: $expanded.has(group)) {
+            GroupCheckbox(title: String(localized: "Marcar \(group)"), ids: Set(moves.map(\.id)), selection: marked)
         } lead: {
             FolderGlyph()
         }
         if expanded.contains(group) {
-            ForEach(moves) { ItemRow(name: $0.from.lastPathComponent, detail: $0.newName, url: $0.from, isOn: $selection.has($0.id)) }
+            ForEach(moves) { ItemRow(name: $0.from.lastPathComponent, detail: $0.newName, url: $0.from, isOn: marked.has($0.id)) }
         }
     }
 
@@ -163,23 +159,110 @@ struct OrganizeView: View {
         }
     }
 
-    private func simulate() async {
-        let folder = folder, name = name, planned = await store.simulate(chosen), approved = planned.approved
-        let groups = Dictionary(grouping: planned, by: \.move.group).sorted { $0.key < $1.key }.map { group, items in
-            Preview.Group(title: "\(name)/\(group)", mark: .folder, rows: items.map {
-                Preview.Row(name: $0.move.from.lastPathComponent, detail: $0.move.newName ?? "", problem: $0.problem)
-            })
+    private func choose(_ url: URL) { (folderPath, outcome, stopped) = (url.path, nil, []) }
+
+    /// Repite el simulacro y, si algo ha cambiado, no mueve nada: lo desmarca y lo cuenta.
+    private func organize() async {
+        let folder = folder, mode = mode, chosen = chosen
+        guard !isWorking, !chosen.isEmpty else { return }
+        (outcome, stopped, isChecking) = (nil, [], true)
+        let planned = await store.simulate(chosen)
+        isChecking = false
+        guard planned.skipped.isEmpty else {
+            selection.subtract(planned.skipped.map(\.move.id))
+            stopped = planned.skipped.map { .init(name: $0.move.from.lastPathComponent, message: $0.problem ?? "") }
+            return AccessibilityNotification.Announcement(Self.stoppedText).post()
         }
-        preview = Preview(text: .organize(approved.map(\.group), mode: mode), groups: groups) { run { try await store.apply(approved, in: folder)?.failures } }
+        do {
+            guard let applied = try await store.apply(planned.approved, in: folder) else { return notice = Self.busyText }
+            outcome = .organized(applied, mode)
+        } catch { notice = error.localizedDescription }
     }
 
-    /// `work` devuelve los nombres que no se pudieron mover, o nulo si el panel de la barra ya estaba ordenando.
-    private func run(_ work: @escaping () async throws -> [String]?) {
-        Task {
-            do {
-                guard let failures = try await work() else { return notice = String(localized: "Brisa ya está ordenando.") }
-                if !failures.isEmpty { notice = String(localized: "No se pudo mover: \(failures.joined(separator: ", "))") }
-            } catch { notice = error.localizedDescription }
+    private func undo(_ session: OrganizerSession) async {
+        (outcome, stopped) = (nil, [])
+        do {
+            // Nulo si el panel de la barra ya estaba ordenando.
+            guard let restored = try await store.undo(session) else { return notice = Self.busyText }
+            outcome = .undone(restored)
+        } catch { notice = error.localizedDescription }
+    }
+
+    private static let busyText = String(localized: "Brisa ya está ordenando.")
+    private static let stoppedText = String(localized: "No se ha movido nada: algo ha cambiado y lo he desmarcado. Mira cómo queda y vuelve a pulsar.")
+
+    // MARK: Columna
+
+    private var page: some View {
+        Page(spacing: 20) {
+            header
+        } content: {
+            folders
+            if mode == .projects && plan?.moves.isEmpty == false {
+                Notice(String(localized: "Mover un proyecto puede romper rutas guardadas, entornos virtuales de Python y proyectos recientes de tu editor."))
+            }
+            if let plan { proposal(plan) }
         }
+    }
+
+    private var column: some View {
+        SideColumn(title: String(localized: "Qué va a pasar"), showsTitle: outcome == nil, isWorking: isWorking) {
+            switch outcome {
+            case .organized(let applied, let mode): result(applied.title(mode), isGood: applied.moved > 0, offersUndo: applied.moved > 0, failures: applied.failures)
+            case .undone(let restored): result(restored.title, isGood: restored.moved > 0 && restored.failures.isEmpty, offersUndo: !restored.failures.isEmpty, failures: restored.failures, missing: restored.missing)
+            case nil: forecast
+            }
+        } footer: {
+            if outcome != nil { ColumnButton(String(localized: "Listo"), .secondary) { outcome = nil } } else if plan?.moves.isEmpty == false {
+                if chosen.isEmpty { ColumnHint(text: String(localized: "Marca lo que quieras ordenar")) } else {
+                    ColumnButton(mode == .files ? String(localized: "Organizar \(counted(chosen.count, String(localized: "archivo"), String(localized: "archivos")))")
+                        : String(localized: "Organizar \(counted(chosen.count, String(localized: "proyecto"), String(localized: "proyectos")))")) { Task { await organize() } }
+                        .disabled(isWorking)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var forecast: some View {
+        let chosen = chosen, moves = plan?.moves ?? []
+        if !stopped.isEmpty {
+            ColumnBox {
+                Text(Self.stoppedText)
+                FailureList(failures: stopped)
+            }
+        }
+        if !chosen.isEmpty {
+            Text(organizeTitle(chosen.map(\.group), mode: mode)).headline(.title)
+            Text("Dentro de \(name). No se sobrescribe nada y se puede deshacer.").foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+            let renamed = chosen.count(where: \.isRenamed), left = moves.count - chosen.count
+            if renamed + left > 0 {
+                VStack(spacing: 8) {
+                    if renamed > 0 { ColumnLine(label: String(localized: "Cambian de nombre"), value: "\(renamed)") }
+                    if left > 0 { ColumnLine(label: String(localized: "Sin marcar"), value: "\(left)") }
+                }
+            }
+        } else if stopped.isEmpty {
+            Text(plan != nil && moves.isEmpty ? String(localized: "Nada pendiente.") : String(localized: "Nada se mueve hasta que lo pulses.")).foregroundStyle(Palette.muted)
+        }
+        undoButton
+    }
+
+    @ViewBuilder private func result(_ title: String, isGood: Bool, offersUndo: Bool, failures: [String], missing: [String] = []) -> some View {
+        ColumnResult(title: title, hasGust: isGood) { if offersUndo { undoButton.padding(.top, 8) } }
+        names(String(localized: "No se pudo mover:"), failures)
+        names(String(localized: "Ya no estaban donde los dejó Brisa:"), missing)
+    }
+
+    @ViewBuilder private func names(_ title: String, _ names: [String]) -> some View {
+        if !names.isEmpty {
+            ColumnBox {
+                Text(title).lettering(.strong)
+                FailureList(failures: names.map { .init(name: $0, message: "") })
+            }
+        }
+    }
+
+    @ViewBuilder private var undoButton: some View {
+        if let last = store.history.last { Button("Deshacer lo último") { undoing = last }.buttonStyle(.pill).disabled(isWorking) }
     }
 }
