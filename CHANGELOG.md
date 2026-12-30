@@ -10,7 +10,7 @@ Edge notes now have a shelf next to them, to keep files at hand while you move t
 - File shelf: drag files or folders to the edge of the screen and drop them on “Shelf”. They stay where they are; Brisa only remembers them.
 - Drag them out of the shelf, one by one or all together, to a folder, an email or a chat. They stay on the shelf, which follows them to their new place, even if they’re renamed.
 - Double-click to open one, or right-click to show it in Finder or remove it from the shelf. Removing it never deletes the file.
-- It can be turned off in Utilities → Edge notes.
+- If you prefer, files can leave the shelf when you take them out. It’s off by default, in Utilities → Edge notes, where you can also turn off the shelf.
 
 ### Changed
 - Edge notes open taller, with room for more lines.

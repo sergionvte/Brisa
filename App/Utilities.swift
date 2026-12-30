@@ -88,6 +88,8 @@ final class Utilities {
             notes.hasShelf = edgeShelf
         }
     }
+    /// Lo que se saca del estante deja de estar en él.
+    var shelfForgets: Bool { didSet { defaults.set(shelfForgets, forKey: "shelfForgets") } }
     var notesHideInFullScreen: Bool {
         didSet {
             defaults.set(notesHideInFullScreen, forKey: "notesHideInFullScreen")
@@ -164,6 +166,7 @@ final class Utilities {
         edgesVibrate = defaults.object(forKey: "edgesVibrate") as? Bool ?? true
         edgeNotes = defaults.bool(forKey: "edgeNotes")
         notesOnLeft = defaults.bool(forKey: "notesOnLeft")
+        shelfForgets = defaults.bool(forKey: "shelfForgets")
         edgeShelf = defaults.object(forKey: "edgeShelf") as? Bool ?? true
         notesHideInFullScreen = defaults.bool(forKey: "notesHideInFullScreen")
         windowSwitcher = defaults.bool(forKey: "windowSwitcher")

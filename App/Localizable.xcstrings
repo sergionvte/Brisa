@@ -641,6 +641,16 @@
         }
       }
     },
+    "Al soltarlo en otro sitio deja de estar en el estante. El archivo no se borra.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Once you drop it somewhere else, it’s no longer on the shelf. The file isn’t deleted."
+          }
+        }
+      }
+    },
     "Antes de limpiar u ordenar, ves la lista de lo que va a pasar.": {
       "localizations": {
         "en": {
@@ -4277,6 +4287,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove from shelf"
+          }
+        }
+      }
+    },
+    "Quitar del estante lo que saques": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from shelf what you take out"
           }
         }
       }

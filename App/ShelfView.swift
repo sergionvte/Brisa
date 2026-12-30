@@ -76,12 +76,14 @@ struct ShelfView: View {
     }
 
     private func source(_ item: ShelfItem) -> DragArea.Actions {
-        .init(items: { store.ready([item.id]) }, dragging: dragged, open: { open(item) }, show: { show(item) }, remove: { store.remove([item.id]) }, isHere: item.state == .here)
+        .init(items: { store.ready([item.id]) }, dragging: dragged, taken: taken, open: { open(item) }, show: { show(item) }, remove: { store.remove([item.id]) }, isHere: item.state == .here)
     }
     private func dragged(_ isStarting: Bool) {
         dragging(isStarting)
         if !isStarting { store.locateSoon() }
     }
+    /// Cancelar el arrastre no quita nada: solo cuenta lo que llegó a otro sitio.
+    private func taken(_ ids: Set<ShelfItem.ID>) { if Utilities.shared.shelfForgets { store.remove(ids) } }
     private func open(_ item: ShelfItem) { if let now = store.ready([item.id]).first { NSWorkspace.shared.open(now.url) } else { NSSound.beep() } }
     private func show(_ item: ShelfItem) { if let now = store.ready([item.id]).first { NSWorkspace.shared.activateFileViewerSelecting([now.url]) } else { NSSound.beep() } }
 
@@ -91,7 +93,7 @@ struct ShelfView: View {
             if store.items.count(where: { $0.state == .here }) > 1 {
                 Label("Sacar todos", systemImage: "square.stack.3d.up").lettering(.strong)
                     .padding(.horizontal, 12).frame(height: 28).background(theme.chip, in: .rect(cornerRadius: 11, style: .continuous))
-                    .overlay { DragArea(actions: .init(items: { store.ready(store.items.map(\.id)) }, dragging: dragged)) }
+                    .overlay { DragArea(actions: .init(items: { store.ready(store.items.map(\.id)) }, dragging: dragged, taken: taken)) }
                     .help("Arrástralo para sacarlos todos juntos")
                     .accessibilityElement(children: .combine).accessibilityHint("Arrástralo para sacarlos todos juntos")
             }
@@ -166,6 +168,8 @@ struct DragArea: NSViewRepresentable {
     struct Actions {
         var items: () -> [ShelfItem]
         var dragging: (Bool) -> Void
+        /// Lo que se soltó en un sitio que lo aceptó.
+        var taken: (Set<ShelfItem.ID>) -> Void
         var open: (() -> Void)?
         var show: (() -> Void)?
         var remove: (() -> Void)?
@@ -181,6 +185,7 @@ struct DragArea: NSViewRepresentable {
         var actions: Actions?
         var picture: NSImage?
         private var start: NSPoint?
+        private var held: Set<ShelfItem.ID> = []
 
         override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
         override var mouseDownCanMoveWindow: Bool { false }
@@ -204,6 +209,7 @@ struct DragArea: NSViewRepresentable {
                 piece.setDraggingFrame(NSRect(x: place.x - size.width / 2, y: place.y - size.height / 2, width: size.width, height: size.height), contents: shown)
                 return piece
             }
+            held = Set(items.map(\.id))
             actions.dragging(true)
             let session = beginDraggingSession(with: pieces, event: event, source: self)
             session.draggingFormation = .pile
@@ -213,7 +219,11 @@ struct DragArea: NSViewRepresentable {
         func draggingSession(_ session: NSDraggingSession, sourceOperationMaskFor context: NSDraggingContext) -> NSDragOperation {
             context == .outsideApplication ? [.copy, .move, .link, .generic] : []
         }
-        func draggingSession(_ session: NSDraggingSession, endedAt place: NSPoint, operation: NSDragOperation) { actions?.dragging(false) }
+        func draggingSession(_ session: NSDraggingSession, endedAt place: NSPoint, operation: NSDragOperation) {
+            if operation != [] { actions?.taken(held) }
+            held = []
+            actions?.dragging(false)
+        }
 
         override func menu(for event: NSEvent) -> NSMenu? {
             guard let actions, let remove = actions.remove else { return nil }
