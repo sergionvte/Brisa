@@ -63,9 +63,7 @@ final class Utilities {
     }
     var switcherShortcut: SwitchShortcut {
         didSet {
-            defaults.set(Int(switcherShortcut.keyCode), forKey: "switcherKey")
-            defaults.set(Int(switcherShortcut.modifiers.rawValue), forKey: "switcherModifiers")
-            defaults.set(switcherShortcut.character, forKey: "switcherCharacter")
+            SwitchShortcut.save(switcherShortcut, in: defaults, "switcher")
             applySwitcher()
         }
     }
@@ -74,8 +72,17 @@ final class Utilities {
         didSet {
             defaults.set(edgeNotes, forKey: "edgeNotes")
             if edgeNotes { notes.start() } else { notes.stop() }
+            applyNotesShortcut()
         }
     }
+    /// Saca las pestañas y las maneja con el teclado. Sin elegir, no hay ninguno.
+    var notesShortcut: SwitchShortcut? {
+        didSet {
+            SwitchShortcut.save(notesShortcut, in: defaults, "notes")
+            applyNotesShortcut()
+        }
+    }
+    private(set) var notesShortcutFailed = false
     var notesOnLeft: Bool {
         didSet {
             defaults.set(notesOnLeft, forKey: "notesOnLeft")
@@ -97,7 +104,11 @@ final class Utilities {
         }
     }
     /// Mientras se elige uno nuevo no actúa ninguno, ni siquiera el ⌘ Tab de macOS.
-    @ObservationIgnored var isChoosingShortcut = false { didSet { if isChoosingShortcut != oldValue { applySwitcher() } } }
+    @ObservationIgnored var isChoosingShortcut = false { didSet {
+        guard isChoosingShortcut != oldValue else { return }
+        applySwitcher()
+        applyNotesShortcut()
+    } }
     var duration: Duration {
         didSet {
             defaults.set(duration.rawValue, forKey: "awakeDuration")
@@ -152,6 +163,7 @@ final class Utilities {
     @ObservationIgnored private var isPickingWindow = false
     @ObservationIgnored private let switcher = WindowSwitcher()
     @ObservationIgnored private let notes = EdgeNotes()
+    @ObservationIgnored private lazy var notesKey = GlobalShortcut { [weak self] in self?.notes.summon() }
     @ObservationIgnored private var awake: Awake?
     @ObservationIgnored private var keyboard: KeyboardLock?
     @ObservationIgnored private var keyboardWatch: NSObjectProtocol?
@@ -174,10 +186,8 @@ final class Utilities {
         edgeShelf = defaults.object(forKey: "edgeShelf") as? Bool ?? true
         notesHideInFullScreen = defaults.bool(forKey: "notesHideInFullScreen")
         windowSwitcher = defaults.bool(forKey: "windowSwitcher")
-        if let key = defaults.object(forKey: "switcherKey") as? Int {
-            switcherShortcut = SwitchShortcut(keyCode: UInt16(clamping: key), modifiers: .init(rawValue: UInt(defaults.integer(forKey: "switcherModifiers"))),
-                                              character: defaults.string(forKey: "switcherCharacter") ?? "")
-        } else { switcherShortcut = .commandTab }
+        switcherShortcut = SwitchShortcut(from: defaults, "switcher") ?? .commandTab
+        notesShortcut = SwitchShortcut(from: defaults, "notes")
         duration = Duration(rawValue: defaults.object(forKey: "awakeDuration") as? Int ?? Duration.hour.rawValue) ?? .hour
         allowsDisplaySleep = defaults.bool(forKey: "awakeAllowsDisplaySleep")
         // macOS avisa cuando cambia el permiso: no hace falta ir preguntando.
@@ -194,6 +204,7 @@ final class Utilities {
         applySwitcher()
         (notes.hidesInFullScreen, notes.isOnLeft, notes.hasShelf) = (notesHideInFullScreen, notesOnLeft, edgeShelf)
         if edgeNotes { notes.start() }
+        applyNotesShortcut()
         MenuBarIcons.shared.launch()
     }
 
@@ -238,6 +249,11 @@ final class Utilities {
             if isWanted { SystemSwitcher.setEnabled(false) } else { SystemSwitcher.recover() }
             if switcherFailed { switcherFailed = false }
         }
+    }
+
+    private func applyNotesShortcut() {
+        let failed = !notesKey.set(edgeNotes && !isChoosingShortcut ? notesShortcut : nil)
+        if failed != notesShortcutFailed { notesShortcutFailed = failed }
     }
 
     private func applyInput() {
@@ -333,6 +349,7 @@ final class Utilities {
         tap = nil
         switcher.stop()
         SystemSwitcher.recover()
+        _ = notesKey.set(nil)
         if edgeNotes { notes.stop() }
         MenuBarIcons.shared.stop()
         lockKeyboard(false)

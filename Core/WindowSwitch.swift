@@ -1,9 +1,9 @@
 import AppKit
 import Carbon.HIToolbox
 
-/// Atajo para cambiar de ventana: una tecla con ⌘, ⌥ o ⌃, que es la que se mantiene. Mayúsculas queda libre: va hacia atrás.
+/// Atajo para cualquier app: una tecla con ⌘, ⌥ o ⌃. Al cambiar de ventana es la que se mantiene, y Mayúsculas queda libre: va hacia atrás.
 struct SwitchShortcut: Equatable, Sendable {
-    enum Problem: Equatable { case needsModifier, usesShift, usedByApps, taken }
+    enum Problem: Equatable { case needsModifier, usesShift, usedByApps, needsTwo, taken }
 
     var keyCode: UInt16
     var modifiers: NSEvent.ModifierFlags
@@ -20,11 +20,28 @@ struct SwitchShortcut: Equatable, Sendable {
     /// El carácter solo es para enseñarlo.
     static func == (one: Self, other: Self) -> Bool { one.keyCode == other.keyCode && one.modifiers == other.modifiers }
 
-    static func problem(modifiers: NSEvent.ModifierFlags, character: String = "", isTaken: Bool = false) -> Problem? {
+    /// Se guarda en tres claves con el mismo principio.
+    init?(from defaults: UserDefaults, _ name: String) {
+        guard let key = defaults.object(forKey: name + "Key") as? Int else { return nil }
+        self.init(keyCode: UInt16(clamping: key), modifiers: .init(rawValue: UInt(clamping: defaults.integer(forKey: name + "Modifiers"))), character: defaults.string(forKey: name + "Character") ?? "")
+    }
+    static func save(_ shortcut: SwitchShortcut?, in defaults: UserDefaults, _ name: String) {
+        defaults.set(shortcut.map { Int($0.keyCode) }, forKey: name + "Key")
+        defaults.set(shortcut.map { Int($0.modifiers.rawValue) }, forKey: name + "Modifiers")
+        defaults.set(shortcut?.character, forKey: name + "Character")
+    }
+
+    /// `isHeld`: la tecla se mantiene mientras se elige, como en Cambiar de ventana.
+    static func problem(modifiers: NSEvent.ModifierFlags, character: String = "", isHeld: Bool = true, isTaken: Bool = false) -> Problem? {
         if modifiers.isDisjoint(with: holdable) { return .needsModifier }
         if modifiers.contains(.shift) { return .usesShift }
         // ⌘C, ⌘Q o ⌘W dejarían de funcionar en todas las apps. Las teclas que no escriben (Tab, F5, flechas) sí valen.
-        if modifiers.intersection(holdable) == .command, let letter = character.unicodeScalars.first, letter.value > 0x20, letter.value != 0x7F, !(0xF700...0xF8FF).contains(letter.value) { return .usedByApps }
+        if let letter = character.unicodeScalars.first, letter.value > 0x20, letter.value != 0x7F, !(0xF700...0xF8FF).contains(letter.value) {
+            let held = modifiers.intersection(holdable)
+            // Además, ⌥ sola escribe signos como @ y ⌃ sola es de Terminal.
+            if !isHeld && [.command, .option, .control].contains(held) { return .needsTwo }
+            if held == .command { return .usedByApps }
+        }
         return isTaken ? .taken : nil
     }
 

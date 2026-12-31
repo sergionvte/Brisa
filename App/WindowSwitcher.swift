@@ -448,17 +448,25 @@ struct ShortcutField: View {
     @Environment(Utilities.self) private var utilities
     @State private var monitor: Any?
     @State private var problem: SwitchShortcut.Problem?
+    @Binding var shortcut: SwitchShortcut?
+    /// Al que se vuelve; nulo si se puede quedar sin ninguno.
+    var usual: SwitchShortcut?
+    /// El que ya usa Brisa para otra cosa.
+    let other: SwitchShortcut?
+
+    private var isHeld: Bool { usual != nil }
 
     var body: some View {
+        let title = isHeld ? String(localized: "Atajo") : String(localized: "Atajo de teclado")
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
-                Text("Atajo").accessibilityHidden(true)
-                Button(monitor == nil ? utilities.switcherShortcut.title : String(localized: "Pulsa el atajo…")) { if monitor == nil { listen() } else { finish() } }
-                    .buttonStyle(.pill).accessibilityLabel("Atajo").accessibilityValue(utilities.switcherShortcut.title)
+                Text(title).accessibilityHidden(true)
+                Button(monitor != nil ? String(localized: "Pulsa el atajo…") : shortcut?.title ?? String(localized: "Elegir…")) { if monitor == nil { listen() } else { finish() } }
+                    .buttonStyle(.pill).accessibilityLabel(title).accessibilityValue(shortcut?.title ?? String(localized: "Ninguno"))
             }
             // Debajo: en la columna no caben los dos.
-            if monitor != nil { Text("Esc para dejarlo como está").foregroundStyle(Palette.muted) } else if utilities.switcherShortcut != .commandTab {
-                Button("Volver a ⌘ Tab") { (utilities.switcherShortcut, problem) = (.commandTab, nil) }.buttonStyle(.pill)
+            if monitor != nil { Text("Esc para dejarlo como está").foregroundStyle(Palette.muted) } else if shortcut != usual {
+                Button(isHeld ? String(localized: "Volver a ⌘ Tab") : String(localized: "Quitar atajo")) { (shortcut, problem) = (usual, nil) }.buttonStyle(.pill)
             }
             if let problem { Text(text(problem)).foregroundStyle(Palette.danger).fixedSize(horizontal: false, vertical: true) }
         }
@@ -479,9 +487,9 @@ struct ShortcutField: View {
     private func pressed(_ code: UInt16, _ flags: NSEvent.ModifierFlags, _ character: String) {
         if Int(code) == kVK_Escape && flags.isDisjoint(with: SwitchShortcut.holdable) { return finish() }
         let new = SwitchShortcut(keyCode: code, modifiers: flags, character: character)
-        problem = SwitchShortcut.problem(modifiers: flags, character: character, isTaken: new.isTakenBySystem)
+        problem = SwitchShortcut.problem(modifiers: flags, character: character, isHeld: isHeld, isTaken: new == other || new.isTakenBySystem || !isHeld && new.replacesSystem)
         guard problem == nil else { return }
-        utilities.switcherShortcut = new
+        shortcut = new
         finish()
     }
 
@@ -494,10 +502,11 @@ struct ShortcutField: View {
 
     private func text(_ problem: SwitchShortcut.Problem) -> String {
         switch problem {
-        case .needsModifier: String(localized: "Añade ⌘, ⌥ o ⌃: es la tecla que se mantiene mientras eliges.")
-        case .usesShift: String(localized: "Sin Mayúsculas: sirve para ir hacia atrás.")
+        case .needsModifier: isHeld ? String(localized: "Añade ⌘, ⌥ o ⌃: es la tecla que se mantiene mientras eliges.") : String(localized: "Añade dos de estas: ⌘, ⌥ o ⌃.")
+        case .usesShift: isHeld ? String(localized: "Sin Mayúsculas: sirve para ir hacia atrás.") : String(localized: "Sin Mayúsculas: usa ⌘, ⌥ o ⌃.")
         case .usedByApps: String(localized: "Con ⌘ sola, esa tecla es de las apps, como ⌘C para copiar. Añade ⌥ o ⌃.")
-        case .taken: String(localized: "macOS ya usa ese atajo. Prueba con otro.")
+        case .needsTwo: String(localized: "Con una sola, esa tecla ya sirve para escribir o para otras apps. Añade otra: ⌘, ⌥ o ⌃.")
+        case .taken: String(localized: "macOS o Brisa ya usan ese atajo. Prueba con otro.")
         }
     }
 }

@@ -15,6 +15,27 @@ final class WindowSwitchTests: XCTestCase {
         XCTAssertNil(SwitchShortcut.problem(modifiers: .option, character: "\t"))
     }
 
+    /// El de las notas funciona en todas las apps y no se mantiene: con una sola tecla quitaría ⌘C, @ o ⌃C.
+    func testShortcutsForAnyAppNeedTwoKeys() {
+        for one in [NSEvent.ModifierFlags.command, .option, .control] {
+            XCTAssertEqual(SwitchShortcut.problem(modifiers: one, character: "2", isHeld: false), .needsTwo)
+            XCTAssertNil(SwitchShortcut.problem(modifiers: one, character: "\u{F708}", isHeld: false))
+        }
+        XCTAssertNil(SwitchShortcut.problem(modifiers: [.control, .option], character: "n", isHeld: false))
+        XCTAssertNil(SwitchShortcut.problem(modifiers: .option, character: " ", isHeld: false))
+    }
+
+    func testShortcutsAreRemembered() {
+        let name = "brisa.pruebas.\(UUID())", defaults = UserDefaults(suiteName: name)!
+        defer { defaults.removePersistentDomain(forName: name) }
+        XCTAssertNil(SwitchShortcut(from: defaults, "notes"))
+        SwitchShortcut.save(.init(keyCode: 45, modifiers: [.control, .option], character: "n"), in: defaults, "notes")
+        XCTAssertEqual(SwitchShortcut(from: defaults, "notes")?.title, "⌃⌥ N")
+        XCTAssertNil(SwitchShortcut(from: defaults, "switcher"))
+        SwitchShortcut.save(nil, in: defaults, "notes")
+        XCTAssertNil(SwitchShortcut(from: defaults, "notes"))
+    }
+
     func testShortcutsOfMacOSCountWithTheirExtraMarks() {
         let left = SwitchShortcut(keyCode: 123, modifiers: .control)
         // Control es 0x1000; las flechas llevan además la marca de tecla de función, y ⇧ es la de ir hacia atrás.

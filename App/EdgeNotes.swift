@@ -1,4 +1,5 @@
 import AppKit
+import Carbon.HIToolbox
 import SwiftUI
 
 extension Note.Tint {
@@ -37,6 +38,8 @@ extension Note {
         fileprivate(set) var isShelfOpen = false
         /// Hay archivos encima, a punto de soltarse.
         fileprivate(set) var isReceiving = false
+        /// Se eligen con el teclado: la elegida lleva aro, que sin puntero hace falta.
+        fileprivate(set) var isKeyed = false
     }
     /// La pestaña que se está arrastrando: de dónde salió, cuánto se ha movido y el sitio que le toca.
     @MainActor struct Drag: Equatable {
@@ -61,6 +64,10 @@ extension Note {
     private var isLeaving = false
     /// Soltada, camino de su sitio.
     private var isDropping = false
+    /// Mientras las pestañas se manejan con el teclado.
+    private var keys: KeyPanel?
+    /// La última que se abrió, para volver a ella con el atajo.
+    private var lastRow = 0
     private var observers: [NSObjectProtocol] = []
     /// Que no se vean sobre una app a pantalla completa.
     var hidesInFullScreen = false { didSet { if hidesInFullScreen != oldValue { followSpace() } } }
@@ -168,6 +175,7 @@ extension Note {
     }
 
     private func removeTabs() {
+        releaseKeys()
         waiting?.cancel()
         shrinking?.cancel()
         (waiting, shrinking, isLeaving) = (nil, nil, false)
@@ -308,7 +316,115 @@ extension Note {
         store.move(id, to: row + rows)
     }
 
+    // MARK: Teclado
+
+    private enum Row { case note(Note), more, new, shelf }
+    /// De arriba abajo, como se ven.
+    private var rows: [Row] { store.book.onEdge.map(Row.note) + (store.book.others.isEmpty ? [] : [.more]) + [.new] + (hasShelf ? [.shelf] : []) }
+
+    /// Con el atajo: salen con una elegida, la última que se abrió. Otra vez, o con una nota sin fijar abierta, se cierra.
+    func summon() {
+        guard tabs != nil, !isAway else { return NSSound.beep() }
+        if keys != nil { return reveal(false) }
+        if note != nil, !model.isPinned { return close() }
+        guard model.drag == nil else { return }
+        waiting?.cancel()
+        waiting = nil
+        reveal(true)
+        // El teclado lo recibe una ventana invisible: al quitarla, macOS lo devuelve a la app que estaba delante sin tocar las pestañas.
+        let panel = KeyPanel(contentRect: NSRect(origin: tabs?.frame.origin ?? .zero, size: CGSize(width: 1, height: 1)), styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
+        panel.level = .floating
+        panel.collectionBehavior = [.canJoinAllSpaces, .ignoresCycle]
+        (panel.isOpaque, panel.backgroundColor, panel.hasShadow, panel.ignoresMouseEvents) = (false, .clear, false, true)
+        (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
+        panel.title = String(localized: "Notas y bolsillo")
+        panel.pressed = { [weak self] in self?.press($0) }
+        panel.left = { [weak self] in self?.reveal(false) }
+        (keys, model.isKeyed) = (panel, true)
+        panel.makeKeyAndOrderFront(nil)
+        choose(min(lastRow, rows.count - 1))
+    }
+
+    private func press(_ key: KeyPanel.Key) {
+        let rows = rows, row = min(max(model.hovered ?? 0, 0), rows.count - 1)
+        switch key {
+        case .up: choose((row + rows.count - 1) % rows.count)
+        case .down: choose((row + 1) % rows.count)
+        case .cancel: reveal(false)
+        case .open:
+            switch rows[row] {
+            case .note(let note): open(note.id)
+            case .new: add()
+            case .shelf: openShelf()
+            case .more: showOthers(row)
+            }
+        }
+    }
+
+    private func choose(_ row: Int) {
+        // Si el puntero se acaba de ir, ya no las recoge: ahora manda el teclado.
+        waiting?.cancel()
+        waiting = nil
+        model.hovered = row
+        guard NSWorkspace.shared.isVoiceOverEnabled else { return }
+        let name = switch rows[row] {
+        case .note(let note): note.name
+        case .more: String(localized: "Más…")
+        case .new: String(localized: "Nueva")
+        case .shelf: shelf.items.isEmpty ? String(localized: "Bolsillo, vacío") : String(localized: "Bolsillo, \(shelf.items.count)")
+        }
+        NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: name, .priority: NSAccessibilityPriorityLevel.high.rawValue])
+    }
+
+    private func showOthers(_ row: Int) {
+        guard let view = tabs?.contentView else { return }
+        let menu = NSMenu(), others = store.book.others, picker = MenuPicker()
+        for (index, note) in others.enumerated() {
+            let item = NSMenuItem(title: note.name, action: #selector(MenuPicker.pick), keyEquivalent: "")
+            (item.target, item.tag) = (picker, index)
+            menu.addItem(item)
+        }
+        let top = EdgeTabs.air + Double(row) * EdgeTabs.step
+        menu.popUp(positioning: menu.items.first, at: NSPoint(x: 20, y: view.isFlipped ? top : view.bounds.height - top), in: view)
+        if let index = picker.chosen, others.indices.contains(index) { open(others[index].id) }
+    }
+    private final class MenuPicker: NSObject {
+        var chosen: Int?
+        @objc func pick(_ item: NSMenuItem) { chosen = item.tag }
+    }
+
+    private final class KeyPanel: NSPanel {
+        enum Key { case up, down, open, cancel }
+        var pressed: ((Key) -> Void)?
+        var left: (() -> Void)?
+        override var canBecomeKey: Bool { true }
+        override func resignKey() {
+            super.resignKey()
+            left?()
+        }
+        override func keyDown(with event: NSEvent) {
+            switch Int(event.keyCode) {
+            case kVK_UpArrow: pressed?(.up)
+            case kVK_DownArrow: pressed?(.down)
+            case kVK_Tab: pressed?(event.modifierFlags.contains(.shift) ? .up : .down)
+            // Mantenida desde el atajo no debe abrir nada.
+            case kVK_Return, kVK_ANSI_KeypadEnter, kVK_Space: if !event.isARepeat { pressed?(.open) }
+            case kVK_Escape: pressed?(.cancel)
+            default: break
+            }
+        }
+    }
+
+    private func releaseKeys() {
+        guard let panel = keys else { return }
+        // Primero se olvida: al ocultarse deja de ser la activa y volvería a pasar por aquí.
+        (keys, model.isKeyed) = (nil, false)
+        (panel.left, panel.pressed) = (nil, nil)
+        panel.orderOut(nil)
+    }
+
     private func reveal(_ shows: Bool) {
+        if !shows { releaseKeys() }
         guard shows != model.isRevealed else { return }
         shrinking?.cancel()
         isLeaving = false
@@ -495,6 +611,7 @@ extension Note {
         // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
         note.contentView = note.contentView.flatMap(Self.picture)
         let from = model.isShelfOpen ? shelfRow : store.openID.flatMap(row)
+        lastRow = from ?? 0
         (model.isShelfOpen, model.isReceiving, isTakingOut, isVisiting, isSweeping, isPointed) = (false, false, false, false, false, false)
         doors = []
         if store.openID != nil { store.closed() }
@@ -873,7 +990,7 @@ struct EdgeTabs: View {
 
     private func slide(_ index: Int, hides: Bool = false, isOpen: Bool = false) -> Slide {
         Slide(isOut: model.isRevealed, isHovered: model.isRevealed && (model.drag?.start ?? model.hovered) == index, delay: Double(min(index, 9)) * 0.014,
-              rest: hides ? Self.hovered + 12 : Self.hovered - Self.mark, peek: Self.hovered - Self.out, isOnLeft: model.isOnLeft, isOpen: isOpen)
+              rest: hides ? Self.hovered + 12 : Self.hovered - Self.mark, peek: Self.hovered - Self.out, isOnLeft: model.isOnLeft, isOpen: isOpen, isKeyed: model.isKeyed)
     }
 
     /// La que se arrastra va con el puntero, por delante; las demás le hacen hueco.
@@ -892,7 +1009,7 @@ struct EdgeTabs: View {
     private struct Slide: ViewModifier {
         @Environment(\.theme) private var theme
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
-        let isOut: Bool, isHovered: Bool, delay: Double, rest: Double, peek: Double, isOnLeft: Bool, isOpen: Bool
+        let isOut: Bool, isHovered: Bool, delay: Double, rest: Double, peek: Double, isOnLeft: Bool, isOpen: Bool, isKeyed: Bool
 
         func body(content: Content) -> some View {
             // La misma forma dentro y fuera: si cambiara al moverse, se vería el salto.
@@ -901,7 +1018,7 @@ struct EdgeTabs: View {
             content
                 .background(isHovered ? theme.chip : theme.card).clipShape(shape).contrastBorder(shape).contentShape(shape)
                 // La nota abierta: un aro, y asoma tanto como la que está bajo el puntero.
-                .overlay { if isOpen && isOut { shape.strokeBorder(theme.accent, lineWidth: 2) } }
+                .overlay { if isOut && (isKeyed ? isHovered : isOpen) { shape.strokeBorder(theme.accent, lineWidth: 2) } }
                 .shadow(color: .black.opacity(isOut ? isHovered ? 0.3 : 0.2 : 0), radius: isHovered ? 7 : 5, y: 2)
                 // Se mueve entera: sin esto, el color y el texto irían cada uno a su ritmo.
                 .geometryGroup()

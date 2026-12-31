@@ -891,6 +891,16 @@
         }
       }
     },
+    "Atajo de teclado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keyboard shortcut"
+          }
+        }
+      }
+    },
     "Atardecer": {
       "localizations": {
         "en": {
@@ -957,6 +967,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Blue"
+          }
+        }
+      }
+    },
+    "Añade dos de estas: ⌘, ⌥ o ⌃.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add two of these: ⌘, ⌥ or ⌃."
           }
         }
       }
@@ -1741,6 +1761,16 @@
         }
       }
     },
+    "Con una sola, esa tecla ya sirve para escribir o para otras apps. Añade otra: ⌘, ⌥ o ⌃.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With only one, that key is already used for typing or by other apps. Add another: ⌘, ⌥ or ⌃."
+          }
+        }
+      }
+    },
     "Con ⌘ sola, esa tecla es de las apps, como ⌘C para copiar. Añade ⌥ o ⌃.": {
       "localizations": {
         "en": {
@@ -2207,6 +2237,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choose what to delete"
+          }
+        }
+      }
+    },
+    "Elegir…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose…"
           }
         }
       }
@@ -3691,6 +3731,16 @@
         }
       }
     },
+    "Ninguno": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None"
+          }
+        }
+      }
+    },
     "No del todo": {
       "localizations": {
         "en": {
@@ -4087,6 +4137,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes that apps leave about how they’re running."
+          }
+        }
+      }
+    },
+    "Notas y bolsillo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes and pocket"
           }
         }
       }
@@ -4741,6 +4801,16 @@
         }
       }
     },
+    "Quitar atajo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove shortcut"
+          }
+        }
+      }
+    },
     "Quitar del bolsillo": {
       "localizations": {
         "en": {
@@ -4967,6 +5037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fast"
+          }
+        }
+      }
+    },
+    "Saca las pestañas desde cualquier app. Elige con las flechas, abre con Intro y ciérralas con Esc.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brings out the tabs from any app. Choose with the arrows, open with Return and close them with Esc."
           }
         }
       }
@@ -5437,6 +5517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without Shift: it’s used to go back."
+          }
+        }
+      }
+    },
+    "Sin Mayúsculas: usa ⌘, ⌥ o ⌃.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without Shift: use ⌘, ⌥ or ⌃."
           }
         }
       }
@@ -6601,12 +6691,12 @@
         }
       }
     },
-    "macOS ya usa ese atajo. Prueba con otro.": {
+    "macOS o Brisa ya usan ese atajo. Prueba con otro.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "macOS already uses that shortcut. Try another one."
+            "value": "macOS or Brisa already uses that shortcut. Try another one."
           }
         }
       }

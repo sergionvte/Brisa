@@ -125,6 +125,7 @@ private struct UtilityWarnings: View {
             picturesNotice
         case .edges: if utilities.edgeActions.slides.contains(.windows) { picturesNotice }
         case .notes:
+            if utilities.notesShortcutFailed { Notice(String(localized: "macOS no deja usar ese atajo. Elige otro.")) }
             if let copy = store.damaged {
                 Notice(String(localized: "El archivo de tus notas estaba dañado. Aquí están las que se han podido leer; el original se ha guardado aparte."), action: String(localized: "Ver en Finder")) {
                     NSWorkspace.shared.activateFileViewerSelecting([copy])
@@ -230,7 +231,7 @@ private struct UtilityOptions: View {
             if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Para deslizar por el borde, empieza fuera de la esquina.")) }
             if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.")) }
         case .windows:
-            ShortcutField()
+            ShortcutField(shortcut: Binding { utilities.switcherShortcut } set: { utilities.switcherShortcut = $0 ?? .commandTab }, usual: .commandTab, other: utilities.notesShortcut)
             let held = utilities.switcherShortcut.modifierSymbols, key = utilities.switcherShortcut.keyName
             note(String(localized: "Mantén \(held) y pulsa \(key) para avanzar; con Mayúsculas, hacia atrás. Al soltar \(held) vas a la ventana elegida."))
             if utilities.switcherShortcut.replacesSystem { note(String(localized: "Sustituye al ⌘ Tab de macOS mientras está encendido.")) }
@@ -238,6 +239,8 @@ private struct UtilityOptions: View {
             Text("Lado de la pantalla").lettering(.strong).accessibilityHidden(true)
             Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
             note(String(localized: "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota."))
+            ShortcutField(shortcut: $utilities.notesShortcut, other: utilities.switcherShortcut)
+            note(String(localized: "Saca las pestañas desde cualquier app. Elige con las flechas, abre con Intro y ciérralas con Esc."))
             Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
             Toggle("Bolsillo de archivos", isOn: $utilities.edgeShelf)
             note(String(localized: "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian."))

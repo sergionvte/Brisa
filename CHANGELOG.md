@@ -8,6 +8,7 @@ The file shelf is now called Pocket. It opens by itself, and you select several 
 
 ### Added
 - In the pocket, choose files with the arrows, open them with Return and add the ones you’ve copied in Finder with ⌘V.
+- A keyboard shortcut, off until you choose one, that brings out the edge notes and the pocket from any app. Choose with the arrows, open with Return and close with Esc.
 - Check or uncheck a box in an edge note with ⇧⌘U, also with VoiceOver.
 - Organize also recognizes PHP, Java, .NET and Flutter projects.
 - Select several files in the pocket as in Finder: draw a box from any gap, or click with ⌘ or ⇧. Drag one of them to take them all, or use the “Take out” button. ⌘A selects all, Esc clears the selection and Delete removes them from the pocket, never from your Mac.
