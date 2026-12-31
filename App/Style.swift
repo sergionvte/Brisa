@@ -24,6 +24,8 @@ extension CleanupCategory {
         case .trash: String(localized: "Papelera")
         }
     }
+    /// En «Revísalo antes» de Xcode solo entran las versiones archivadas, que no son restos.
+    func title(isReview: Bool) -> String { isReview && self == .xcode ? String(localized: "Versiones archivadas de Xcode") : title }
     var icon: BrisaIcon {
         switch self {
         case .caches: .caches
@@ -39,7 +41,7 @@ extension CleanupCategory {
     /// Una línea bajo el nombre: se lee antes de marcar nada. En «Revísalo antes», de Xcode solo entran las versiones archivadas.
     func note(isReview: Bool) -> RowNote {
         switch self {
-        case .caches: .init(String(localized: "Cachés: sirven para ir más rápido y vuelven a crearse solos."))
+        case .caches: isReview ? .init(String(localized: "De la carpeta oculta .cache. Algunos programas guardan ahí claves o modelos: revisa cada uno."), .caution) : .init(String(localized: "Cachés: sirven para ir más rápido y vuelven a crearse solos."))
         case .temporary: .init(String(localized: "Nadie los ha tocado en 3 días. Van a la papelera."))
         case .logs: .init(String(localized: "Notas que dejan las apps sobre su funcionamiento."))
         case .xcode: isReview ? .init(String(localized: "Versiones archivadas de tus apps: Xcode no puede volver a crearlas."), .caution) : .init(String(localized: "Xcode los vuelve a crear al compilar."))
@@ -128,8 +130,8 @@ extension View {
         lettering(style).lineLimit(3).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
     }
     /// Ancho común del contenido.
-    func pageWidth() -> some View {
-        frame(maxWidth: 760, alignment: .leading).padding(.horizontal, 24).frame(maxWidth: .infinity)
+    func pageWidth(_ alignment: Alignment = .center) -> some View {
+        frame(maxWidth: 760, alignment: .leading).padding(.horizontal, 24).frame(maxWidth: .infinity, alignment: alignment)
     }
     /// Tarjeta lisa y opaca. Sin sombra a propósito: se guardaría como una imagen del tamaño de cada tarjeta.
     func card(padding: CGFloat = 16) -> some View {
@@ -184,12 +186,15 @@ private struct CardSurface: ViewModifier {
 
 private struct RowSurface: ViewModifier {
     @Environment(\.theme) private var theme
+    @Environment(\.isOnCard) private var isOnCard
     @State private var isHovering = false
     let minHeight: CGFloat
     let isChosen: Bool
     func body(content: Content) -> some View {
         content.padding(.horizontal, 8).frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
             .background(isHovering || isChosen ? theme.chip : .clear, in: .rect(cornerRadius: 10, style: .continuous))
+            // Con el realce, los rellenos de dentro pasan a `card`: en `chip` no se verían.
+            .environment(\.isOnCard, isOnCard && !isHovering && !isChosen)
             .contentShape(.rect)
             .onHover { isHovering = $0 }
     }
@@ -199,6 +204,8 @@ private struct RowSurface: ViewModifier {
 struct Page<Header: View, Content: View>: View {
     /// Del titular al primer bloque: 20 si es una fila de carpetas o una sola tarjeta.
     var spacing: CGFloat = 24
+    /// Sin columna al lado, el contenido empieza donde en las demás pantallas.
+    var alignment = Alignment.center
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
     /// Con la barra de desplazamiento siempre a la vista, el contenido es más estrecho que el panel.
@@ -207,9 +214,9 @@ struct Page<Header: View, Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Fijo: si se desplazara, acabaría bajo la barra de herramientas, que se queda con los clics.
-            VStack(alignment: .leading, spacing: 0) { header }.pageWidth().frame(width: width).padding(.top, 12).padding(.bottom, 8)
+            VStack(alignment: .leading, spacing: 0) { header }.pageWidth(alignment).frame(width: width).padding(.top, 12).padding(.bottom, 8)
             ScrollView {
-                VStack(alignment: .leading, spacing: 24) { content }.pageWidth().padding(.top, spacing - 8).padding(.bottom, 24)
+                VStack(alignment: .leading, spacing: 24) { content }.pageWidth(alignment).padding(.top, spacing - 8).padding(.bottom, 24)
             }
             .scrollBounceBehavior(.basedOnSize)
             .onScrollGeometryChange(for: CGFloat.self) { $0.containerSize.width } action: { _, new in width = new }
@@ -466,7 +473,7 @@ struct Segments<Value: Hashable>: View {
             RoundedRectangle(cornerRadius: 8, style: .continuous).fill(scheme == .dark ? theme.chip : theme.card)
                 .matchedGeometryEffect(id: selection, in: places, isSource: false).animation(reduceMotion ? nil : .snappy(duration: 0.26), value: selection)
         }
-        .padding(3).background(scheme == .dark && !isOnCard ? theme.card : theme.track, in: shape).contrastBorder(shape).fixedSize()
+        .padding(3).background(isOnCard ? theme.track : scheme == .dark ? theme.card : theme.ground, in: shape).contrastBorder(shape).fixedSize()
         .contentShape(.focusEffect, shape)
         .focusable(interactions: .activate)
         .onMoveCommand { direction in
@@ -666,6 +673,8 @@ struct ItemRow: View {
     var url: URL?
     /// Sin casilla la fila está bloqueada y lleva un candado.
     var isOn: Binding<Bool>?
+    /// Con la lupa siempre a la vista: donde hay que mirar cada uno antes de decidir.
+    var showsFinder = false
     /// Bajo su grupo; cero si no lo tiene.
     var indent: CGFloat = 28
     @State private var isHovering = false
@@ -686,12 +695,12 @@ struct ItemRow: View {
                     Button("Mostrar en Finder", systemImage: "magnifyingglass") { reveal(url) }
                         .buttonStyle(IconStyle()).focused($isFinderFocused).help("Mostrar en Finder")
                         // Casi invisible y no oculto, para que el teclado pueda llegar.
-                        .opacity(isHovering || isFinderFocused ? 1 : 0.01).accessibilityHidden(true)
+                        .opacity(showsFinder || isHovering || isFinderFocused ? 1 : 0.01).accessibilityHidden(true)
                 }
             }
             .frame(width: 28)
         }
-        .padding(.leading, indent).row(minHeight: detail == nil ? 36 : 46)
+        .padding(.leading, indent).padding(.vertical, detail?.contains("\n") == true ? 6 : 0).row(minHeight: detail == nil ? 36 : 46)
         .onHover { isHovering = $0 }
         .contextMenu { if let url { Button("Mostrar en Finder") { reveal(url) } } }
         .accessibilityActions { if let url { Button("Mostrar en Finder") { reveal(url) } } }

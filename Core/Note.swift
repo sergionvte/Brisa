@@ -8,6 +8,22 @@ struct Note: Codable, Equatable, Identifiable, Sendable {
         /// El formato de `text`. El título lleva siempre el suyo.
         var runs: [NoteRun] = []
         var isBlank: Bool { (title + text).allSatisfy(\.isWhitespace) }
+
+        /// Solo `\n` separa líneas: con los de otros sistemas, las listas dejarían de verse. El formato se corre con el texto.
+        var withPlainBreaks: Self {
+            guard text.unicodeScalars.contains(where: NoteText.isOddBreak) else { return self }
+            let old = Array(text.utf16)
+            var new: [UInt16] = [], places: [Int] = []
+            for (index, unit) in old.enumerated() {
+                places.append(new.count)
+                if unit == 10, index > 0, old[index - 1] == 13 { places[index] = new.count - 1 } else { new.append([13, 0x2028, 0x2029].contains(unit) ? 10 : unit) }
+            }
+            places.append(new.count)
+            var result = self
+            result.text = String(decoding: new, as: UTF16.self)
+            result.runs = runs.filter { $0.start >= 0 && $0.end <= old.count }.map { NoteRun(start: places[$0.start], length: places[$0.end] - places[$0.start], style: $0.style) }.tidy
+            return result
+        }
     }
     /// Lo que se sabe de su copia en la app Notas.
     struct Link: Codable, Equatable, Sendable {
@@ -32,6 +48,8 @@ struct Note: Codable, Equatable, Identifiable, Sendable {
     var tint = Tint.amber
     var modified = Date.now
     var link: Link?
+    /// Lo que se le estaba dando a Notas para crearla. Si no contestó, pudo quedar allí: al verla se reconoce en vez de repetirla.
+    var sending: Content?
     /// Lleva algo que Brisa no puede cambiar sin estropearlo: aquí solo se lee.
     var isReadOnly = false
 
@@ -46,6 +64,25 @@ extension Note.Content {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         self.init(title: try values.decode(String.self, forKey: .title), text: try values.decode(String.self, forKey: .text), runs: try values.decodeIfPresent([NoteRun].self, forKey: .runs) ?? [])
     }
+}
+
+extension NoteBook {
+    /// Nota a nota: una que no se entiende no se lleva por delante a las demás.
+    static func rescued(from data: Data) -> NoteBook? {
+        guard let all = try? JSONSerialization.jsonObject(with: data) as? [String: Any], let saved = all["notes"] as? [Any] else { return nil }
+        var book = NoteBook()
+        book.notes = saved.compactMap { one in
+            guard var fields = one as? [String: Any] else { return nil }
+            func read() -> Note? { (try? JSONSerialization.data(withJSONObject: fields)).flatMap { try? JSONDecoder().decode(Note.self, from: $0) } }
+            if let note = read() { return note }
+            // Lo único que puede ser nuevo sin afectar al texto.
+            fields["tint"] = Note.Tint.amber.rawValue
+            return read()
+        }
+        book.deleted = all["deleted"] as? [String] ?? []
+        return book
+    }
+    mutating func usePlainBreaks() { for index in notes.indices { notes[index].content = notes[index].content.withPlainBreaks } }
 }
 
 /// Las notas de Brisa y las reglas para combinarlas con las de Notas. Ante la duda se queda con las dos versiones.
@@ -132,7 +169,7 @@ struct NoteBook: Codable, Equatable, Sendable {
     private func recent(_ listing: [Listed]) -> ArraySlice<Listed> { listing.sorted { $0.stamp > $1.stamp }.prefix(Self.limit) }
 
     /// `copyName` pone nombre a la copia que se guarda cuando la misma nota cambió en los dos sitios.
-    mutating func merge(_ listing: [Listed], read: [Remote], copyName: (String) -> String) {
+    mutating func merge(_ listing: [Listed], read: [Remote], untitled: String = "", copyName: (String) -> String) {
         let present = Set(listing.map(\.id)), kept = Set(recent(listing).map(\.id))
         notes = notes.compactMap { note in
             guard let link = note.link else { return note }
@@ -144,6 +181,7 @@ struct NoteBook: Codable, Equatable, Sendable {
             return free
         }
         for remote in read.reversed() where !deleted.contains(remote.id) {
+            if adopt(remote, untitled: untitled) { continue }
             let link = Note.Link(id: remote.id, stamp: remote.stamp, here: remote.content, there: remote.content, isDrawn: remote.isDrawn, isUnclear: remote.isUnclear, freedom: remote.freedom, hasFormat: true)
             guard let index = notes.firstIndex(where: { $0.link?.id == remote.id }) else {
                 notes.append(Note(content: remote.content, tint: nextTint, link: link, isReadOnly: remote.isReadOnly))
@@ -167,6 +205,27 @@ struct NoteBook: Codable, Equatable, Sendable {
         }
     }
 
+    /// Se apunta antes de pedir a Notas que la cree.
+    mutating func willCreate(_ id: Note.ID, _ content: Note.Content) {
+        if let index = notes.firstIndex(where: { $0.id == id }) { notes[index].sending = content }
+    }
+    /// Una que no se conocía puede ser la que se envió sin llegar a saber si Notas la guardó.
+    private mutating func adopt(_ remote: Remote, untitled: String) -> Bool {
+        guard !remote.isReadOnly || remote.isUnclear, !notes.contains(where: { $0.link?.id == remote.id }) else { return false }
+        func lines(_ content: Note.Content) -> [String] {
+            var lines = NoteRow.rows(content, untitled: untitled).map(\.trimmed.text)
+            while lines.last?.isEmpty == true { lines.removeLast() }
+            return lines
+        }
+        let theirs = lines(remote.content)
+        guard let index = notes.firstIndex(where: { $0.link == nil && $0.sending.map(lines) == theirs }), let sent = notes[index].sending else { return false }
+        // Si se quedó a medias y allí las listas no son las de aquí, se vuelve a enviar.
+        let isWhole = remote.isUnclear || NoteRow.rows(sent, untitled: untitled).map(\.kind) == NoteRow.rows(remote.content, untitled: untitled).map(\.kind)
+        notes[index].link = .init(id: remote.id, stamp: remote.stamp, here: isWhole ? sent : remote.content, there: remote.content, isDrawn: remote.isDrawn, isUnclear: remote.isUnclear, freedom: remote.freedom, hasFormat: true)
+        notes[index].sending = nil
+        return true
+    }
+
     /// Notas ha guardado `sent`; entretanto se pudo seguir escribiendo.
     mutating func sent(_ id: Note.ID, _ sent: Note.Content, as remote: Remote) {
         guard let index = notes.firstIndex(where: { $0.id == id }) else {
@@ -177,6 +236,7 @@ struct NoteBook: Codable, Equatable, Sendable {
         var sent = sent
         if let joined = remote.joined, notes[index].content == sent { (notes[index].content, sent) = (joined, joined) }
         notes[index].link = .init(id: remote.id, stamp: remote.stamp, here: sent, there: remote.content, isDrawn: remote.isDrawn, freedom: remote.freedom, hasFormat: true)
+        notes[index].sending = nil
     }
     mutating func deletedRemotely(_ id: String) { deleted.removeAll { $0 == id } }
 
@@ -184,7 +244,7 @@ struct NoteBook: Codable, Equatable, Sendable {
     mutating func leaveFolder() {
         notes = notes.filter { $0.link == nil || $0.isPending }.map {
             var free = $0
-            (free.link, free.isReadOnly) = (nil, false)
+            (free.link, free.sending, free.isReadOnly) = (nil, nil, false)
             return free
         }
         deleted = []

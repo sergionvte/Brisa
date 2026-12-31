@@ -150,7 +150,7 @@ final class NotesTests: XCTestCase {
 
     func testAnyChangeGivesTheWantedText() throws {
         var random = SystemRandomNumberGenerator()
-        let words = ["uno", "dos", "ñandú", "😀", "a  b", "", "tres cuatro", "1.5", "é", "\u{FFFC}"], marks = ["", "• ", "☐ ", "☑ ", "\t⒈ ", "⁃ "]
+        let words = ["uno", "dos", "ñandú", "😀", "a  b", "", "tres cuatro", "1.5", "é", "e\u{301}", "👩\u{200D}💻", "👩💻", "<\u{301}", "\u{FFFC}"], marks = ["", "• ", "☐ ", "☑ ", "\t⒈ ", "⁃ "]
         func line() -> String { marks.randomElement(using: &random)! + (0..<Int.random(in: 0...3, using: &random)).map { _ in words.dropLast().randomElement(using: &random)! }.joined(separator: " ") }
         for _ in 0..<1500 {
             var lines = (0..<Int.random(in: 1...6, using: &random)).map { _ in line() }
@@ -164,13 +164,21 @@ final class NotesTests: XCTestCase {
                 }
             }
             let new = rows(lines.joined(separator: "\n"), title: Bool.random(using: &random) ? "A" : "Otro título"), patch = try XCTUnwrap(NotePatch(from: old, to: new))
-            XCTAssertEqual(applied(patch.edits, to: old), new.map(\.text).joined(separator: "\n"))
-            XCTAssertEqual(patch.result.map(\.text), new.map(\.text))
+            // Signo a signo: para `String`, «é» de una pieza y con la tilde aparte son lo mismo.
+            XCTAssertEqual(Array(applied(patch.edits, to: old).utf16), Array(new.map(\.text).joined(separator: "\n").utf16))
+            XCTAssertEqual(patch.result.map { Array($0.text.utf16) }, new.map { Array($0.text.utf16) })
         }
     }
 
     func testScriptTextCannotEscape() {
         XCTAssertEqual(NotesApp.literal("a\"b\\c\u{1E}\u{1F}"), "\"a\\\"b\\\\c\"")
+        // Con una tilde o una unión detrás, la comilla y su añadido son una sola letra: se escapa igual.
+        for joined in ["\u{301}", "\u{200D}", "\u{FE0F}"] {
+            XCTAssertEqual(Array(NotesApp.literal("\"\(joined)\\\(joined)").utf16), Array("\"\\\"\(joined)\\\\\(joined)\"".utf16))
+            let html = NoteMarkup.html(NoteRow.rows(.init(title: "A", text: "<\(joined)b&\(joined)"), untitled: "Nota"), drawsBoxes: true)
+            XCTAssertTrue((html as NSString).range(of: "&lt;", options: .literal).length > 0, html)
+            XCTAssertEqual((html as NSString).range(of: "<\(joined)", options: .literal).length, 0, html)
+        }
     }
 
     // MARK: Casillas
@@ -186,6 +194,11 @@ final class NotesTests: XCTestCase {
         XCTAssertTrue(parsed.hasLists)
         XCTAssertEqual(parsed.rows.map(\.text), lines.map(\.text))
         XCTAssertEqual(NoteMarkup.rows(parsed, boxes: lines).map(NoteRow.content), content)
+    }
+
+    func testFindsBoxesWhereverTheyAre() {
+        for text in ["☐ a", "a\n☑ b", "\n\n\t\t☐ a", "• a\r\nb\n☐ "] { XCTAssertTrue(NoteText.hasBoxes(text), text) }
+        for text in ["", "\n", "a ☐ b", "• a\n⒈ b", "☁️ nube", "☐sin espacio"] { XCTAssertFalse(NoteText.hasBoxes(text), text) }
     }
 
     func testOtherListsAreNotBoxes() {
@@ -307,6 +320,110 @@ final class NotesTests: XCTestCase {
         book.edit(id, .init(title: "ab"))
         book.sent(id, .init(title: "a"), as: remote("x", "1", "a"))
         XCTAssertEqual(book.pending.map(\.content.title), ["ab"])
+    }
+
+    /// Notas crea la nota y no contesta: al verla allí se reconoce, por muchas veces que se intente.
+    func testANoteCreatedWithoutAnAnswerIsNotRepeated() {
+        var book = NoteBook()
+        let id = book.add(), text = Note.Content(title: "Compra", text: "pan\nleche")
+        book.edit(id, text)
+        book.willCreate(id, text)
+        for stamp in ["1", "2", "3"] { sync(&book, [remote("a", stamp, "Compra", "pan\nleche")]) }
+        XCTAssertEqual(book.notes.map(\.id), [id])
+        XCTAssertEqual(book.notes[0].link?.id, "a")
+        XCTAssertFalse(book.hasWork)
+    }
+    func testWhatWasWrittenAfterwardsIsStillPending() {
+        var book = NoteBook()
+        let id = book.add()
+        book.edit(id, .init(title: "Compra"))
+        book.willCreate(id, .init(title: "Compra"))
+        book.edit(id, .init(title: "Compra", text: "pan"))
+        sync(&book, [remote("a", "1", "Compra")])
+        XCTAssertEqual(book.notes.count, 1)
+        XCTAssertEqual(book.pending.map(\.content.text), ["pan"])
+        XCTAssertEqual(book.notes[0].link?.id, "a")
+    }
+    /// Sin haberla enviado, una igual es otra nota: no se juntan.
+    func testTwoEqualNotesAreNotJoined() {
+        var book = NoteBook()
+        book.edit(book.add(), .init(title: "Compra"))
+        sync(&book, [remote("a", "1", "Compra")])
+        XCTAssertEqual(book.notes.count, 2)
+    }
+
+    func testOddLineBreaksBecomePlainAndKeepTheFormat() {
+        let bold = NoteStyle(marks: .bold)
+        let odd = Note.Content(title: "a", text: "uno\r\ndos\u{2028}tres", runs: [.init(start: 5, length: 3, style: bold), .init(start: 9, length: 4, style: bold)])
+        let plain = odd.withPlainBreaks, text = plain.text as NSString
+        XCTAssertEqual(Array(plain.text.utf16), Array("uno\ndos\ntres".utf16))
+        XCTAssertEqual(plain.runs.map { text.substring(with: NSRange(location: $0.start, length: $0.length)) }, ["dos", "tres"])
+        XCTAssertEqual(plain.withPlainBreaks, plain)
+    }
+
+    // MARK: En el disco
+
+    private func place() throws -> URL {
+        let folder = FileManager.default.temporaryDirectory.appending(path: "notas-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder.path); try? FileManager.default.removeItem(at: folder) }
+        return folder.appending(path: "notas.json")
+    }
+    private func names(beside file: URL) throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path).sorted() }
+
+    /// Una nota que no se entiende no se lleva a las demás, y el archivo de antes sigue entero.
+    @MainActor func testOneDamagedNoteDoesNotLoseTheRest() throws {
+        let file = try place()
+        var book = NoteBook()
+        for title in ["uno", "dos", "tres"] { book.edit(book.add(), .init(title: title)) }
+        var all = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(book)) as? [String: Any]), notes = try XCTUnwrap(all["notes"] as? [[String: Any]])
+        notes[0]["tint"] = "un color de otra versión"
+        notes[1]["content"] = 5
+        all["notes"] = notes
+        let damaged = try JSONSerialization.data(withJSONObject: all)
+        try damaged.write(to: file)
+        let store = NotesStore(file: file)
+        store.load()
+        XCTAssertEqual(store.book.notes.map(\.content.title), ["uno", "tres"])
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(store.damaged)), damaged)
+        // Lo rescatado ya está guardado, y la siguiente vez no se avisa.
+        let next = NotesStore(file: file)
+        next.load()
+        XCTAssertEqual(next.book.notes.map(\.content.title), ["uno", "tres"])
+        XCTAssertNil(next.damaged)
+        XCTAssertEqual(try names(beside: file).count, 2)
+    }
+
+    @MainActor func testAFailedSaveIsToldAndTriedAgain() throws {
+        let file = try place(), folder = file.deletingLastPathComponent().path, store = NotesStore(file: file)
+        store.load()
+        let id = store.add()
+        store.edit(id) { $0.title = "importante" }
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+        store.save()
+        XCTAssertTrue(store.isUnsaved)
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+        store.save()
+        XCTAssertFalse(store.isUnsaved)
+        XCTAssertTrue(try String(contentsOf: file, encoding: .utf8).contains("importante"))
+        store.stop()
+    }
+
+    /// No se puede leer ni apartar: antes se quedan sin guardar las nuevas que pisar las de siempre.
+    func testAnUnreadableFileIsNeverOverwritten() throws {
+        let file = try place(), folder = file.deletingLastPathComponent().path
+        try Data("mis notas".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0], ofItemAtPath: file.path)
+        try FileManager.default.setAttributes([.posixPermissions: 0o500], ofItemAtPath: folder)
+        let saved = SavedFile(file)
+        XCTAssertNil(saved.read(NoteBook.self))
+        XCTAssertThrowsError(try saved.write(NoteBook()))
+        try FileManager.default.setAttributes([.posixPermissions: 0o700], ofItemAtPath: folder)
+        try saved.write(NoteBook())
+        let copy = try XCTUnwrap(saved.copy)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: copy.path)
+        XCTAssertEqual(try String(contentsOf: copy, encoding: .utf8), "mis notas")
+        XCTAssertEqual(try names(beside: file).count, 2)
     }
 
     func testRemovals() {

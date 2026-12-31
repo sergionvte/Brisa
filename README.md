@@ -128,6 +128,8 @@ About the window:
 | <kbd>⌘,</kbd> | Settings |
 | <kbd>⌘R</kbd> | Search again in Home, Clean or Organize |
 | <kbd>⌘F</kbd> | Search for an app in Apps → Installed |
+| <kbd>⇧⌘U</kbd> | Check or uncheck the box in an edge note |
+| <kbd>⌘V</kbd>, arrows and <kbd>Return</kbd> | In the pocket: add copied files, choose and open |
 | <kbd>⌘W</kbd> | Close the window and leave Brisa in the menu bar |
 | <kbd>⌘Q</kbd> | Quit completely |
 
@@ -135,7 +137,8 @@ About the window:
 
 | Category | Where | Selected? | Destination |
 |---|---|---|---|
-| Caches | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Yes | **Permanent**; apps create them again |
+| Caches | `~/Library/Caches`, `~/.npm/_cacache` | Yes | **Permanent**; apps create them again |
+| Tool caches | `~/.cache` | **No**, with a warning: some tools keep keys or downloaded models there | Trash |
 | Temporary files | `/private/tmp`, `/private/var/tmp` and the user’s temporary folder; only yours, untouched for 3 days and over 100 KB | **No** | Trash |
 | Logs | `~/Library/Logs`, crash reports | Yes | **Permanent** |
 | Xcode leftovers | `DerivedData`, `iOS DeviceSupport` | Yes | **Permanent**; Xcode creates them again |
@@ -188,7 +191,7 @@ It also includes each tool’s shared downloads, such as `~/go/pkg/mod`, `~/.car
 Removing a `.git` deletes **all the local commits** of that project; the files stay. That’s why:
 
 - it’s never selected by default;
-- it shows changed files, unpushed commits and whether there’s no remote;
+- it shows changed files, stashed changes, commits and tags you haven’t pushed, and whether there’s no remote; if Git can’t answer, it says so;
 - it’s locked if any worktrees depend on it;
 - it asks you to accept a warning before continuing.
 
@@ -196,13 +199,13 @@ Removing a `.git` deletes **all the local commits** of that project; the files s
 
 **Files by type** sorts loose files into Images, Videos, Audio, Documents, Code, Data, Archives, Executables, Fonts, Torrents and Other. The folders are named in the app’s language. It doesn’t enter subfolders or touch hidden files, links or unfinished downloads.
 
-**Projects by technology** detects Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift and Fullstack. None is selected, because moving a project can break saved paths and virtual environments. Projects with Git worktrees aren’t moved.
+**Projects by technology** detects Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift, PHP, Java, .NET, Flutter and Fullstack. None is selected, because moving a project can break saved paths and virtual environments. Projects with Git worktrees aren’t moved.
 
 - You can start from Home, Organize or the menu bar. All three share the same history and never organize two things at once.
 - It never overwrites: if the name exists, it adds a number and tells you first.
 - Files locked in Finder are skipped, and the proposal says so.
-- **Undo** reverts the last organization. The 20 most recent are kept.
-- It doesn’t accept your whole home folder, `~/Library`, hidden folders or Git repositories. iCloud Drive is fine.
+- **Undo** reverts the last organization of each folder. The 20 most recent are kept. It tells you which files aren’t there any more and which came back with another name.
+- It doesn’t accept your whole home folder, `~/Library`, hidden folders, Git repositories or folders inside one, or folders that are a project. iCloud Drive is fine.
 
 ## Utilities
 
@@ -231,7 +234,7 @@ Turn them on in the Utilities section or from the menu bar. Click one to see its
 - In a bright room, macOS turns the keyboard light off and doesn’t let you change it.
 - Skipping moves 5 seconds per step. It goes to whatever macOS has in “Now Playing”, through `MediaRemote`, a private Apple framework, and depends on whether the app accepts it. If Music or Spotify don’t, Brisa asks them directly, and macOS asks for the Automation permission the first time. If YouTube in Safari doesn’t, Brisa moves the video’s progress bar, and the video has to be in the visible tab of a window. Brisa can’t see what’s playing.
 - When switching windows, a quick tap goes back to the previous one without showing the panel. With the panel open: Shift goes backward, the arrows move, Return or Space choose, Esc cancels and Delete closes the window. You can also choose or close with the mouse.
-- The shortcut can be any key with ⌘, ⌥ or ⌃. With ⌘ Tab, Brisa replaces the macOS app switcher and gives it back when you turn off the utility or quit. If Brisa were to close unexpectedly, it comes back when you open Brisa again or next time you log in.
+- The shortcut can be any key with ⌘, ⌥ or ⌃, except ⌘ alone with a letter, number or sign: ⌘C or ⌘Q would stop working in every app. With ⌘ Tab, Brisa replaces the macOS app switcher and gives it back when you turn off the utility or quit. If Brisa were to close unexpectedly, it comes back when you open Brisa again or next time you log in.
 - To see the windows on every desktop and jump to them, Brisa uses macOS functions that Apple doesn’t document: a future version could change them.
 - Edge notes are saved on this Mac, in `~/Library/Application Support/Brisa/notas.json`. With syncing on, Brisa asks the Notes app to read and save them, and it’s Notes that sends them to iCloud. You don’t need to keep Notes open: Brisa opens it hidden when you open a note, closes it after about 12 seconds, and does the same after you make changes, leaving it about half a minute so iCloud can send them. Its icon shows in the Dock during that time, because macOS doesn’t allow hiding it. With Notes closed, a change made on the iPhone arrives when you open the note, or when you come back to a pinned one after five minutes; if you have Notes open yourself, it arrives within a few seconds.
 - Up to 8 tabs are shown; the rest are under “More…”, up to the 30 most recent notes in the folder. Checkboxes are real ones in the Notes app too: check them in Brisa, on the Mac or on the iPhone. Apple gives no direct way to do this, so Brisa uses the Notes app’s own checklist button, as a screen reader would, without bringing Notes to the front; that needs the **Accessibility** permission. Without it, checkboxes are sent as the characters ☐ and ☑. Notes doesn’t report when a checkbox changes, so Brisa looks at them when you open the note and when you come back from Notes. If you’re looking at another note in the Notes app, changes to checkboxes wait until you leave it.

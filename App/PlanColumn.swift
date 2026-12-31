@@ -131,10 +131,9 @@ private struct DiskBar: View {
         let used = min(max(1 - Double(free) / Double(max(disk.total, 1)), 0), 1)
         VStack(spacing: 6) {
             GustMeter(value: used, isAnimated: true)
-            HStack(spacing: 6) {
-                Text("Ocupado").foregroundStyle(Palette.muted)
+            HStack(spacing: 0) {
                 Spacer(minLength: 0)
-                Text("\(free.asSize) libres").lettering(.strong).contentTransition(.numericText()).animation(reduceMotion ? nil : .smooth(duration: 0.45), value: free)
+                Text("Quedarán \(free.asSize) libres").lettering(.strong).contentTransition(.numericText()).animation(reduceMotion ? nil : .smooth(duration: 0.45), value: free)
             }
         }
         .accessibilityElement(children: .ignore).accessibilityLabel("Quedarán \(free.asSize) libres")

@@ -107,7 +107,8 @@ final class Utilities {
     var allowsDisplaySleep: Bool {
         didSet {
             defaults.set(allowsDisplaySleep, forKey: "awakeAllowsDisplaySleep")
-            if isAwake { startAwake() }
+            // Lo que quedaba sigue igual: solo cambia la pantalla.
+            if isAwake { startAwake(until: awakeUntil) }
         }
     }
 
@@ -125,6 +126,9 @@ final class Utilities {
 
     /// Para limpiar el teclado. No se recuerda: al abrir Brisa siempre funciona.
     private(set) var isKeyboardLocked = false
+    /// Por qué no se ha podido bloquear. Es solo suyo: las demás utilidades siguen funcionando.
+    enum KeyboardProblem { case needsPermission, failed }
+    private(set) var keyboardProblem: KeyboardProblem?
     /// Una app protege lo que se escribe en ella y recibe las teclas igualmente.
     private(set) var keyboardGetsThrough = false
 
@@ -218,7 +222,9 @@ final class Utilities {
         if sees != seesWindows { seesWindows = sees }
         applyInput()
         applySwitcher()
-        if !new { lockKeyboard(false) }
+        if !new && isKeyboardLocked { lockKeyboard(false) }
+        // Con el permiso ya dado se puede volver a pulsar; bloquearlo, solo si se pide otra vez.
+        if new && keyboardProblem == .needsPermission { keyboardProblem = nil }
     }
 
     private func applySwitcher() {
@@ -359,13 +365,17 @@ final class Utilities {
     // MARK: Bloquear el teclado
 
     func lockKeyboard(_ locks: Bool) {
+        if keyboardProblem != nil { keyboardProblem = nil }
         guard locks != isKeyboardLocked else { return }
         if locks {
             // Sin permiso se pide y nada más: no debe bloquearse por sorpresa cuando se conceda.
-            guard AXIsProcessTrusted() else { return requestPermission() }
+            guard AXIsProcessTrusted() else {
+                keyboardProblem = .needsPermission
+                return requestPermission()
+            }
             let new = KeyboardLock()
             guard new.start(ended: { [weak self] in self?.lockKeyboard(false) }) else {
-                hasFailed = true
+                keyboardProblem = .failed
                 return
             }
             keyboard = new
@@ -390,14 +400,14 @@ final class Utilities {
 
     func toggleAwake() { if isAwake { stopAwake() } else { startAwake() } }
 
-    private func startAwake() {
+    private func startAwake(until end: Date? = nil) {
         stopAwake()
-        let seconds = duration == .forever ? nil : TimeInterval(duration.rawValue)
+        let seconds = end.map { max($0.timeIntervalSinceNow, 1) } ?? (duration == .forever ? nil : TimeInterval(duration.rawValue))
         guard let new = Awake(seconds: seconds, allowsDisplaySleep: allowsDisplaySleep) else { return }
         awake = new
         isAwake = true
         guard let seconds else { return }
-        awakeUntil = .now.addingTimeInterval(seconds)
+        awakeUntil = end ?? .now.addingTimeInterval(seconds)
         // Quien lo corta es macOS; esto solo pone al día el botón.
         awakeEnd = Task { [weak self] in
             try? await Task.sleep(for: .seconds(seconds), tolerance: .seconds(1))

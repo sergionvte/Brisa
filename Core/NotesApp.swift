@@ -311,8 +311,7 @@ enum NotesApp {
 
     static func literal(_ text: String) -> String {
         // Los separadores no pueden venir dentro del texto.
-        let clean = text.filter { $0 != "\u{1F}" && $0 != "\u{1E}" }
-        return "\"" + clean.replacing("\\", with: "\\\\").replacing("\"", with: "\\\"") + "\""
+        "\"" + text.replacingScalars { ["\u{1F}": "", "\u{1E}": "", "\\": "\\\\", "\"": "\\\""][$0] } + "\""
     }
 
     /// El guion va por la entrada y no como argumento: los argumentos los puede leer cualquier otra app.

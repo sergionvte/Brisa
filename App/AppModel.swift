@@ -11,6 +11,14 @@ final class AppModel {
     private(set) var isWorking = false
     private(set) var hasScanned = false
     private(set) var hasFullDiskAccess = false
+    /// Mientras se limpia: lo que se vaya de la lista se va con el viento.
+    private(set) var isCleaning = false
+    /// La app que se está desinstalando, por lo mismo.
+    private(set) var leaving: InstalledApp.ID?
+    /// Se pidió cerrarla desde Limpiar y sigue abierta.
+    private(set) var stubborn: pid_t?
+    /// Lo marca Proyectos mientras lleva carpetas a la papelera.
+    var isRemovingFolders = false
     private(set) var report: CleanupReport?
     /// Lo que paró la última limpieza antes de empezar.
     private(set) var stopped: [CleanupReport.Failure] = []
@@ -63,6 +71,12 @@ final class AppModel {
 
     /// "com.spotify.client" no le dice nada a casi nadie; "Spotify" sí.
     private nonisolated static func withReadableName(_ item: CleanupItem) -> CleanupItem {
+        // Su app ya no está para preguntarle el nombre: se saca del identificador, que se queda en el detalle.
+        if item.category == .orphans {
+            var item = item
+            (item.name, item.detail) = (Orphans.readableName(item.name), "\(item.name)\n\(item.detail)")
+            return item
+        }
         guard item.name.split(separator: ".").count >= 3,
               let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: item.name) else { return item }
         var item = item
@@ -84,8 +98,8 @@ final class AppModel {
     func cleanSelection() async {
         let chosen = selectedItems
         guard !isWorking, !chosen.isEmpty else { return }
-        isWorking = true
-        defer { isWorking = false }
+        (isWorking, isCleaning) = (true, true)
+        defer { (isWorking, isCleaning) = (false, false) }
         dismissReport()
         let home = home
         let problems = await Task.detached(priority: .userInitiated) { [running] in
@@ -120,8 +134,9 @@ final class AppModel {
     /// Cierre normal, porque puede pedir que guardes. Al cerrarse vuelve a mirar, sin tocar lo que hubiera marcado.
     func quit(_ app: NSRunningApplication) async {
         guard !isWorking else { return }
+        stubborn = nil
         app.terminate()
-        guard await app.hasQuit(within: 10) else { return }
+        guard await app.hasQuit(within: 10) else { return stubborn = app.processIdentifier }
         let kept = selection, wasReady = Set(items.filter { $0.blockedReason == nil }.map(\.id))
         await scan()
         // Lo que acaba de quedar libre viene marcado solo si no hay riesgo.
@@ -164,6 +179,8 @@ final class AppModel {
         guard app.bundleID != Bundle.main.bundleIdentifier else { return .init(title: String(localized: "Brisa no puede desinstalarse a sí misma.")) }
         guard !isOpen(app) else { return .init(title: String(localized: "\(app.name) está abierta. Ciérrala y vuelve a intentarlo.")) }
         let uninstaller = Uninstaller(home: home)
+        leaving = app.id
+        defer { leaving = nil }
         let result = await Task.detached { Result { try uninstaller.uninstall(app, leftovers: leftovers) } }.value
         switch result {
         case .success(let failures):
@@ -182,4 +199,13 @@ struct UninstallOutcome {
     /// Restos que no se pudieron mover.
     var failures: [String] = []
     var isDone = false
+}
+
+/// Qué ofrecen Inicio y el panel. `review`: poco que limpiar sin pensar, pero mucho que quizá sobre.
+enum Offer {
+    case looking, safe, review, upToDate
+
+    @MainActor init(_ model: AppModel) {
+        self = !model.hasScanned ? .looking : model.isWorthCleaning ? .safe : model.split.review.bytes >= 1_000_000_000 ? .review : .upToDate
+    }
 }

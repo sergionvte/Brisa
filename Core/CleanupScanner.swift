@@ -22,10 +22,13 @@ struct CleanupScanner: Sendable {
                 guard bytes >= Self.minimumBytes else { continue }
                 let name = url.lastPathComponent
                 let isArchive = root == SafetyPolicy.archivesRoot
+                // Aquí muchos programas de terminal guardan también claves de acceso y modelos: ni marcado ni sin papelera.
+                let isMixed = root == ".cache"
                 items.append(CleanupItem(
-                    name: name, detail: isArchive ? String(localized: "Versiones archivadas: sirven para leer los fallos de lo ya publicado") : "~/" + root, bytes: bytes, category: category, target: .file(url),
+                    name: name, detail: isArchive ? String(localized: "Versiones archivadas: sirven para leer los fallos de lo ya publicado") 
+                        : isMixed ? String(localized: "~/.cache: puede guardar claves o modelos descargados") : "~/" + root, bytes: bytes, category: category, target: .file(url),
                     blockedReason: Self.blockedReason(folder: name, category: category, running: running),
-                    needsThought: isArchive))
+                    needsThought: isArchive || isMixed))
             }
         }
         for (root, name) in SafetyPolicy.singleFolders {

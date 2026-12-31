@@ -94,7 +94,8 @@ struct MenuOrganizePage: View {
                 if quick.step.hasGust { FinishGust(turn: turn, isPartial: !isWhole) } else { Stopped() }
             } details: {
                 if !restored.failures.isEmpty { NameList(title: String(localized: "No se pudo mover:"), names: restored.failures) }
-                if !restored.missing.isEmpty { NameList(title: String(localized: "Ya no estaban donde los dejó Brisa:"), names: restored.missing) }
+                if !restored.missing.isEmpty { NameList(title: restored.missingTitle, names: restored.missing) }
+                if !restored.renamed.isEmpty { NameList(title: String(localized: "Su nombre ya estaba ocupado:"), names: restored.renamedLines) }
             } buttons: {
                 if !restored.failures.isEmpty { retry(undo) }
                 showInFinder
@@ -174,7 +175,7 @@ private struct MenuReview: View {
 
     var body: some View {
         let largest = Double(groups.map(\.moves.count).max() ?? 1)
-        MenuHeading(title: title, line: store.isWorking ? String(localized: "Brisa ya está ordenando.") : String(localized: "No se sobrescribe nada."))
+        MenuHeading(title: title, line: store.isWorking ? String(localized: "Brisa ya está ordenando.") : String(localized: "No se sobrescribe nada y se puede deshacer."))
             .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 4)
         ScrollView {
             LazyVStack(spacing: 0) {
@@ -266,7 +267,7 @@ private struct NameList: View {
         HStack(alignment: .top, spacing: 10) {
             CautionIcon(size: 15).frame(height: 16)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).lettering(.strong)
+                Text(title).lettering(.strong).fixedSize(horizontal: false, vertical: true)
                 ForEach(Array(names.prefix(3).enumerated()), id: \.offset) { Text($1).lineLimit(1).truncationMode(.middle).help($1) }
                 if names.count > 3 { Text("y \(names.count - 3) más").help(names.dropFirst(3).prefix(30).joined(separator: "\n")) }
             }

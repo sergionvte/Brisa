@@ -17,6 +17,7 @@ struct OverviewView: View {
                     VStack(alignment: .leading, spacing: 10) {
                         DiskLine()
                         if let title = link(offer) { more(title) { openClean(showsReview: model.split.review.bytes > 0) } }
+                        if model.hasScanned && !model.hasFullDiskAccess { more(String(localized: "No puedo ver la papelera")) { openClean(showsReview: false) } }
                     }
                     folders
                     StatusBlock {
@@ -96,15 +97,6 @@ struct OverviewView: View {
     }
 }
 
-/// Qué ofrece Inicio. `review`: poco que limpiar sin pensar, pero mucho que quizá sobre.
-private enum Offer {
-    case looking, safe, review, upToDate
-
-    @MainActor init(_ model: AppModel) {
-        self = !model.hasScanned ? .looking : model.isWorthCleaning ? .safe : model.split.review.bytes >= 1_000_000_000 ? .review : .upToDate
-    }
-}
-
 /// Lo que se limpiaría, por partes, y su único botón. Aquí no se borra nada: lleva a Limpiar.
 private struct HomeColumn: View {
     @Environment(AppModel.self) private var model
@@ -124,7 +116,7 @@ private struct HomeColumn: View {
                     ForEach(parts, id: \.category) { part in
                         VStack(alignment: .leading, spacing: 7) {
                             HStack(alignment: .firstTextBaseline, spacing: 8) {
-                                Text(part.category.title).fixedSize(horizontal: false, vertical: true)
+                                Text(part.category.title(isReview: offer == .review)).fixedSize(horizontal: false, vertical: true)
                                 Spacer(minLength: 0)
                                 Text(part.bytes.asSize).lettering(.strong).fixedSize()
                             }

@@ -73,7 +73,7 @@ struct DevelopView: View {
             else if available.isEmpty { (String(localized: "Nada que quitar"), nil, false) }
             else if renewable.isEmpty { (String(localized: "Solo hay historial de Git"), nil, false) }
             else if isMeasuring(folders) { (String(localized: "Midiendo carpetas…"), nil, true) }
-            else { (String(localized: "\(total(renewable).asSize) que se vuelven a crear"), nil, false) }
+            else { (String(localized: "Puedes quitar \(total(renewable).asSize)"), nil, false) }
         } else { (root.path == Self.home.path ? String(localized: "Buscando en toda tu carpeta…") : String(localized: "Buscando en \(rootName)…"), nil, true) }
         return VStack(alignment: .leading, spacing: 12) {
             PageHeader(title: title, line: line, isBusy: isBusy) {
@@ -167,8 +167,9 @@ struct DevelopView: View {
     private func remove() async {
         let finder = finder, chosen = chosen
         guard !isRemoving, !chosen.isEmpty else { return }
-        isRemoving = true
-        defer { isRemoving = false }
+        // Actualizar Brisa espera a que esto acabe.
+        (isRemoving, AppModel.shared.isRemovingFolders) = (true, true)
+        defer { (isRemoving, AppModel.shared.isRemovingFolders) = (false, false) }
         (report, stopped) = (nil, [])
         let problems = await Task.detached(priority: .userInitiated) {
             chosen.map { finder.remove([$0], trash: FileOperations.dryRun.trash).failures.first?.message }

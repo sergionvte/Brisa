@@ -400,8 +400,11 @@ struct Wind: Transition {
             return .init(CGAffineTransform(translationX: distance, y: -9 * lift).rotated(by: -0.025 * lift))
         }
     }
-    /// De arriba abajo, una detrás de otra.
-    static func leaving(_ index: Int) -> some Transition { Wind().animation(.timingCurve(0.5, 0, 0.8, 0.4, duration: 0.23).delay(Double(index) * 0.055)) }
+    /// De arriba abajo, una detrás de otra. Solo lo que se ha pedido quitar, y nunca con «Reducir movimiento»: esta animación no depende de la del cambio.
+    @MainActor static func leaving(_ index: Int, isAsked: Bool = true) -> AnyTransition {
+        guard isAsked, !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return .identity }
+        return AnyTransition(Wind().animation(.timingCurve(0.5, 0, 0.8, 0.4, duration: 0.23).delay(Double(index) * 0.055)))
+    }
     /// El hueco se cierra cuando ya se han ido.
     @MainActor static var gap: Animation? { NSWorkspace.shared.accessibilityDisplayShouldReduceMotion ? nil : .smooth(duration: 0.2).delay(0.36) }
 }

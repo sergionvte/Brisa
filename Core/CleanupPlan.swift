@@ -37,7 +37,10 @@ struct CleanupPlan: Equatable, Sendable {
     let action: String
 
     var title: String? { freed == 0 ? String(localized: "\(trashed.asSize) irán a la papelera") : nil }
-    var note: String { freed == 0 ? String(localized: "El espacio se libera cuando la vacíes.") : String(localized: "Se borra al momento, sin pasar por la papelera.") }
+    var note: String {
+        if freed == 0 { return String(localized: "El espacio se libera cuando la vacíes.") }
+        return trashed == 0 ? String(localized: "Se borra al momento, sin pasar por la papelera.") : String(localized: "Lo que va a la papelera se puede recuperar; lo demás se borra al momento.")
+    }
     var isDanger: Bool { risks.contains(where: \.isDanger) }
 
     /// Nulo sin nada marcado.
@@ -85,9 +88,11 @@ extension Cleaner {
 
 extension GitState {
     var summary: String {
+        if isUnknown { return String(localized: "Git no responde: no sé si está todo subido") }
         var parts: [String] = []
         if changes > 0 { parts.append(changes == 1 ? String(localized: "1 archivo con cambios") : String(localized: "\(changes) archivos con cambios")) }
         if !hasRemote { parts.append(String(localized: "sin copia en un servidor")) } else if unpushed > 0 { parts.append(unpushed == 1 ? String(localized: "1 commit sin subir") : String(localized: "\(unpushed) commits sin subir")) }
+        if stashes > 0 { parts.append(stashes == 1 ? String(localized: "1 cambio guardado (stash)") : String(localized: "\(stashes) cambios guardados (stash)")) }
         return parts.isEmpty ? String(localized: "Todo subido") : parts.joined(separator: ", ").capitalizedFirst
     }
 }

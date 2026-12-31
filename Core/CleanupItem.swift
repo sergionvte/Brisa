@@ -23,7 +23,7 @@ struct CleanupItem: Identifiable, Hashable, Sendable {
     }
 
     var name: String
-    let detail: String
+    var detail: String
     let bytes: Int64
     let category: CleanupCategory
     let target: Target
@@ -53,6 +53,8 @@ struct RunningApp: Hashable, Sendable {
         return running.contains { app in
             // "com.google.Chrome" guarda en la carpeta del fabricante, "Google".
             if app.bundleID.lowercased().split(separator: ".").dropFirst().first.map(String.init) == folder { return true }
+            // Y Brave ("com.brave.Browser"), en "BraveSoftware".
+            if folder == "bravesoftware", app.bundleID.lowercased().hasPrefix("com.brave.") { return true }
             return [app.bundleID, app.name].map { $0.lowercased() }.contains { key in
                 !key.isEmpty && (folder == key || [".", "-", " ", "_"].contains { folder.hasPrefix(key + $0) })
             }

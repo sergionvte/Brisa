@@ -33,7 +33,7 @@ struct AppsView: View {
                 ContentUnavailableView.search(text: search).card()
             } else if !apps.isEmpty {
                 // Filas propias: `List` pinta la selección con el acento y no deja cambiarla.
-                LazyVStack(spacing: 0) { ForEach(apps) { row($0, isChosen: $0.id == chosenID).transition(Wind.leaving(0)) } }
+                LazyVStack(spacing: 0) { ForEach(apps) { row($0, isChosen: $0.id == chosenID).transition(Wind.leaving(0, isAsked: $0.id == model.leaving)) } }
                     .rowsCard()
                     .focusable().focusEffectDisabled().focused($isListFocused)
                     .overlay { if chosen == nil { KeyboardRing(isFocused: isListFocused, radius: 20) } }
@@ -118,6 +118,7 @@ private struct UninstallColumn: View {
 
     @ViewBuilder private func forecast(_ app: InstalledApp) -> some View {
         Text("\(app.name) irá a la papelera").lettering(.title).fixedSize(horizontal: false, vertical: true).accessibilityAddTraits(.isHeader)
+        Text("El espacio se libera cuando la vacíes.").foregroundStyle(Palette.muted)
         if isOpen {
             ColumnBox {
                 Text("\(app.name) está abierta. Ciérrala antes de desinstalarla.")

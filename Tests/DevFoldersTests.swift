@@ -61,6 +61,53 @@ final class DevFoldersTests: XCTestCase {
         XCTAssertNil(try found()["copia/.git"], "el .git de una copia de trabajo es un archivo")
     }
 
+    /// Con un servidor que ya lo tiene todo, para contar solo lo que se perdería.
+    func testCountsWorkOutsideTheBranches() throws {
+        func state() throws -> GitState? { try found()["repo/.git"]?.git }
+        try write("Dev/repo/a.txt")
+        try git("init", "-q")
+        XCTAssertEqual(try state(), GitState(changes: 1, hasRemote: false), "Sin ningún commit todavía")
+        try git("add", "."); try git("commit", "-qm", "a")
+        XCTAssertEqual(try Shell.run("/usr/bin/git", ["init", "-q", "--bare", home.appending(path: "servidor").path]).status, 0)
+        try git("remote", "add", "origin", home.appending(path: "servidor").path)
+        try git("push", "-q", "origin", "HEAD")
+        XCTAssertEqual(try state(), GitState())
+        XCTAssertEqual(try state()?.hasUnsavedWork, false)
+
+        try git("checkout", "-q", "--detach"); try write("Dev/repo/b.txt"); try git("add", "."); try git("commit", "-qm", "b")
+        XCTAssertEqual(try state(), GitState(unpushed: 1), "La HEAD suelta")
+        try git("tag", "v1"); try git("checkout", "-q", "-")
+        XCTAssertEqual(try state(), GitState(unpushed: 1), "Una etiqueta")
+        try git("tag", "-d", "v1")
+        XCTAssertEqual(try state(), GitState())
+
+        try Data("cambio".utf8).write(to: home.appending(path: "Dev/repo/a.txt"))
+        try git("stash", "-q")
+        XCTAssertEqual(try state(), GitState(stashes: 1))
+        XCTAssertEqual(try state()?.hasUnsavedWork, true)
+    }
+
+    /// Si Git no puede mirar, no se da nada por subido ni por recreable.
+    func testABrokenRepositoryIsNeverTakenAsSafe() throws {
+        try write("Dev/repo/go.mod"); try write("Dev/repo/vendor/modules.txt")
+        try git("init", "-q"); try git("add", "."); try git("commit", "-qm", "a")
+        try Data("[roto".utf8).write(to: home.appending(path: "Dev/repo/.git/config"))
+        XCTAssertEqual(try found()["repo/.git"]?.git, GitState(isUnknown: true))
+        XCTAssertNil(try found()["repo/vendor"])
+    }
+
+    func testCommandsWithInputNeverHang() throws {
+        let big = Data(repeating: 65, count: 1 << 20)
+        XCTAssertEqual(try Shell.run("/usr/bin/true", [], input: big).status, 0, "Acaba sin leerlo")
+        XCTAssertEqual(try Shell.run("/bin/cat", [], input: big).output, big)
+        let noisy = try Shell.run("/bin/sh", ["-c", "head -c 300000 /dev/zero | tr '\\0' x >&2; echo fin"], input: Data())
+        XCTAssertEqual(noisy.errors.count, 300_000)
+        XCTAssertEqual(String(decoding: noisy.output, as: UTF8.self), "fin\n")
+        let start = Date.now
+        XCTAssertNotEqual(try Shell.run("/bin/sleep", ["20"], input: Data(), limit: 0.3).status, 0)
+        XCTAssertLessThan(Date.now.timeIntervalSince(start), 5)
+    }
+
     func testCanRemoveIsCheckedAgainAndLimitedToHome() throws {
         try write("Dev/rs/Cargo.toml"); try write("Dev/rs/target/x"); try write("Library/rs/Cargo.toml"); try write("Library/rs/target/x")
         try write(".git/HEAD"); try write("go/pkg/mod/x"); try write("Dev/enlace/Cargo.toml")

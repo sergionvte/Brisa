@@ -278,7 +278,7 @@ private struct ZoneButton: View {
                 HStack(spacing: 6) {
                     if let arrow = zone.arrow { Image(systemName: arrow).font(.system(size: 11, weight: .semibold)) } else if isEmpty { Image(systemName: "plus").font(.system(size: 11, weight: .semibold)) }
                     if slot.isOwn { Circle().fill(theme.accent).frame(width: 6, height: 6) }
-                    Text(slot.name ?? (isEmpty && zone.arrow == nil ? String(localized: "Elegir") : slot.off.title))
+                    Text(slot.name ?? (isEmpty ? String(localized: "Elegir") : slot.off.title))
                         .font(.system(size: zone.arrow == nil ? 13 : 12, weight: isOn ? .semibold : .regular)).lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.center)
                     Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
                 }

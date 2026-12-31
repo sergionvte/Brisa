@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 
 /// Atajo para cambiar de ventana: una tecla con ⌘, ⌥ o ⌃, que es la que se mantiene. Mayúsculas queda libre: va hacia atrás.
 struct SwitchShortcut: Equatable, Sendable {
-    enum Problem: Equatable { case needsModifier, usesShift, taken }
+    enum Problem: Equatable { case needsModifier, usesShift, usedByApps, taken }
 
     var keyCode: UInt16
     var modifiers: NSEvent.ModifierFlags
@@ -20,9 +20,11 @@ struct SwitchShortcut: Equatable, Sendable {
     /// El carácter solo es para enseñarlo.
     static func == (one: Self, other: Self) -> Bool { one.keyCode == other.keyCode && one.modifiers == other.modifiers }
 
-    static func problem(modifiers: NSEvent.ModifierFlags, isTaken: Bool = false) -> Problem? {
+    static func problem(modifiers: NSEvent.ModifierFlags, character: String = "", isTaken: Bool = false) -> Problem? {
         if modifiers.isDisjoint(with: holdable) { return .needsModifier }
         if modifiers.contains(.shift) { return .usesShift }
+        // ⌘C, ⌘Q o ⌘W dejarían de funcionar en todas las apps. Las teclas que no escriben (Tab, F5, flechas) sí valen.
+        if modifiers.intersection(holdable) == .command, let letter = character.unicodeScalars.first, letter.value > 0x20, letter.value != 0x7F, !(0xF700...0xF8FF).contains(letter.value) { return .usedByApps }
         return isTaken ? .taken : nil
     }
 
@@ -63,10 +65,12 @@ struct SwitchShortcut: Equatable, Sendable {
         var list: Unmanaged<CFArray>?
         guard !replacesSystem, CopySymbolicHotKeys(&list) == noErr, let keys = list?.takeRetainedValue() as? [[String: Any]] else { return false }
         return keys.contains {
-            $0[kHISymbolicHotKeyEnabled as String] as? Bool == true && $0[kHISymbolicHotKeyCode as String] as? Int == Int(keyCode)
-                && $0[kHISymbolicHotKeyModifiers as String] as? Int == carbonModifiers
+            $0[kHISymbolicHotKeyEnabled as String] as? Bool == true
+                && clashes(code: $0[kHISymbolicHotKeyCode as String] as? Int ?? -1, modifiers: $0[kHISymbolicHotKeyModifiers as String] as? Int ?? 0)
         }
     }
+    /// También con Mayúsculas, que es la de ir hacia atrás. Las flechas y las de función traen marcas de más, que no cuentan.
+    func clashes(code: Int, modifiers: Int) -> Bool { code == Int(keyCode) && modifiers & (controlKey | optionKey | cmdKey) == carbonModifiers }
 }
 
 /// El orden de las ventanas: primero la que se usó hace menos.
@@ -81,12 +85,15 @@ struct RecentWindows {
     /// `visible` va de delante atrás. Entre las que están a la vista manda ese orden, que es exacto; el historial decide
     /// dónde encajan las de otros escritorios y las minimizadas. Olvida las que ya no existen.
     mutating func order(visible: [CGWindowID], others: [CGWindowID]) -> [CGWindowID] {
-        let onScreen = Set(visible), all = onScreen.union(others)
+        // Una repetida haría buscar más ventanas de las que hay.
+        var seen: Set<CGWindowID> = []
+        let visible = visible.filter { seen.insert($0).inserted }, others = others.filter { seen.insert($0).inserted }
+        let onScreen = Set(visible), all = seen
         history.removeAll { !all.contains($0) }
         let known = Set(history)
         let slots = history + visible.filter { !known.contains($0) } + others.filter { !known.contains($0) }
         var next = visible.makeIterator()
-        history = slots.map { onScreen.contains($0) ? next.next()! : $0 }
+        history = slots.map { onScreen.contains($0) ? next.next() ?? $0 : $0 }
         return history
     }
 }

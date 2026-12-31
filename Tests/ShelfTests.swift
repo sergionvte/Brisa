@@ -62,7 +62,15 @@ import XCTest
         shelf.remove(Set(before.map(\.id)))
         shelf.undo()
         XCTAssertEqual(shelf.items, before)
-        // Solo una vez, y sin repetir lo que se haya vuelto a añadir entretanto.
+        // Paso a paso, hasta el principio.
+        for item in before { shelf.remove([item.id]) }
+        for left in 1...5 {
+            shelf.undo()
+            XCTAssertEqual(shelf.items.count, left)
+        }
+        XCTAssertEqual(shelf.items, before)
+        XCTAssertTrue(shelf.removed.isEmpty)
+        // Ni una más, y sin repetir lo que se haya vuelto a añadir entretanto.
         shelf.undo()
         shelf.remove([before[0].id])
         await shelf.add([before[0].url])
@@ -107,6 +115,31 @@ import XCTest
         chosen.startSweep(adding: false)
         chosen.sweep([all[0]], command: false)
         XCTAssertEqual(chosen.ids, [all[0]])
+    }
+
+    /// Tres por fila: 0 1 2, 3 4 5, 6 7.
+    func testArrowsMoveThroughTheGrid() {
+        let all = (0..<8).map { _ in UUID() }
+        var chosen = ShelfSelection()
+        func go(_ step: Int, extends: Bool = false) -> [Int] {
+            _ = chosen.step(step, in: all, columns: 3, extends: extends)
+            return all.indices.filter { chosen.ids.contains(all[$0]) }
+        }
+        XCTAssertEqual(go(1), [0], "Sin nada elegido, la primera")
+        XCTAssertEqual(go(-1), [0])
+        XCTAssertEqual(go(-3), [0])
+        XCTAssertEqual(go(1), [1])
+        XCTAssertEqual(go(3), [4])
+        XCTAssertEqual(go(1), [5])
+        XCTAssertEqual(go(3), [7], "Debajo no hay: la última")
+        XCTAssertEqual(go(3), [7])
+        XCTAssertEqual(go(-3), [4])
+        XCTAssertEqual(go(1, extends: true), [4, 5])
+        XCTAssertEqual(go(-3, extends: true), [2, 3, 4])
+        XCTAssertEqual(go(1), [3])
+        chosen.clear()
+        XCTAssertEqual(go(-1), [7], "Hacia atrás, por el final")
+        XCTAssertNil(chosen.step(1, in: [], columns: 3, extends: false))
     }
 
     func testTheSweepTouchesTheRightOnes() {

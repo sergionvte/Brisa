@@ -4,11 +4,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [2.3.0]
 
-The file shelf is now called Pocket. It opens by itself, and you select several files in it as in Finder.
+The file shelf is now called Pocket. It opens by itself, and you select several files in it as in Finder. This version also protects your data better and fixes what a full review of the app found.
 
 ### Added
+- In the pocket, choose files with the arrows, open them with Return and add the ones you’ve copied in Finder with ⌘V.
+- Check or uncheck a box in an edge note with ⇧⌘U, also with VoiceOver.
+- Organize also recognizes PHP, Java, .NET and Flutter projects.
 - Select several files in the pocket as in Finder: draw a box from any gap, or click with ⌘ or ⇧. Drag one of them to take them all, or use the “Take out” button. ⌘A selects all, Esc clears the selection and Delete removes them from the pocket, never from your Mac.
-- Undo what you remove from the pocket, with ⌘Z or the “Undo” button, while it’s open.
+- Undo what you remove from the pocket, step by step, with ⌘Z or the “Undo” button, while it’s open.
 - Copy files from the pocket with ⌘C to paste them in a folder, an email or a chat, without dragging. Also with VoiceOver.
 - Hold the pointer over a file to read its full name and folder.
 
@@ -20,6 +23,27 @@ The file shelf is now called Pocket. It opens by itself, and you select several 
 - A file you drop again moves to the front, and the pocket tells you it was already there.
 - Files deleted while the pocket is open are marked when you come back to it.
 - If you have a pinned note, the note stays, and you can drop files on the “Pocket” tab.
+- `~/.cache` is no longer selected and goes to the Trash instead of being deleted: some tools keep keys and downloaded models there.
+- The switch windows shortcut no longer accepts ⌘ alone with a letter, a number or a sign, because it took ⌘C or ⌘Q away from every app.
+- The menu bar panel offers the same as Home when there’s little to clean but a lot to review.
+- Leftovers from uninstalled apps show the app’s name, and Xcode’s archived versions have their own name.
+- Utilities, Settings and the longest titles fit in the smallest window, also in English.
+
+### Fixed
+- A damaged or unreadable notes, pocket or history file is set aside instead of being overwritten, and one damaged note no longer takes the rest with it. If a note can’t be saved, Brisa says so and tries again.
+- A note could appear several times in the Notes app when Notes created it without answering.
+- Git history: stashed changes, tags and commits outside any branch count as work you’d lose, and if Git can’t answer Brisa no longer says that everything is pushed.
+- Files that have just been copied with an old date are no longer offered as temporary.
+- Organize no longer accepts a folder inside a project. Undo works for each folder, says what couldn’t come back or came back with another name, and also removes folders where Finder has left its hidden file.
+- Deleting at the start of a list line removes the whole mark, pasted lists don’t repeat it, line breaks from other systems no longer break the note, and numbers from 100 on are no longer cut off.
+- Emptying a synced note says that it’s still the same in Notes, and offers to delete it there.
+- Changing whether the display can turn off no longer restarts the time left in “Keep awake”.
+- Removing an app from the trackpad edges no longer turns the utility on.
+- Locking the keyboard explains which permission is missing.
+- Switching windows could quit Brisa if macOS listed the same window twice.
+- When an app doesn’t quit from Clean, Brisa tells you.
+- With “Reduce motion”, rows no longer fly away, and searching for an app or scanning again no longer animates them.
+- Updating waits for project folders to finish being removed.
 
 ## [2.2.0]
 

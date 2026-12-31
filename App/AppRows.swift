@@ -59,7 +59,7 @@ struct HeldApps<Content: View>: View {
 extension View {
     /// Al irse de la lista, solo se la lleva el viento si se ha pedido cerrarla aquí: las demás se van sin moverse.
     func leaves(_ item: AppItem) -> some View {
-        transition(Monitor.shared.asked.contains(item.id) ? AnyTransition(Wind.leaving(0)) : .identity)
+        transition(Wind.leaving(0, isAsked: Monitor.shared.asked.contains(item.id)))
     }
     /// El botón de una app: mientras tenga el foco, la lista no se mueve.
     func holds(_ item: AppItem, in shown: ShownApps) -> some View { focused(shown.focused, equals: item.id).spoken(item, in: shown) }

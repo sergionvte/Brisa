@@ -108,12 +108,14 @@ struct KnownFolder: Identifiable, Hashable, Sendable {
 
     // Hay que llamarlas desde un `Task` y no desde `.task`, que se cancela al cerrar el panel.
 
-    /// Lo que se puede deshacer aquí: lo de esta visita o, si no, lo último que se ordenó, si fue en esta carpeta.
+    /// Lo que se puede deshacer aquí: lo de esta visita o, si no, lo último que se ordenó en esta carpeta.
     var undoable: OrganizerSession? {
         guard let quick else { return nil }
         if let id = quick.session { return history.first { $0.id == id } }
-        return history.last.flatMap { $0.folder.isSamePlace(as: quick.folder.url) ? $0 : nil }
+        return last(in: quick.folder.url)
     }
+    /// Lo último que se ordenó en esa carpeta.
+    func last(in folder: URL) -> OrganizerSession? { history.last { $0.folder.isSamePlace(as: folder) } }
 
     /// Lee la carpeta y simula el resultado, sin mover nada. Es lo que puede hacer que macOS pida permiso.
     func prepare(_ folder: KnownFolder) async {

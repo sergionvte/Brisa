@@ -413,8 +413,9 @@ struct SwitcherView: View {
                 Spacer(minLength: 0)
                 if isChosen {
                     Button("Cerrar ventana", systemImage: "xmark") { close(index) }
-                        .labelStyle(.iconOnly).font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18).contentShape(.rect)
-                        .buttonStyle(.plain).help("Cerrar ventana")
+                        .labelStyle(.iconOnly).font(.system(size: 9, weight: .bold)).frame(width: 18, height: 18)
+                        // Se pulsa en 24 aunque se vea en 18: alrededor, un clic cambia de ventana.
+                        .contentShape(Rectangle().inset(by: -3)).buttonStyle(.plain).help("Cerrar ventana")
                 }
             }
             .frame(width: width, height: SwitcherGrid.header - 6).padding(.bottom, 6)
@@ -454,9 +455,10 @@ struct ShortcutField: View {
                 Text("Atajo").accessibilityHidden(true)
                 Button(monitor == nil ? utilities.switcherShortcut.title : String(localized: "Pulsa el atajo…")) { if monitor == nil { listen() } else { finish() } }
                     .buttonStyle(.pill).accessibilityLabel("Atajo").accessibilityValue(utilities.switcherShortcut.title)
-                if monitor != nil { Text("Esc para dejarlo como está").foregroundStyle(Palette.muted) } else if utilities.switcherShortcut != .commandTab {
-                    Button("Volver a ⌘ Tab") { (utilities.switcherShortcut, problem) = (.commandTab, nil) }.buttonStyle(.inlinePill)
-                }
+            }
+            // Debajo: en la columna no caben los dos.
+            if monitor != nil { Text("Esc para dejarlo como está").foregroundStyle(Palette.muted) } else if utilities.switcherShortcut != .commandTab {
+                Button("Volver a ⌘ Tab") { (utilities.switcherShortcut, problem) = (.commandTab, nil) }.buttonStyle(.pill)
             }
             if let problem { Text(text(problem)).foregroundStyle(Palette.danger).fixedSize(horizontal: false, vertical: true) }
         }
@@ -477,7 +479,7 @@ struct ShortcutField: View {
     private func pressed(_ code: UInt16, _ flags: NSEvent.ModifierFlags, _ character: String) {
         if Int(code) == kVK_Escape && flags.isDisjoint(with: SwitchShortcut.holdable) { return finish() }
         let new = SwitchShortcut(keyCode: code, modifiers: flags, character: character)
-        problem = SwitchShortcut.problem(modifiers: flags, isTaken: new.isTakenBySystem)
+        problem = SwitchShortcut.problem(modifiers: flags, character: character, isTaken: new.isTakenBySystem)
         guard problem == nil else { return }
         utilities.switcherShortcut = new
         finish()
@@ -494,6 +496,7 @@ struct ShortcutField: View {
         switch problem {
         case .needsModifier: String(localized: "Añade ⌘, ⌥ o ⌃: es la tecla que se mantiene mientras eliges.")
         case .usesShift: String(localized: "Sin Mayúsculas: sirve para ir hacia atrás.")
+        case .usedByApps: String(localized: "Con ⌘ sola, esa tecla es de las apps, como ⌘C para copiar. Añade ⌥ o ⌃.")
         case .taken: String(localized: "macOS ya usa ese atajo. Prueba con otro.")
         }
     }

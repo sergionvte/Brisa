@@ -45,6 +45,7 @@ extension [NoteRun] {
 enum NoteText {
     static let open = "☐ ", done = "☑ ", bullet = "• ", dash = "⁃ ", number = "⒈ "
     static let marks = [open, done, bullet, dash, number]
+    static func isOddBreak(_ letter: Unicode.Scalar) -> Bool { ["\r", "\u{2028}", "\u{2029}"].contains(letter) }
     /// Lo que ocupa una foto o una tabla.
     static let object: Character = "\u{FFFC}"
 
@@ -63,7 +64,20 @@ enum NoteText {
     static func isBox(_ mark: String?) -> Bool { mark == open || mark == done }
 
     static func hasLists(_ text: String) -> Bool { text.split(separator: "\n").contains { lead(of: $0) != nil } }
-    static func hasBoxes(_ text: String) -> Bool { text.split(separator: "\n").contains { isBox(lead(of: $0)?.mark) } }
+    /// Se pregunta a cada letra: busca el símbolo, que es rápido, y solo repasa líneas hasta la primera.
+    static func hasBoxes(_ text: String) -> Bool {
+        var text = text
+        // «☐» y «☑» empiezan igual.
+        guard text.withUTF8({ memmem($0.baseAddress, $0.count, [0xE2, 0x98] as [UInt8], 2) != nil }) else { return false }
+        var rest = text[...]
+        while !rest.isEmpty {
+            let end = rest.utf8.firstIndex(of: 10)
+            if isBox(lead(of: rest[..<(end ?? rest.endIndex)])?.mark) { return true }
+            guard let end else { break }
+            rest = rest[rest.utf8.index(after: end)...]
+        }
+        return false
+    }
     /// Se ha marcado o desmarcado algo, sin escribir.
     static func onlyMarksDiffer(_ a: String, _ b: String) -> Bool { a != b && a.replacing("☑", with: "☐") == b.replacing("☑", with: "☐") }
 
@@ -150,7 +164,7 @@ struct NotePatch {
         func matches(_ a: NoteRow, _ b: NoteRow) -> Bool { a.level == b.level && (a.list == b.list || a.isBox && b.isBox) }
 
         var i = 0, j = 0
-        for (nextI, nextJ) in Self.common(old.map(\.text), new.map(\.text)) + [(old.count, new.count)] {
+        for (nextI, nextJ) in Self.common(old.map { Array($0.text.utf16) }, new.map { Array($0.text.utf16) }) + [(old.count, new.count)] {
             let gone = old[i..<nextI], came = new[j..<nextJ]
             if gone.isEmpty, let first = came.first {
                 // En el lado de la lista a la que pertenece.
@@ -193,12 +207,12 @@ struct NotePatch {
         }
     }
 
-    /// Las parejas que no cambian, en orden.
-    private static func common(_ old: [String], _ new: [String]) -> [(Int, Int)] {
+    /// Las parejas que no cambian, en orden. Se comparan letra a letra: para `String`, dos formas de escribir «é» son iguales.
+    private static func common(_ old: [[UInt16]], _ new: [[UInt16]]) -> [(Int, Int)] {
         let change = new.difference(from: old), removed = Set(change.removals.map(Self.offset)), added = Set(change.insertions.map(Self.offset))
         return Array(zip(old.indices.filter { !removed.contains($0) }, new.indices.filter { !added.contains($0) }))
     }
-    private static func offset(_ change: CollectionDifference<String>.Change) -> Int {
+    private static func offset(_ change: CollectionDifference<[UInt16]>.Change) -> Int {
         switch change { case .insert(let offset, _, _), .remove(let offset, _, _): offset }
     }
     /// Palabra a palabra, para no tocar el formato de las que no cambian.
@@ -210,13 +224,14 @@ struct NotePatch {
         }
         let a = split(old), b = split(new)
         var edits: [Edit] = [], i = 0, j = 0, start = 0
-        for (nextI, nextJ) in common(a, b) + [(a.count, b.count)] {
+        for (nextI, nextJ) in common(a.map { Array($0.utf16) }, b.map { Array($0.utf16) }) + [(a.count, b.count)] {
             let gone = a[i..<nextI].joined(), came = b[j..<nextJ].joined()
-            if gone != came {
+            if !gone.utf16.elementsEqual(came.utf16) {
                 // Dentro de la palabra, solo lo que cambia.
-                let head = gone.commonPrefix(with: came, options: .literal), rest = (gone.dropFirst(head.count), came.dropFirst(head.count))
-                let tail = zip(rest.0.reversed(), rest.1.reversed()).prefix { $0 == $1 }.count
-                edits.append(.init(start: start + head.utf16.count, length: rest.0.dropLast(tail).utf16.count, text: String(rest.1.dropLast(tail))))
+                func same(_ pair: (Character, Character)) -> Bool { pair.0.utf16.elementsEqual(pair.1.utf16) }
+                let head = zip(gone, came).prefix(while: same).count, rest = (gone.dropFirst(head), came.dropFirst(head))
+                let tail = zip(rest.0.reversed(), rest.1.reversed()).prefix(while: same).count
+                edits.append(.init(start: start + gone.prefix(head).utf16.count, length: rest.0.dropLast(tail).utf16.count, text: String(rest.1.dropLast(tail))))
             }
             start += gone.utf16.count + (nextI < a.count ? a[nextI].utf16.count : 0)
             (i, j) = (nextI + 1, nextJ + 1)
@@ -274,7 +289,8 @@ enum NoteMarkup {
         return html
     }
     private static func escaped(_ text: String) -> String {
-        text.replacing("&", with: "&amp;").replacing("<", with: "&lt;").replacing(">", with: "&gt;").replacing("\"", with: "&quot;").replacing("  ", with: "&nbsp; ")
+        // Signo a signo: con una tilde suelta detrás, «<» y su tilde son una sola letra y no se encontraría.
+        text.replacingScalars { ["&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;"][$0] }.replacing("  ", with: "&nbsp; ")
     }
 
     /// Lo que se puede hacer con el formato de una nota sin estropearla.
@@ -453,5 +469,14 @@ enum NoteMarkup {
         guard html.utf8.count > 2_000, html.contains("<img") else { return html }
         let parts = html.components(separatedBy: "<img")
         return parts[0] + parts.dropFirst().map { part in "<img" + (part.firstIndex(of: ">").map { String(part[$0...]) } ?? ">") }.joined()
+    }
+}
+
+extension String {
+    /// Nulo deja el signo como está.
+    func replacingScalars(_ change: (Unicode.Scalar) -> String?) -> String {
+        var result = String.UnicodeScalarView()
+        for letter in unicodeScalars { if let new = change(letter) { result.append(contentsOf: new.unicodeScalars) } else { result.append(letter) } }
+        return String(result)
     }
 }

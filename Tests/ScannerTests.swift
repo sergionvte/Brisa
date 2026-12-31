@@ -29,7 +29,10 @@ final class ScannerTests: XCTestCase {
         let byName = Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0) })
         XCTAssertNil(byName["com.apple.helpd"])
         XCTAssertEqual(byName["com.apple.Safari"]?.isSuggested, true)
-        XCTAssertEqual(byName["uv"]?.isSuggested, true)
+        // En ~/.cache conviven cachés con claves y modelos: se elige a mano y va a la papelera.
+        XCTAssertEqual(byName["uv"]?.isSuggested, false)
+        XCTAssertEqual(byName["uv"]?.needsThought, true)
+        XCTAssertEqual(byName["uv"]?.fate, .trashed)
         XCTAssertEqual(byName["_cacache"]?.isSuggested, true)
         XCTAssertNil(byName["otra"])
         XCTAssertEqual(byName["2026-01-01"]?.isSuggested, false)
@@ -44,11 +47,13 @@ final class ScannerTests: XCTestCase {
     func testOnlyOldTemporaryFilesAreOffered() throws {
         let tmp = home.appending(path: "tmp")
         try write("tmp/viejo/a"); try write("tmp/mixto/viejo"); try write("tmp/mixto/nuevo"); try write("tmp/nuevo"); try write("tmp/studentd/a", bytes: 0)
-        let old = [FileAttributeKey.modificationDate: Date.now.addingTimeInterval(-4 * 86_400)]
-        for path in ["studentd/a", "studentd", "viejo/a", "viejo", "mixto/viejo", "mixto"] {
-            try fm.setAttributes(old, ofItemAtPath: tmp.appending(path: path).path)
-        }
-        let policy = SafetyPolicy(home: home, temporaryRoots: [tmp])
+        // Lo recién copiado conserva su fecha antigua, pero acaba de llegar: hoy no se ofrece nada.
+        try fm.setAttributes([.modificationDate: Date.now.addingTimeInterval(-400 * 86_400)], ofItemAtPath: tmp.appending(path: "viejo/a").path)
+        XCTAssertFalse(SafetyPolicy(home: home, temporaryRoots: [tmp]).allowsTemporary(tmp.appending(path: "viejo")))
+        // Dentro de 4 días, con dos que se han tocado la víspera.
+        for path in ["mixto/nuevo", "nuevo"] { try fm.setAttributes([.modificationDate: Date.now.addingTimeInterval(3 * 86_400)], ofItemAtPath: tmp.appending(path: path).path) }
+        var policy = SafetyPolicy(home: home, temporaryRoots: [tmp])
+        policy.now = { .now.addingTimeInterval(4 * 86_400) }
         let items = CleanupScanner(policy: policy, simulators: { [] }).scan(running: [])
         // Lo vacío no se enseña: suele ser de un servicio de macOS.
         XCTAssertTrue(policy.allowsTemporary(tmp.appending(path: "studentd")))
@@ -59,6 +64,7 @@ final class ScannerTests: XCTestCase {
 
         // Si se vuelve a usar entre el análisis y la limpieza, se salva.
         try write("tmp/viejo/reciente")
+        try fm.setAttributes([.modificationDate: Date.now.addingTimeInterval(3 * 86_400)], ofItemAtPath: tmp.appending(path: "viejo/reciente").path)
         let report = Cleaner(policy: policy, operations: FileOperations(
             trash: { _ in XCTFail("no debía moverse") }, delete: { _ in }, deleteSimulator: { _ in })).run(items, running: [])
         XCTAssertEqual(report.failures.count, 1)
@@ -71,6 +77,8 @@ final class ScannerTests: XCTestCase {
         XCTAssertTrue(RunningApp.owns(folder: "com.anthropic.claudefordesktop.ShipIt", in: running))
         XCTAssertFalse(RunningApp.owns(folder: "JetBrains", in: running))
         XCTAssertTrue(RunningApp.owns(folder: "Google", in: [RunningApp(bundleID: "com.google.Chrome", name: "Google Chrome")]))
+        XCTAssertTrue(RunningApp.owns(folder: "BraveSoftware", in: [RunningApp(bundleID: "com.brave.Browser", name: "Brave Browser")]))
+        XCTAssertFalse(RunningApp.owns(folder: "BraveSoftware", in: running))
         XCTAssertFalse(RunningApp.owns(folder: "pip", in: [RunningApp(bundleID: "", name: "")]))
     }
 

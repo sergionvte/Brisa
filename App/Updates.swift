@@ -18,7 +18,7 @@ import SwiftUI
         }
     }
     /// Reabrirse a mitad de una limpieza o de un orden los dejaría a medias.
-    var isAppWorking: Bool { AppModel.shared.isWorking || OrganizerStore.shared.isWorking }
+    var isAppWorking: Bool { AppModel.shared.isWorking || AppModel.shared.isRemovingFolders || OrganizerStore.shared.isWorking }
 
     /// Solo se llama al pulsar un botón o un menú.
     func check() {

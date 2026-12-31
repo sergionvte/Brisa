@@ -32,6 +32,7 @@ struct SafetyPolicy: Sendable {
 
     let home: URL
     var temporaryRoots = Self.liveTemporaryRoots
+    var now: @Sendable () -> Date = { .now }
 
     func allowsTrash(_ url: URL) -> Bool {
         let name = url.lastPathComponent
@@ -49,18 +50,17 @@ struct SafetyPolicy: Sendable {
     func allowsTemporary(_ url: URL) -> Bool {
         !Self.isApple(url.lastPathComponent)
             && temporaryRoots.contains { isDirectChild(url, of: $0, "") }
-            && Self.isStale(url)
+            && isStale(url)
     }
 
-    /// Nada dentro se ha modificado en 3 días y todo son archivos o carpetas del usuario.
-    static func isStale(_ url: URL, days: Double = 3) -> Bool {
-        let limit = Date.now.addingTimeInterval(-days * 86_400)
+    /// Nada dentro se ha modificado ni ha llegado en 3 días y todo son archivos o carpetas del usuario.
+    private func isStale(_ url: URL, days: Double = 3) -> Bool {
+        let limit = Int(now().timeIntervalSince1970 - days * 86_400)
         func isOld(_ path: String) -> Bool {
-            guard let info = try? FileManager.default.attributesOfItem(atPath: path),
-                  let type = info[.type] as? FileAttributeType, [.typeRegular, .typeDirectory, .typeSymbolicLink].contains(type),
-                  (info[.ownerAccountID] as? NSNumber)?.uint32Value == getuid(),
-                  let date = info[.modificationDate] as? Date else { return false }
-            return date < limit
+            var info = stat()
+            guard lstat(path, &info) == 0, [S_IFREG, S_IFDIR, S_IFLNK].contains(info.st_mode & S_IFMT), info.st_uid == getuid() else { return false }
+            // Lo copiado hoy conserva su fecha de siempre, pero no la de cambio.
+            return max(info.st_mtimespec.tv_sec, info.st_ctimespec.tv_sec) < limit
         }
         let root = url.path(percentEncoded: false)
         guard isOld(root) else { return false }

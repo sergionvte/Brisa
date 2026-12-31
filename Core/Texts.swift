@@ -30,9 +30,15 @@ extension Organizer.Applied {
 
 extension Organizer.Restored {
     var title: String {
-        if !failures.isEmpty { return String(localized: "No todo ha podido volver") }
-        return moved == 0 && !missing.isEmpty ? String(localized: "No quedaba nada que devolver") : String(localized: "Deshecho")
+        if moved > 0, moved < total { return String(localized: "Han vuelto \(moved) de \(total)") }
+        if !failures.isEmpty { return String(localized: "No ha podido volver nada") }
+        return missing.isEmpty ? String(localized: "Deshecho") : String(localized: "No quedaba nada que devolver")
     }
+    /// Dónde buscar lo que falta.
+    var missingTitle: String {
+        lookIn.isEmpty ? String(localized: "Ya no estaban donde los dejó Brisa:") : String(localized: "Ya no estaban donde los dejó Brisa. Si cambiaron de nombre, siguen en \(lookIn.formatted(.list(type: .or))):")
+    }
+    var renamedLines: [String] { renamed.map { String(localized: "\($0.old) ahora se llama \($0.new)") } }
 }
 
 extension CleanupReport {

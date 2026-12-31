@@ -1022,4 +1022,23 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertThrowsError(try hider.hide([.wifi]))
         XCTAssertEqual(hider.owned, [.wifi])
     }
+
+    /// Al tocar el dibujo con la utilidad apagada: elegir algo la enciende; quitarlo, no.
+    func testOnlySomethingNewTurnsTheEdgesOn() {
+        let base = EdgeActions(edges: [.left: .volume, .top: .tabs], corners: [.topLeft: .mute], apps: [.init(id: "a", name: "A", edges: [.left: .does(.seek)])])
+        XCTAssertFalse(base.adds(to: base))
+        XCTAssertTrue(base.adds(to: EdgeActions()))
+        var less = base
+        less.edges[.top] = nil
+        less.corners = [:]
+        less.apps = []
+        XCTAssertFalse(less.adds(to: base))
+        less.edges[.left] = .brightness
+        XCTAssertTrue(less.adds(to: base))
+        var app = base
+        app.apps[0].edges[.left] = .off
+        XCTAssertFalse(app.adds(to: base))
+        app.apps[0].corners[.topLeft] = .does(.next)
+        XCTAssertTrue(app.adds(to: base))
+    }
 }

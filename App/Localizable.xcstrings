@@ -51,6 +51,16 @@
         }
       }
     },
+    "%@ ahora se llama %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ is now called %@"
+          }
+        }
+      }
+    },
     "%@ de %@": {
       "localizations": {
         "en": {
@@ -96,7 +106,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is open. Close it before uninstalling it."
+            "value": "%@ is open. Quit it before uninstalling it."
           }
         }
       }
@@ -106,7 +116,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "%@ is open. Close it and try again."
+            "value": "%@ is open. Quit it and try again."
           }
         }
       }
@@ -171,16 +181,6 @@
         }
       }
     },
-    "%@ que se vuelven a crear": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "%@ that can be recreated"
-          }
-        }
-      }
-    },
     "%@, falta 1": {
       "localizations": {
         "en": {
@@ -207,6 +207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld changed files"
+          }
+        }
+      }
+    },
+    "%lld cambios guardados (stash)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld stashed changes"
           }
         }
       }
@@ -287,6 +297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 changed file"
+          }
+        }
+      }
+    },
+    "1 cambio guardado (stash)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 stashed change"
           }
         }
       }
@@ -561,16 +581,6 @@
         }
       }
     },
-    "Actívala en Acceso total al disco y vuelve a abrirla.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Turn it on in Full Disk Access and open it again."
-          }
-        }
-      }
-    },
     "Actívalo en Ajustes, en Archivos y carpetas.": {
       "localizations": {
         "en": {
@@ -617,6 +627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "They’re currently kept only on this Mac."
+          }
+        }
+      }
+    },
+    "Ahora se llama %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Now called %@"
           }
         }
       }
@@ -1131,6 +1151,16 @@
         }
       }
     },
+    "Borrarla también en Notas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete it in Notes too"
+          }
+        }
+      }
+    },
     "Borrar…": {
       "localizations": {
         "en": {
@@ -1196,7 +1226,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brisa doesn’t close this app"
+            "value": "Brisa doesn’t quit this app"
           }
         }
       }
@@ -1231,12 +1261,12 @@
         }
       }
     },
-    "Brisa no puede ver la papelera ni algunos archivos. Es opcional.": {
+    "Brisa no puede ver la papelera ni algunos archivos. Si quieres, actívala en Acceso total al disco y vuelve a abrir Brisa.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Brisa can’t see the Trash or some files. This is optional."
+            "value": "Brisa can’t see the Trash or some files. If you like, turn it on in Full Disk Access and reopen Brisa."
           }
         }
       }
@@ -1546,7 +1576,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Closed"
+            "value": "Not open"
           }
         }
       }
@@ -1571,6 +1601,16 @@
         }
       }
     },
+    "Cerrar tarjeta": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close card"
+          }
+        }
+      }
+    },
     "Cerrar ventana": {
       "localizations": {
         "en": {
@@ -1586,7 +1626,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Close what you don’t use."
+            "value": "Quit what you don’t use."
           }
         }
       }
@@ -1697,6 +1737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "With three fingers on the trackpad"
+          }
+        }
+      }
+    },
+    "Con ⌘ sola, esa tecla es de las apps, como ⌘C para copiar. Añade ⌥ o ⌃.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With ⌘ alone, that key belongs to your apps, like ⌘C to copy. Add ⌥ or ⌃."
           }
         }
       }
@@ -1827,6 +1877,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Top"
+          }
+        }
+      }
+    },
+    "De la carpeta oculta .cache. Algunos programas guardan ahí claves o modelos: revisa cada uno.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From the hidden .cache folder. Some tools keep keys or models there: check each one."
           }
         }
       }
@@ -2031,6 +2091,16 @@
         }
       }
     },
+    "El archivo de tus notas estaba dañado. Aquí están las que se han podido leer; el original se ha guardado aparte.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your notes file was damaged. Here are the ones that could be read; the original has been set aside."
+          }
+        }
+      }
+    },
     "El botón de encendido y Touch ID siguen funcionando: no los mantengas pulsados.": {
       "localizations": {
         "en": {
@@ -2047,6 +2117,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The cursor moves letter by letter on the top and bottom edges, and line by line on the sides."
+          }
+        }
+      }
+    },
+    "El disco puede estar lleno o su carpeta, protegida. Brisa lo volverá a intentar.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The disk may be full or its folder protected. Brisa will try again."
           }
         }
       }
@@ -2191,6 +2271,16 @@
         }
       }
     },
+    "En Notas sigue igual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unchanged in Notes"
+          }
+        }
+      }
+    },
     "En Notas, al día": {
       "localizations": {
         "en": {
@@ -2307,6 +2397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS and your apps use that folder: rearranging it could break them."
+          }
+        }
+      }
+    },
+    "Esa carpeta parece un proyecto: mover sus archivos lo rompería.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "That folder looks like a project: moving its files would break it."
           }
         }
       }
@@ -2541,6 +2641,16 @@
         }
       }
     },
+    "Git no responde: no sé si está todo subido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Git isn’t responding: can’t tell if everything is pushed"
+          }
+        }
+      }
+    },
     "Grafito": {
       "localizations": {
         "en": {
@@ -2601,6 +2711,16 @@
         }
       }
     },
+    "Han vuelto %lld de %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld are back"
+          }
+        }
+      }
+    },
     "Has liberado %@": {
       "localizations": {
         "en": {
@@ -2617,6 +2737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Until %@"
+          }
+        }
+      }
+    },
+    "Hasta %@ por revisar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %@ to review"
           }
         }
       }
@@ -2896,7 +3026,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The app is open. Close it before cleaning."
+            "value": "The app is open. Quit it before cleaning."
           }
         }
       }
@@ -3121,6 +3251,26 @@
         }
       }
     },
+    "Lo que va a la papelera se puede recuperar; lo demás se borra al momento.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What goes to the Trash can be recovered; the rest is deleted right away."
+          }
+        }
+      }
+    },
+    "Lo último que has escrito no se ha podido guardar. Mira si el disco está lleno.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last thing you wrote couldn’t be saved. Check whether the disk is full."
+          }
+        }
+      }
+    },
     "Los archivos se quedan donde están.": {
       "localizations": {
         "en": {
@@ -3247,6 +3397,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Select %@"
+          }
+        }
+      }
+    },
+    "Marcar o desmarcar la casilla": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check or uncheck the box"
           }
         }
       }
@@ -3551,12 +3711,32 @@
         }
       }
     },
+    "No ha podido volver nada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing could be put back"
+          }
+        }
+      }
+    },
     "No hace falta cerrar nada.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "No need to quit anything."
+          }
+        }
+      }
+    },
+    "No hay archivos copiados": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No files copied"
           }
         }
       }
@@ -3607,6 +3787,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "There’s nothing loose to organize."
+          }
+        }
+      }
+    },
+    "No puedo ver la papelera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t see the Trash"
           }
         }
       }
@@ -3667,6 +3857,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t check. Try again in a while."
+          }
+        }
+      }
+    },
+    "No se ha podido guardar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t save"
           }
         }
       }
@@ -3751,6 +3951,16 @@
         }
       }
     },
+    "No se puede ordenar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t be organized"
+          }
+        }
+      }
+    },
     "No se puede ordenar esta carpeta": {
       "localizations": {
         "en": {
@@ -3761,12 +3971,12 @@
         }
       }
     },
-    "No se sobrescribe nada.": {
+    "No se sobrescribe nada y se puede deshacer.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nothing is overwritten."
+            "value": "Nothing is overwritten, and you can undo it."
           }
         }
       }
@@ -4121,6 +4331,16 @@
         }
       }
     },
+    "Para bloquearlo, activa Brisa en Accesibilidad y vuelve a pulsar el interruptor.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To lock it, turn on Brisa in Accessibility and flip the switch again."
+          }
+        }
+      }
+    },
     "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota.": {
       "localizations": {
         "en": {
@@ -4137,6 +4357,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "To unlock it, turn off this switch or click “Keyboard” in the menu bar panel."
+          }
+        }
+      }
+    },
+    "Para deslizar por el borde, empieza fuera de la esquina.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To slide along the edge, start outside the corner."
           }
         }
       }
@@ -4421,6 +4651,16 @@
         }
       }
     },
+    "Puedes quitar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ to remove"
+          }
+        }
+      }
+    },
     "Pulsa el atajo…": {
       "localizations": {
         "en": {
@@ -4486,7 +4726,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove what you don’t need and close what you don’t use."
+            "value": "Remove what you don’t need and quit what you don’t use."
           }
         }
       }
@@ -5331,6 +5571,16 @@
         }
       }
     },
+    "Su nombre ya estaba ocupado:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Their name was already taken:"
+          }
+        }
+      }
+    },
     "Suave": {
       "localizations": {
         "en": {
@@ -5861,6 +6111,16 @@
         }
       }
     },
+    "Versiones archivadas de Xcode": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archived Xcode builds"
+          }
+        }
+      }
+    },
     "Versiones archivadas de tus apps: Xcode no puede volver a crearlas.": {
       "localizations": {
         "en": {
@@ -5996,7 +6256,7 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Xcode is open. Close it before cleaning."
+            "value": "Xcode is open. Quit it before cleaning."
           }
         }
       }
@@ -6057,6 +6317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "There’s already one with that name."
+          }
+        }
+      }
+    },
+    "Ya no estaban donde los dejó Brisa. Si cambiaron de nombre, siguen en %@:": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No longer where Brisa left them. If they were renamed, they’re still in %@:"
           }
         }
       }
@@ -6301,6 +6571,16 @@
         }
       }
     },
+    "macOS no ha dejado bloquearlo. Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS didn’t allow locking it. Remove Brisa from the Accessibility list, add it back and reopen it."
+          }
+        }
+      }
+    },
     "macOS no ha dejado cambiar los iconos. También puedes hacerlo en Ajustes del Sistema → Barra de menús.": {
       "localizations": {
         "en": {
@@ -6467,6 +6747,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "~/%@: app not found"
+          }
+        }
+      }
+    },
+    "~/.cache: puede guardar claves o modelos descargados": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "~/.cache: may hold keys or downloaded models"
           }
         }
       }

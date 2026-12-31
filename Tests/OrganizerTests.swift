@@ -46,7 +46,7 @@ final class OrganizerTests: XCTestCase {
         let session = try XCTUnwrap(organizer.history().last)
         XCTAssertEqual(session.moves.count, 2)
         try write("D/b.zip", "otro")
-        XCTAssertEqual(try organizer.undo(session), .init(moved: 2))
+        XCTAssertEqual(try organizer.undo(session), .init(moved: 2, renamed: [.init(old: "b.zip", new: "b 2.zip")]))
         XCTAssertEqual(text("D/a.pdf"), "nuevo")
         XCTAssertEqual(text("D/b.zip"), "otro", "deshacer tampoco pisa")
         XCTAssertEqual(text("D/b 2.zip"), "zip")
@@ -63,8 +63,44 @@ final class OrganizerTests: XCTestCase {
         try fm.createDirectory(at: folder.appending(path: "Documentos"), withIntermediateDirectories: true)
         try fm.moveItem(at: moves[0].from, to: moves[0].to)
         try fm.removeItem(at: moves[1].from)
-        XCTAssertEqual(try organizer.undo(session), .init(moved: 1, missing: ["b.pdf"]))
+        XCTAssertEqual(try organizer.undo(session), .init(moved: 1, missing: ["b.pdf"], lookIn: ["Documentos"]))
         XCTAssertEqual(text("D/a.pdf"), "x")
+    }
+
+    /// Finder deja su archivo oculto al abrir la carpeta; con algo más dentro, no se toca.
+    func testFoldersOnlyFinderHasTouchedAreRemoved() throws {
+        for name in ["a.pdf", "b.zip"] { try write("D/\(name)") }
+        let folder = home.appending(path: "D")
+        _ = try organizer.apply(organizer.plan(folder, mode: .files).moves, in: folder)
+        for path in ["D/Documentos/.DS_Store", "D/Comprimidos/.DS_Store", "D/Comprimidos/mio.txt"] { try write(path) }
+        XCTAssertEqual(try organizer.undo(XCTUnwrap(organizer.history().last)).moved, 2)
+        XCTAssertFalse(fm.fileExists(atPath: folder.appending(path: "Documentos").path))
+        XCTAssertEqual(text("D/Comprimidos/mio.txt"), "x")
+        XCTAssertEqual(text("D/Comprimidos/.DS_Store"), "x")
+    }
+
+    func testDamagedHistoryIsSetAside() throws {
+        try write("historial.json", "{roto")
+        XCTAssertTrue(organizer.history().isEmpty)
+        try write("D/a.pdf")
+        let folder = home.appending(path: "D")
+        _ = try organizer.apply(organizer.plan(folder, mode: .files).moves, in: folder)
+        XCTAssertEqual(organizer.history().count, 1)
+        let aside = try fm.contentsOfDirectory(atPath: home.path).filter { $0.hasPrefix("historial.") && $0 != "historial.json" }
+        XCTAssertEqual(aside.count, 1)
+        XCTAssertEqual(try text(XCTUnwrap(aside.first)), "{roto")
+    }
+
+    func testFilesInsideAProjectAreNeverMoved() throws {
+        for path in ["Dev/repo/.git/HEAD", "Dev/repo/src/a.pdf", "Dev/web/package.json", "Dev/php/composer.json", "Dev/sueltos/a.pdf", "Descargas/package.json"] { try write(path) }
+        for path in ["Dev/repo/src", "Dev/web", "Dev/php"] { XCTAssertThrowsError(try organizer.plan(home.appending(path: path), mode: .files), path) }
+        for path in ["Dev/sueltos", "Descargas"] { XCTAssertNoThrow(try organizer.plan(home.appending(path: path), mode: .files), path) }
+    }
+
+    func testMoreKindsOfProject() throws {
+        for path in ["P/tienda/composer.json", "P/banco/pom.xml", "P/kotlin/build.gradle.kts", "P/movil/pubspec.yaml", "P/oficina/App.csproj", "P/juego/Juego.sln"] { try write(path) }
+        XCTAssertEqual(groups(try organizer.plan(home.appending(path: "P"), mode: .projects)).mapValues { $0.replacing("Proyectos ", with: "") },
+                       ["tienda": "PHP", "banco": "Java", "kotlin": "Java", "movil": "Flutter", "oficina": ".NET", "juego": ".NET"])
     }
 
     func testRefusesDangerousFolders() throws {

@@ -65,33 +65,24 @@ struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
     static let shared = ShelfStore(file: .applicationSupportDirectory.appending(path: "Brisa/estante.json"))
 
     private(set) var items: [ShelfItem] = []
-    /// Lo último que se quitó y dónde estaba, para deshacerlo mientras la tarjeta siga abierta.
-    private(set) var removed: [(index: Int, item: ShelfItem)] = []
+    /// Lo que se ha ido quitando y dónde estaba, para deshacerlo paso a paso mientras la tarjeta siga abierta.
+    private(set) var removed: [[(index: Int, item: ShelfItem)]] = []
     /// Cuántos de los últimos en llegar ya estaban; cambia `arrivals` con cada llegada.
     private(set) var repeated = 0
     private(set) var arrivals = 0
-    @ObservationIgnored private let file: URL
+    @ObservationIgnored private let file: SavedFile
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var checking: Task<Void, Never>?
 
-    init(file: URL) { self.file = file }
+    init(file: URL) { self.file = SavedFile(file) }
 
     /// Solo lee la lista: los archivos no se miran hasta abrir el bolsillo.
     func load() {
         guard !isLoaded else { return }
         isLoaded = true
-        guard let data = try? Data(contentsOf: file) else { return }
-        if let saved = try? JSONDecoder().decode([ShelfItem].self, from: data) { items = saved } else {
-            // No se entiende: se aparta en vez de escribir encima.
-            try? FileManager.default.moveItem(at: file, to: file.deletingPathExtension().appendingPathExtension("\(Int(Date.now.timeIntervalSince1970)).json"))
-        }
+        items = file.read([ShelfItem].self) ?? []
     }
-    private func save() {
-        guard isLoaded, let data = try? JSONEncoder().encode(items) else { return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try? data.write(to: file, options: .atomic)
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
-    }
+    private func save() { if isLoaded { try? file.write(items) } }
 
     /// Los que llegan van delante. Uno que ya estaba no se repite: pasa al principio.
     func add(_ urls: [URL]) async {
@@ -109,14 +100,14 @@ struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
     func remove(_ ids: Set<ShelfItem.ID>) {
         let gone = items.enumerated().filter { ids.contains($1.id) }
         guard !gone.isEmpty else { return }
-        removed = gone.map { ($0, $1) }
+        removed.append(gone.map { ($0, $1) })
         items.removeAll { ids.contains($0.id) }
         save()
     }
     func undo() {
         let paths = Set(items.map(\.path))
-        for (index, item) in removed where !paths.contains(item.path) { items.insert(item, at: min(index, items.count)) }
-        removed = []
+        guard let last = removed.popLast() else { return }
+        for (index, item) in last where !paths.contains(item.path) { items.insert(item, at: min(index, items.count)) }
         save()
     }
     func forgetRemoved() { if !removed.isEmpty { removed = [] } }
@@ -154,17 +145,36 @@ struct ShelfSelection: Equatable {
     private(set) var ids: Set<ShelfItem.ID> = []
     /// Desde dónde cuenta ⇧.
     private var anchor: ShelfItem.ID?
+    /// Hasta dónde han llegado las flechas.
+    private var head: ShelfItem.ID?
     /// Lo que ya estaba elegido al empezar el recuadro.
     private var before: Set<ShelfItem.ID> = []
 
     /// Al pulsar. Uno que ya estaba elegido no cambia nada todavía: puede que se vayan a arrastrar todos.
     mutating func press(_ id: ShelfItem.ID, in order: [ShelfItem.ID], command: Bool, shift: Bool) {
-        if shift, let from = anchor.flatMap(order.firstIndex), let to = order.firstIndex(of: id) { return ids.formUnion(order[min(from, to)...max(from, to)]) }
+        if shift, let from = anchor.flatMap(order.firstIndex), let to = order.firstIndex(of: id) {
+            head = id
+            return ids.formUnion(order[min(from, to)...max(from, to)])
+        }
         if command { ids.formSymmetricDifference([id]) } else if !ids.contains(id) { ids = [id] }
-        anchor = id
+        (anchor, head) = (id, id)
+    }
+    /// Con las flechas. Con ⇧ alarga desde el primero elegido. Devuelve a cuál ha llegado, para enseñarlo.
+    mutating func step(_ step: Int, in order: [ShelfItem.ID], columns: Int, extends: Bool) -> ShelfItem.ID? {
+        guard !order.isEmpty else { return nil }
+        guard let from = (head ?? anchor).flatMap(order.firstIndex) ?? order.firstIndex(where: ids.contains), !ids.isEmpty else {
+            let first = order[step > 0 ? 0 : order.count - 1]
+            (ids, anchor, head) = ([first], first, first)
+            return first
+        }
+        // Hacia abajo en una fila a medias, al último.
+        let to = order.indices.contains(from + step) ? from + step : step == columns && from / columns < (order.count - 1) / columns ? order.count - 1 : from
+        if extends, let start = anchor.flatMap(order.firstIndex) { ids = Set(order[min(start, to)...max(start, to)]) } else { (ids, anchor) = ([order[to]], order[to]) }
+        head = order[to]
+        return head
     }
     /// Al soltar sin haber arrastrado.
-    mutating func release(_ id: ShelfItem.ID) { (ids, anchor) = ([id], id) }
+    mutating func release(_ id: ShelfItem.ID) { (ids, anchor, head) = ([id], id, id) }
 
     mutating func startSweep(adding: Bool) {
         if !adding { ids = [] }
@@ -174,7 +184,7 @@ struct ShelfSelection: Equatable {
     mutating func sweep(_ touched: Set<ShelfItem.ID>, command: Bool) { ids = command ? before.symmetricDifference(touched) : before.union(touched) }
 
     mutating func all(_ order: [ShelfItem.ID]) { ids = Set(order) }
-    mutating func clear() { (ids, anchor) = ([], nil) }
+    mutating func clear() { (ids, anchor, head) = ([], nil, nil) }
 
     /// Cuáles toca el recuadro en una cuadrícula: así cuentan también las que aún no se han dibujado.
     static func touched(by rect: CGRect, count: Int, columns: Int, cell: CGSize, gap: Double) -> [Int] {

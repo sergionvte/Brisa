@@ -16,7 +16,7 @@ struct UtilitiesView: View {
                 VStack(spacing: 0) {
                     ForEach(Utility.allCases) { utility in
                         UtilityRow(utility: utility, isChosen: utility == chosen)
-                        if utility.isOn { UtilityWarnings(utility: utility).inRow(leading: 56) }
+                        if utility.isOn || utility.isBlocked { UtilityWarnings(utility: utility).inRow(leading: 56) }
                     }
                 }
                 .rowsCard()
@@ -125,6 +125,13 @@ private struct UtilityWarnings: View {
             picturesNotice
         case .edges: if utilities.edgeActions.slides.contains(.windows) { picturesNotice }
         case .notes:
+            if let copy = store.damaged {
+                Notice(String(localized: "El archivo de tus notas estaba dañado. Aquí están las que se han podido leer; el original se ha guardado aparte."), action: String(localized: "Ver en Finder")) {
+                    NSWorkspace.shared.activateFileViewerSelecting([copy])
+                    store.forgetDamaged()
+                }
+            }
+            if store.isUnsaved { Notice(String(localized: "Lo último que has escrito no se ha podido guardar. Mira si el disco está lleno.")) }
             if store.isSyncing, case .failed(let failure) = store.status {
                 switch failure {
                 case .notAllowed:
@@ -142,6 +149,11 @@ private struct UtilityWarnings: View {
             case nil: EmptyView()
             }
         case .keyboard:
+            switch utilities.keyboardProblem {
+            case .needsPermission: Notice(String(localized: "Para bloquearlo, activa Brisa en Accesibilidad y vuelve a pulsar el interruptor."), action: String(localized: "Abrir Ajustes")) { openPrivacySettings("Privacy_Accessibility") }
+            case .failed: Notice(String(localized: "macOS no ha dejado bloquearlo. Quita Brisa de la lista de Accesibilidad, vuelve a añadirla y ábrela de nuevo."), action: String(localized: "Abrir Ajustes")) { openPrivacySettings("Privacy_Accessibility") }
+            case nil: EmptyView()
+            }
             if utilities.keyboardGetsThrough { Notice(String(localized: "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.")) }
         case .awake, .gestures: EmptyView()
         }
@@ -189,11 +201,14 @@ private struct UtilityOptions: View {
             if utilities.middleWithButtons { note(String(localized: "Al mantener pulsado un botón, el clic tarda 0,05 segundos más.")) }
         case .gestures:
             note(String(localized: "A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app."))
+            note(String(localized: "Al mantener pulsado un botón, el clic tarda 0,05 segundos más."))
             note(utilities.buttonsMakeMiddleClick ? String(localized: "Si no mueves el ratón, es un clic central.") : String(localized: "Si no mueves el ratón, no pasa nada."))
         case .edges:
-            TrackpadMap(actions: Binding { utilities.edgeActions } set: {
-                utilities.edgeActions = $0
-                if !$0.isEmpty && !utilities.trackpadEdges { utilities.trackpadEdges = true }
+            TrackpadMap(actions: Binding { utilities.edgeActions } set: { new in
+                // Elegir algo la enciende; quitarlo, no.
+                let turnsOn = !utilities.trackpadEdges && new.adds(to: utilities.edgeActions)
+                utilities.edgeActions = new
+                if turnsOn { utilities.trackpadEdges = true }
             })
             FlowRow(spacing: 12) {
                 HStack(spacing: 12) {
@@ -212,6 +227,7 @@ private struct UtilityOptions: View {
             if edges.contains(.seek) { note(String(localized: "Adelantar va de 5 en 5 segundos y mueve lo que salga en «Ahora suena». Con Música o Spotify, macOS puede pedir permiso la primera vez. Otras apps pueden no permitirlo.")) }
             if edges.contains(.windows) { note(String(localized: "Al deslizar recorres las ventanas; al levantar el dedo vas a la elegida.")) }
             if !utilities.edgeNotes && !utilities.edgeActions.taps.union(utilities.edgeActions.flicks.values).isDisjoint(with: [.notes]) { note(String(localized: "Para ver las notas, enciende también Notas.")) }
+            if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Para deslizar por el borde, empieza fuera de la esquina.")) }
             if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.")) }
         case .windows:
             ShortcutField()
@@ -353,7 +369,7 @@ private struct UtilityRow: View {
                         }
                         Text(utility.text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                     }
-                    .multilineTextAlignment(.leading)
+                    .multilineTextAlignment(.leading).padding(.vertical, 7)
                     Spacer(minLength: 0)
                     if let status = isBlocked ? String(localized: "Falta permiso") : utility.status {
                         Text(status).monospacedDigit().foregroundStyle(isBlocked ? Palette.ink : Palette.muted).lineLimit(1).fixedSize()

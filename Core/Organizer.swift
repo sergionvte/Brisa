@@ -39,8 +39,16 @@ struct Organizer: Sendable {
         var moved = 0
         /// Siguen ordenados, y en el historial, para reintentarlo.
         var failures: [String] = []
-        /// Ya no están donde los dejó Brisa ni donde estaban antes: alguien los movió o los borró.
+        /// Ya no están donde los dejó Brisa ni donde estaban antes: alguien los movió, los renombró o los borró.
         var missing: [String] = []
+        /// Las carpetas donde los dejó: si solo cambiaron de nombre, siguen ahí.
+        var lookIn: [String] = []
+        /// Han vuelto con otro nombre porque el suyo ya estaba ocupado.
+        var renamed: [Renamed] = []
+        var total: Int { moved + failures.count + missing.count }
+    }
+    struct Renamed: Hashable, Sendable {
+        let old, new: String
     }
 
     let home: URL
@@ -97,8 +105,17 @@ struct Organizer: Sendable {
         guard !inside[0].hasPrefix("."), inside[0] != "Library" || isICloud else {
             throw BrisaError(String(localized: "Esa carpeta la usan macOS y tus apps: desordenarla podría estropearlas."))
         }
-        guard !folder.appending(path: ".git").existsWithoutFollowingLinks else {
-            throw BrisaError(String(localized: "Esa carpeta es un proyecto de Git: mover sus archivos lo rompería."))
+        // También si el proyecto empieza más arriba, sin llegar a la carpeta personal.
+        var place = folder
+        for _ in inside {
+            guard !place.appending(path: ".git").existsWithoutFollowingLinks else {
+                throw BrisaError(String(localized: "Esa carpeta es un proyecto de Git: mover sus archivos lo rompería."))
+            }
+            place.deleteLastPathComponent()
+        }
+        // En Descargas o en el Escritorio un `package.json` suelto no hace un proyecto.
+        guard inside.count == 1 || !ProjectKind.marks.contains(where: { folder.appending(path: $0).existsWithoutFollowingLinks }) else {
+            throw BrisaError(String(localized: "Esa carpeta parece un proyecto: mover sus archivos lo rompería."))
         }
     }
 
@@ -142,35 +159,42 @@ struct Organizer: Sendable {
 
     func undo(_ session: OrganizerSession) throws -> Restored {
         let fm = FileManager.default
-        var pending = session, restored = Restored()
+        var pending = session, restored = Restored(), left: [(group: String, folder: URL)] = []
         pending.moves = session.moves.filter { move in
             guard move.to.existsWithoutFollowingLinks else {
                 // Si se cortó a medias, puede que nunca llegara a moverse.
-                if !move.from.existsWithoutFollowingLinks { restored.missing.append(move.from.lastPathComponent) }
+                if !move.from.existsWithoutFollowingLinks {
+                    restored.missing.append(move.from.lastPathComponent)
+                    left.append((move.group, move.to.deletingLastPathComponent()))
+                }
                 return false
             }
             let origin = freeURL(in: move.from.deletingLastPathComponent(), name: move.from.lastPathComponent, taken: [])
             guard (try? fm.moveItem(at: move.to, to: origin)) != nil else { return true }
             restored.moved += 1
+            if origin.lastPathComponent != move.from.lastPathComponent { restored.renamed.append(.init(old: move.from.lastPathComponent, new: origin.lastPathComponent)) }
             return false
         }
         removeIfEmpty(session.createdFolders)
+        // Si la carpeta ya no está es que no quedaba nada en ella.
+        for (group, folder) in left where !restored.lookIn.contains(group) && folder.existsWithoutFollowingLinks { restored.lookIn.append(group) }
         try save(history().compactMap { $0.id != session.id ? $0 : pending.moves.isEmpty ? nil : pending })
         restored.failures = pending.moves.map(\.to.lastPathComponent)
         return restored
     }
 
-    /// rmdir solo borra carpetas vacías.
-    private func removeIfEmpty(_ folders: [URL]) { for folder in folders { rmdir(folder.path(percentEncoded: false)) } }
-
-    func history() -> [OrganizerSession] {
-        (try? JSONDecoder().decode([OrganizerSession].self, from: Data(contentsOf: historyURL))) ?? []
+    /// rmdir solo borra carpetas vacías. Finder deja su `.DS_Store` al abrirlas: sin nada más, también lo están.
+    private func removeIfEmpty(_ folders: [URL]) {
+        for folder in folders {
+            if (try? FileManager.default.contentsOfDirectory(atPath: folder.path(percentEncoded: false))) == [".DS_Store"] { unlink(folder.appending(path: ".DS_Store").path(percentEncoded: false)) }
+            rmdir(folder.path(percentEncoded: false))
+        }
     }
 
-    private func save(_ sessions: [OrganizerSession]) throws {
-        try FileManager.default.createDirectory(at: historyURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-        try JSONEncoder().encode(Array(sessions.suffix(20))).write(to: historyURL, options: .atomic)
-    }
+    /// Uno dañado se aparta: con él se pierde «Deshacer», pero no lo que decía.
+    func history() -> [OrganizerSession] { SavedFile(historyURL).read([OrganizerSession].self) ?? [] }
+
+    private func save(_ sessions: [OrganizerSession]) throws { try SavedFile(historyURL).write(Array(sessions.suffix(20))) }
 
     private func freeURL(in folder: URL, name: String, taken: Set<String>) -> URL {
         let base = (name as NSString).deletingPathExtension, ext = (name as NSString).pathExtension
@@ -230,15 +254,21 @@ enum ProjectKind {
              signals: ["\"express\"", "\"koa\"", "\"fastify\"", "\"@nestjs/", "\"socket.io\""], isFrontend: true),
         Rule(group: "Rust", required: "Cargo.toml", hints: ["Cargo.toml"]),
         Rule(group: "Go", required: "go.mod", hints: ["go.mod"]),
+        Rule(group: "PHP", required: "composer.json", hints: ["composer.json"]),
+        Rule(group: "Java", hints: ["pom.xml", "build.gradle", "build.gradle.kts"]),
+        Rule(group: "Flutter", required: "pubspec.yaml", hints: ["pubspec.yaml"]),
         Rule(group: "C-Cpp", hints: ["CMakeLists.txt", "main.c", "main.cpp"]),
     ]
-    private static let fullstack = "Fullstack", swift = "Swift"
+    private static let fullstack = "Fullstack", swift = "Swift", net = ".NET"
+    /// Con uno de estos, la carpeta es un proyecto y sus archivos no se mueven.
+    static let marks = ["package.json", "Package.swift", "Cargo.toml", "go.mod", "pyproject.toml", "composer.json", "pom.xml", "build.gradle", "build.gradle.kts", "pubspec.yaml", "CMakeLists.txt"]
     /// También los nombres del otro idioma: el Mac pudo cambiar de idioma después de organizar.
-    static let groups = Set((rules.map(\.group) + [fullstack, swift]).flatMap { [$0, "Proyectos \($0)", "\($0) Projects"] })
+    static let groups = Set((rules.map(\.group) + [fullstack, swift, net]).flatMap { [$0, "Proyectos \($0)", "\($0) Projects"] })
 
     static func detect(_ project: URL) -> String? {
         let names = (try? FileManager.default.contentsOfDirectory(atPath: project.path(percentEncoded: false))) ?? []
         if names.contains(where: { $0.hasSuffix(".xcodeproj") || $0.hasSuffix(".xcworkspace") || $0 == "Package.swift" }) { return swift }
+        if names.contains(where: { $0.hasSuffix(".sln") || $0.hasSuffix(".csproj") || $0.hasSuffix(".fsproj") }) { return net }
 
         func exists(_ path: String) -> Bool { project.appending(path: path).existsWithoutFollowingLinks }
         let dependencies = ["requirements.txt", "pyproject.toml", "Pipfile", "package.json"]

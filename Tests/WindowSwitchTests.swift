@@ -8,6 +8,28 @@ final class WindowSwitchTests: XCTestCase {
         XCTAssertEqual(SwitchShortcut.problem(modifiers: [.command, .shift]), .usesShift)
         XCTAssertEqual(SwitchShortcut.problem(modifiers: .option, isTaken: true), .taken)
         XCTAssertNil(SwitchShortcut.problem(modifiers: [.control, .option]))
+        // ⌘ sola con algo que escribe dejaría sin copiar o sin salir a todas las apps.
+        for key in ["c", "q", "1", ",", "ñ"] { XCTAssertEqual(SwitchShortcut.problem(modifiers: .command, character: key), .usedByApps, key) }
+        for key in ["\t", " ", "\u{F708}", "\u{F702}"] { XCTAssertNil(SwitchShortcut.problem(modifiers: .command, character: key)) }
+        XCTAssertNil(SwitchShortcut.problem(modifiers: [.command, .option], character: "c"))
+        XCTAssertNil(SwitchShortcut.problem(modifiers: .option, character: "\t"))
+    }
+
+    func testShortcutsOfMacOSCountWithTheirExtraMarks() {
+        let left = SwitchShortcut(keyCode: 123, modifiers: .control)
+        // Control es 0x1000; las flechas llevan además la marca de tecla de función, y ⇧ es la de ir hacia atrás.
+        XCTAssertTrue(left.clashes(code: 123, modifiers: 0x1000 | 0x20000))
+        XCTAssertTrue(left.clashes(code: 123, modifiers: 0x1000 | 0x0200))
+        XCTAssertFalse(left.clashes(code: 123, modifiers: 0x1000 | 0x0800))
+        XCTAssertFalse(left.clashes(code: 124, modifiers: 0x1000))
+    }
+
+    /// macOS puede dar la misma en las dos listas, o dos veces en una.
+    func testRepeatedWindowsAreShownOnce() {
+        var recent = RecentWindows()
+        XCTAssertEqual(recent.order(visible: [1, 2, 1], others: [2, 8, 8]), [1, 2, 8])
+        recent.used(8)
+        XCTAssertEqual(Set(recent.order(visible: [2, 1], others: [1, 8])), [1, 2, 8])
     }
 
     func testShortcutNames() {

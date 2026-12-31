@@ -128,6 +128,8 @@ Sobre la ventana:
 | <kbd>⌘,</kbd> | Ajustes |
 | <kbd>⌘R</kbd> | Volver a buscar en Inicio, Limpiar u Organizar |
 | <kbd>⌘F</kbd> | Buscar una app en Apps → Instaladas |
+| <kbd>⇧⌘U</kbd> | Marcar o desmarcar la casilla en una nota del borde |
+| <kbd>⌘V</kbd>, flechas e <kbd>Intro</kbd> | En el bolsillo: guardar archivos copiados, elegir y abrir |
 | <kbd>⌘W</kbd> | Cerrar la ventana y dejar Brisa en la barra |
 | <kbd>⌘Q</kbd> | Salir del todo |
 
@@ -135,7 +137,8 @@ Sobre la ventana:
 
 | Categoría | Dónde | ¿Marcado? | Destino |
 |---|---|---|---|
-| Cachés | `~/Library/Caches`, `~/.cache`, `~/.npm/_cacache` | Sí | **Definitivo**; las apps las vuelven a crear |
+| Cachés | `~/Library/Caches`, `~/.npm/_cacache` | Sí | **Definitivo**; las apps las vuelven a crear |
+| Cachés de herramientas | `~/.cache` | **No**, con aviso: algunos programas guardan ahí claves o modelos descargados | Papelera |
 | Temporales | `/private/tmp`, `/private/var/tmp` y la carpeta temporal del usuario; solo lo tuyo que nadie ha tocado en 3 días y pasa de 100 KB | **No** | Papelera |
 | Registros | `~/Library/Logs`, informes de fallos | Sí | **Definitivo** |
 | Restos de Xcode | `DerivedData`, `iOS DeviceSupport` | Sí | **Definitivo**; Xcode los vuelve a crear |
@@ -188,7 +191,7 @@ Incluye además las descargas comunes de cada herramienta, como `~/go/pkg/mod`, 
 Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los archivos se quedan. Por eso:
 
 - nunca viene marcado;
-- muestra los archivos con cambios, los commits sin subir y si no tiene servidor remoto;
+- muestra los archivos con cambios, lo apartado con *stash*, los commits y etiquetas sin subir y si no tiene servidor remoto; si Git no contesta, lo dice;
 - queda bloqueado si hay *worktrees* que dependen de él;
 - pide aceptar un aviso antes de continuar.
 
@@ -196,13 +199,13 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 
 **Archivos por tipo** reparte los archivos sueltos en Imágenes, Videos, Audio, Documentos, Código, Datos, Comprimidos, Ejecutables, Fuentes, Torrents y Otros. No entra en subcarpetas ni toca archivos ocultos, enlaces o descargas a medias.
 
-**Proyectos por tecnología** detecta Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift y Fullstack. No hay ninguno marcado, porque mover un proyecto puede romper rutas guardadas y entornos virtuales. Los que tienen *worktrees* de Git no se mueven.
+**Proyectos por tecnología** detecta Django, FastAPI, Python, Next.js, React, Vue, Node, Rust, Go, C-Cpp, Swift, PHP, Java, .NET, Flutter y Fullstack. No hay ninguno marcado, porque mover un proyecto puede romper rutas guardadas y entornos virtuales. Los que tienen *worktrees* de Git no se mueven.
 
 - Se puede empezar desde Inicio, desde Organizar o desde la barra de menús. Las tres comparten el mismo historial y nunca ordenan dos cosas a la vez.
 - Nunca sobrescribe: si el nombre existe, añade un número y lo dice antes.
 - Los archivos bloqueados en Finder se saltan, y la propuesta lo avisa.
-- **Deshacer** revierte la última organización. Se guardan las 20 más recientes.
-- No acepta tu carpeta personal entera, `~/Library`, carpetas ocultas ni repositorios de Git. iCloud Drive sí.
+- **Deshacer** revierte la última organización de cada carpeta. Se guardan las 20 más recientes. Dice qué archivos ya no estaban y cuáles han vuelto con otro nombre.
+- No acepta tu carpeta personal entera, `~/Library`, carpetas ocultas, repositorios de Git ni carpetas de dentro, ni carpetas que sean un proyecto. iCloud Drive sí.
 
 ## Utilidades
 
@@ -231,7 +234,7 @@ Se activan en la sección Utilidades o desde la barra de menús. Pulsa una para 
 - Con mucha luz en la habitación, macOS apaga la del teclado y no deja cambiarla.
 - Adelantar va de 5 en 5 segundos. Se lo pide a lo que macOS tenga en «Ahora suena», con `MediaRemote`, un framework privado de Apple, y depende de que la app lo acepte. Si Música o Spotify no lo aceptan, Brisa se lo pide directamente, y macOS pide el permiso de Automatización la primera vez. Si no lo acepta YouTube en Safari, mueve la barra del vídeo, que tiene que estar en la pestaña visible de alguna ventana. Brisa no puede ver qué está sonando.
 - Al cambiar de ventana, un toque rápido vuelve a la anterior sin que se vea el panel. Con el panel abierto: Mayúsculas va hacia atrás, las flechas se mueven, Intro o Espacio eligen, Esc cancela y Suprimir cierra la ventana. También se puede elegir o cerrar con el ratón.
-- El atajo puede ser cualquier tecla con ⌘, ⌥ o ⌃. Con ⌘ Tab, Brisa sustituye al cambio de apps de macOS y se lo devuelve al apagar la utilidad o al salir. Si Brisa se cerrara de golpe, vuelve al abrirla de nuevo o al iniciar sesión otra vez.
+- El atajo puede ser cualquier tecla con ⌘, ⌥ o ⌃, menos ⌘ sola con una letra, un número o un signo: ⌘C o ⌘Q dejarían de funcionar en todas las apps. Con ⌘ Tab, Brisa sustituye al cambio de apps de macOS y se lo devuelve al apagar la utilidad o al salir. Si Brisa se cerrara de golpe, vuelve al abrirla de nuevo o al iniciar sesión otra vez.
 - Para ver las ventanas de todos los escritorios y saltar a ellas, Brisa usa funciones de macOS que Apple no documenta: una versión futura podría cambiarlas.
 - Las notas del borde se guardan en este Mac, en `~/Library/Application Support/Brisa/notas.json`. Con la sincronización encendida, Brisa le pide a la app Notas que las lea y las guarde, y es Notas quien las envía a iCloud. No hace falta tener Notas abierta: Brisa la abre escondida al abrir una nota, la cierra a los 12 segundos, más o menos, y hace lo mismo después de tus cambios, dejándola medio minuto para que iCloud los envíe. En ese rato su icono sale en el Dock, porque macOS no deja evitarlo. Con Notas cerrada, un cambio hecho en el iPhone llega al abrir la nota, o al volver a una fijada pasados cinco minutos; si tienes Notas abierta tú, llega en unos segundos.
 - Se ven hasta 8 pestañas; las demás están en «Más…», hasta las 30 notas más recientes de la carpeta. Las casillas son de verdad también en la app Notas: se marcan en Brisa, en el Mac o en el iPhone. Apple no ofrece una forma directa de hacerlo, así que Brisa usa el botón de casillas de la propia app Notas, como haría un lector de pantalla y sin traerla delante; para eso necesita el permiso de **Accesibilidad**. Sin él, las casillas se envían como los símbolos ☐ y ☑. Notas no avisa cuando cambia una casilla, así que Brisa las mira al abrir la nota y al volver de Notas. Si estás viendo otra nota en la app Notas, los cambios en casillas esperan a que salgas.

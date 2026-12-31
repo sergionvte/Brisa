@@ -22,7 +22,9 @@ struct ShelfView: View {
     /// Una respuesta a lo último que se hizo, en el pie, hasta que se haga otra cosa.
     @State private var notice: String?
     @State private var floor = ShelfFloor.Handle()
-    private static let columns = 3, gap = 8.0
+    /// Al que se ha llegado con las flechas, para que se vea.
+    @State private var reached: ShelfItem.ID?
+    fileprivate static let columns = 3, gap = 8.0
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -70,7 +72,7 @@ struct ShelfView: View {
                     Text("Los archivos se quedan donde están.")
                 } label: { Label("Más opciones", systemImage: "ellipsis") }
                     .menuStyle(.button).menuIndicator(.hidden)
-                Button("Cerrar", systemImage: "xmark", action: close).help("Cerrar")
+                Button("Cerrar tarjeta", systemImage: "xmark", action: close).help("Cerrar tarjeta")
             }
             .modifier(ButtonGroup())
         }
@@ -108,6 +110,7 @@ struct ShelfView: View {
             .scrollIndicators(.automatic)
             // Los que llegan van arriba: que se vean.
             .onChange(of: store.arrivals) { reader.scrollTo("suelo", anchor: .top) }
+            .onChange(of: reached) { if let reached { reader.scrollTo(reached) } }
             }
         }
         // El suelo sigue aunque no quede nada: es quien atiende ⌘Z.
@@ -137,7 +140,9 @@ struct ShelfView: View {
             guard !chosen.isEmpty else { return false }
             selection.clear()
             return true
-        }, copy: { copy(chosen.isEmpty ? order : chosen.map(\.id)) }, undo: { store.undo() })
+        }, copy: { copy(chosen.isEmpty ? order : chosen.map(\.id)) }, undo: { store.undo() }, paste: paste, open: { open(chosen.map(\.id)) }, step: { step, extends in
+            reached = selection.step(step, in: order, columns: Self.columns, extends: extends)
+        })
     }
 
     private func source(_ item: ShelfItem) -> DragArea.Actions {
@@ -145,7 +150,7 @@ struct ShelfView: View {
             floor.focus()
             selection.press(item.id, in: order, command: command, shift: shift)
         }, release: { selection.release(item.id) }, isSelected: { selection.ids.contains(item.id) },
-              open: { open(item) }, show: { show(item) }, copy: { copy(targets(item)) }, remove: { store.remove(Set(targets(item))) }, lost: { Task { await store.locate() } }, isHere: item.state == .here)
+              open: { open(targets(item)) }, show: { show(item) }, copy: { copy(targets(item)) }, remove: { store.remove(Set(targets(item))) }, lost: { Task { await store.locate() } }, isHere: item.state == .here)
     }
     private func dragged(_ isStarting: Bool) {
         dragging(isStarting)
@@ -161,8 +166,18 @@ struct ShelfView: View {
         NSPasteboard.general.writeObjects(ready.map { $0.url as NSURL })
         say(ready.count == 1 ? String(localized: "Copiado: pégalo donde quieras") : String(localized: "\(ready.count) copiados: pégalos donde quieras"))
     }
-    private func open(_ item: ShelfItem) {
-        let ready = store.ready(targets(item))
+    /// Archivos copiados en Finder. Siguen donde estaban, igual que al arrastrarlos.
+    private func paste() {
+        let urls = NSPasteboard.general.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []
+        guard !urls.isEmpty else {
+            NSSound.beep()
+            return say(String(localized: "No hay archivos copiados"))
+        }
+        Task { await store.add(urls) }
+    }
+    private func open(_ ids: [ShelfItem.ID]) {
+        guard !ids.isEmpty else { return }
+        let ready = store.ready(ids)
         if ready.isEmpty { NSSound.beep() }
         for item in ready { NSWorkspace.shared.open(item.url) }
     }
@@ -423,6 +438,10 @@ struct ShelfFloor: NSViewRepresentable {
         var clear: () -> Bool
         var copy: () -> Void
         var undo: () -> Void
+        var paste: () -> Void
+        var open: () -> Void
+        /// Cuántos sitios, y si alarga lo elegido.
+        var step: (Int, Bool) -> Void
     }
     @MainActor final class Handle {
         fileprivate weak var view: Ground?
@@ -495,6 +514,16 @@ struct ShelfFloor: NSViewRepresentable {
         override func selectAll(_ sender: Any?) { actions?.all() }
         @objc func copy(_ sender: Any?) { actions?.copy() }
         @objc func undo(_ sender: Any?) { actions?.undo() }
+        @objc func paste(_ sender: Any?) { actions?.paste() }
+        override func insertNewline(_ sender: Any?) { actions?.open() }
+        override func moveLeft(_ sender: Any?) { actions?.step(-1, false) }
+        override func moveRight(_ sender: Any?) { actions?.step(1, false) }
+        override func moveUp(_ sender: Any?) { actions?.step(-ShelfView.columns, false) }
+        override func moveDown(_ sender: Any?) { actions?.step(ShelfView.columns, false) }
+        override func moveLeftAndModifySelection(_ sender: Any?) { actions?.step(-1, true) }
+        override func moveRightAndModifySelection(_ sender: Any?) { actions?.step(1, true) }
+        override func moveUpAndModifySelection(_ sender: Any?) { actions?.step(-ShelfView.columns, true) }
+        override func moveDownAndModifySelection(_ sender: Any?) { actions?.step(ShelfView.columns, true) }
         /// Solo salen del bolsillo: los archivos no se tocan.
         override func deleteBackward(_ sender: Any?) { actions?.remove() }
         override func deleteForward(_ sender: Any?) { actions?.remove() }

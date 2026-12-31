@@ -61,7 +61,7 @@ struct OrganizeView: View {
     private var header: some View {
         let (title, line): (String, String?) = if needsPermission {
             (String(localized: "Brisa no puede ver \(name)"), String(localized: "Actívalo en Ajustes, en Archivos y carpetas."))
-        } else if let problem { (String(localized: "No se puede ordenar esta carpeta"), problem) } else if let plan {
+        } else if let problem { (String(localized: "No se puede ordenar"), problem) } else if let plan {
             if plan.moves.isEmpty { (String(localized: "Todo en su sitio"), String(localized: "No hay nada suelto que ordenar.")) }
             else {
                 (String(localized: "\(mode == .files ? counted(plan.moves.count, String(localized: "archivo"), String(localized: "archivos")) : counted(plan.moves.count, String(localized: "proyecto"), String(localized: "proyectos"))) por ordenar"),
@@ -209,7 +209,7 @@ struct OrganizeView: View {
         SideColumn(title: String(localized: "Qué va a pasar"), showsTitle: outcome == nil, isWorking: isWorking) {
             switch outcome {
             case .organized(let applied, let mode): result(applied.title(mode), isGood: applied.moved > 0, offersUndo: applied.moved > 0, failures: applied.failures)
-            case .undone(let restored): result(restored.title, isGood: restored.moved > 0 && restored.failures.isEmpty, offersUndo: !restored.failures.isEmpty, failures: restored.failures, missing: restored.missing)
+            case .undone(let restored): result(restored.title, isGood: restored.moved > 0 && restored.failures.isEmpty, offersUndo: !restored.failures.isEmpty, failures: restored.failures, restored: restored)
             case nil: forecast
             }
         } footer: {
@@ -247,22 +247,30 @@ struct OrganizeView: View {
         undoButton
     }
 
-    @ViewBuilder private func result(_ title: String, isGood: Bool, offersUndo: Bool, failures: [String], missing: [String] = []) -> some View {
+    @ViewBuilder private func result(_ title: String, isGood: Bool, offersUndo: Bool, failures: [String], restored: Organizer.Restored? = nil) -> some View {
         ColumnResult(title: title, hasGust: isGood) { if offersUndo { undoButton.padding(.top, 8) } }
         names(String(localized: "No se pudo mover:"), failures)
-        names(String(localized: "Ya no estaban donde los dejó Brisa:"), missing)
+        if let restored {
+            names(restored.missingTitle, restored.missing)
+            if !restored.renamed.isEmpty {
+                ColumnBox {
+                    Text("Su nombre ya estaba ocupado:").lettering(.strong)
+                    FailureList(failures: restored.renamed.map { .init(name: $0.old, message: String(localized: "Ahora se llama \($0.new)")) })
+                }
+            }
+        }
     }
 
     @ViewBuilder private func names(_ title: String, _ names: [String]) -> some View {
         if !names.isEmpty {
             ColumnBox {
-                Text(title).lettering(.strong)
+                Text(title).lettering(.strong).fixedSize(horizontal: false, vertical: true)
                 FailureList(failures: names.map { .init(name: $0, message: "") })
             }
         }
     }
 
     @ViewBuilder private var undoButton: some View {
-        if let last = store.history.last { Button("Deshacer lo último") { undoing = last }.buttonStyle(.pill).disabled(isWorking) }
+        if let last = store.last(in: folder) { Button("Deshacer lo último") { undoing = last }.buttonStyle(.pill).disabled(isWorking) }
     }
 }

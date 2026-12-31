@@ -16,10 +16,15 @@ import Observation
     private(set) var folder: NotesApp.Folder?
     private(set) var folders: [NotesApp.Folder] = []
 
+    /// Lo último escrito aún no está en el disco.
+    private(set) var isUnsaved = false
+    /// Las notas estaban dañadas: aquí ha quedado el archivo tal como estaba.
+    private(set) var damaged: URL?
+
     /// La nota abierta.
     private(set) var openID: Note.ID?
 
-    @ObservationIgnored private let file: URL
+    @ObservationIgnored private let file: SavedFile
     @ObservationIgnored private let defaults = UserDefaults.standard
     @ObservationIgnored private var isLoaded = false
     /// Lo que hay en el archivo, para no reescribir lo mismo tras cada consulta.
@@ -44,7 +49,7 @@ import Observation
     }
 
     init(file: URL) {
-        self.file = file
+        self.file = SavedFile(file)
         isSyncing = defaults.bool(forKey: "notesSync")
         folder = defaults.data(forKey: "notesFolder").flatMap { try? JSONDecoder().decode(NotesApp.Folder.self, from: $0) }
     }
@@ -59,11 +64,12 @@ import Observation
             opened = running
             closeNotesSoon()
         }
-        guard let data = try? Data(contentsOf: file) else { return }
-        if let saved = try? JSONDecoder().decode(NoteBook.self, from: data) { (book, self.saved) = (saved, saved) } else {
-            // No se entiende: se aparta en vez de escribir encima.
-            try? FileManager.default.moveItem(at: file, to: file.deletingPathExtension().appendingPathExtension("\(Int(Date.now.timeIntervalSince1970)).json"))
-        }
+        if let found = file.read(NoteBook.self, rescue: NoteBook.rescued) { book = found }
+        damaged = file.copy
+        if damaged == nil { saved = book }
+        book.usePlainBreaks()
+        // Las rescatadas, al disco ya: el archivo dañado está aparte.
+        if damaged != nil { save() }
         if isSyncing && book.hasWork { sendSoon(after: 10) }
     }
 
@@ -87,20 +93,29 @@ import Observation
         if isLeaving { sendSoon(after: 0.3, onlyIfOpen: true) } else if openID != nil { watch() }
     }
 
-    func save() {
+    func save() { save(isLastTry: false) }
+    private func save(isLastTry: Bool) {
         saving?.cancel()
         saving = nil
-        guard isLoaded, book != saved, let data = try? JSONEncoder().encode(book) else { return }
-        try? FileManager.default.createDirectory(at: file.deletingLastPathComponent(), withIntermediateDirectories: true)
-        saved = (try? data.write(to: file, options: .atomic)) == nil ? nil : book
-        try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        guard isLoaded, book != saved else { return }
+        do {
+            try file.write(book)
+            saved = book
+            if isUnsaved { isUnsaved = false }
+        } catch {
+            // Con el siguiente cambio se vuelve a intentar y, por si no lo hay, una vez más sola.
+            (saved, isUnsaved) = (nil, true)
+            if !isLastTry { saveSoon(after: 30, isLastTry: true) }
+        }
     }
-    private func saveSoon() {
-        guard saving == nil else { return }
+    func forgetDamaged() { damaged = nil }
+    private func saveSoon(after seconds: Double = 2, isLastTry: Bool = false) {
+        // Lo que espera tras un fallo no retrasa lo nuevo.
+        if isUnsaved { saving?.cancel() } else if saving != nil { return }
         saving = Task { [weak self] in
             // Al cerrar la nota se guarda ya; mientras se escribe basta con esto, y el disco trabaja menos.
-            try? await Task.sleep(for: .seconds(2))
-            if !Task.isCancelled { self?.save() }
+            try? await Task.sleep(for: .seconds(seconds))
+            if !Task.isCancelled { self?.save(isLastTry: isLastTry) }
         }
     }
 
@@ -278,17 +293,20 @@ import Observation
         let wanted = looking.union(book.toRead(listing, seesBoxes: boxes == .shown || boxes == .free))
         let read = try await Self.background { try NotesApp.read(Array(wanted), looking: looking, boxes: boxes) }
         guard isSyncing else { return }
-        let before = book
+        let before = book, untitled = String(localized: "Nota")
         var after = book
-        after.merge(listing, read: read) { title in title.isEmpty ? String(localized: "Copia") : String(localized: "\(title) (copia)") }
+        after.merge(listing, read: read, untitled: untitled) { title in title.isEmpty ? String(localized: "Copia") : String(localized: "\(title) (copia)") }
         if after != before { book = after }
-
-        let untitled = String(localized: "Nota")
         // Las que se enviaron con las casillas dibujadas se cambian por casillas de verdad: tres intentos cada vez que se abre Notas.
         let drawn = Self.boxes == .free ? book.drawn.filter { redrawn[$0.id, default: 0] < 3 } : []
         for note in drawn { redrawn[note.id, default: 0] += 1 }
         for note in book.pending + drawn {
             let content = note.content, link = note.link, boxes = Self.boxes
+            if link == nil {
+                // En el disco antes de pedirlo: si Notas la crea y no contesta, o Brisa se cierra, se sabrá que es esta.
+                book.willCreate(note.id, content)
+                save()
+            }
             let remote = try await Self.background {
                 if let link { try NotesApp.update(link, to: content, untitled: untitled, boxes: boxes) } else { try NotesApp.create(content, in: folder.id, untitled: untitled, boxes: boxes) }
             }

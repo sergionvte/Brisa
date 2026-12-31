@@ -44,6 +44,11 @@ final class OrphansTests: XCTestCase {
         XCTAssertEqual(names("Descargas/Docker.app"), ["com.docker.install"])
     }
 
+    func testNamesAPersonCanRecognise() {
+        for (id, name) in ["com.vieja.AppBorrada": "AppBorrada", "com.spotify.client": "Spotify", "com.docker.install": "Docker", "com.tinyspeck.slackmacgap.savedState": "Slackmacgap",
+                           "com.google.Chrome.helper": "Chrome", "Mi carpeta": "Mi carpeta"] { XCTAssertEqual(Orphans.readableName(id), name) }
+    }
+
     func testReinstallingTheAppBeforeCleaningSavesItsData() {
         let log = Log()
         func clean(_ orphans: Orphans) -> CleanupReport {

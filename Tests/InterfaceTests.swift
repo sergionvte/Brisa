@@ -94,6 +94,8 @@ final class InterfaceTests: XCTestCase {
         XCTAssertTrue(plan.isDanger)
         XCTAssertTrue(plan.risks[0].promise.contains("tienda"))
         XCTAssertEqual(plan.risks[0].rows.first?.detail, "3 archivos con cambios, 2 commits sin subir")
+        XCTAssertEqual(GitState(stashes: 1).summary, "1 cambio guardado (stash)")
+        XCTAssertEqual(GitState(isUnknown: true).summary, "Git no responde: no sé si está todo subido")
     }
 
     func testOrganizeTexts() {
@@ -102,7 +104,8 @@ final class InterfaceTests: XCTestCase {
         XCTAssertEqual(organizeTitle(["Rust", "Go"], mode: .projects), "2 proyectos irán a 2 carpetas")
         XCTAssertEqual(organizeTitle([], mode: .files), "Ahora no se puede hacer")
         XCTAssertEqual(Organizer.Applied().title(.files), "No se pudo ordenar")
-        XCTAssertEqual(Organizer.Restored(moved: 2, failures: ["a"]).title, "No todo ha podido volver")
+        XCTAssertEqual(Organizer.Restored(moved: 2, failures: ["a"]).title, "Han vuelto 2 de 3")
+        XCTAssertEqual(Organizer.Restored(moved: 0, failures: ["a"]).title, "No ha podido volver nada")
         XCTAssertEqual(Organizer.Restored(moved: 0, missing: ["a"]).title, "No quedaba nada que devolver")
         XCTAssertEqual(Organizer.Restored(moved: 2).title, "Deshecho")
     }

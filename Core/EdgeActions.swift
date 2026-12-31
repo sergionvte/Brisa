@@ -47,6 +47,17 @@ struct EdgeActions: Equatable, Sendable {
     var scrollPoints: Double { 3000 * speed.factor }
     var steps: [EdgeSlide.Edge: Double] { edges.mapValues { $0.step / speed.factor } }
     var isEmpty: Bool { slides.isEmpty && taps.isEmpty && flicks.isEmpty }
+    /// ¿Hace algo que antes no hacía? Quitar una app o apagar una zona no cuenta.
+    func adds(to old: EdgeActions) -> Bool {
+        func all(_ actions: EdgeActions) -> Set<String> {
+            func read(_ edges: [EdgeSlide.Edge: Slide], _ corners: [CornerTap.Corner: Tap], _ place: String) -> [String] {
+                edges.map { "\(place) \($0.rawValue) \($1.rawValue)" } + corners.map { "\(place) \($0.rawValue) \($1.rawValue)" }
+            }
+            return Set(read(actions.edges, actions.corners, "") + actions.flicks.map { "> \($0.rawValue) \($1.rawValue)" }
+                + actions.apps.flatMap { read($0.edges.compactMapValues(\.action), $0.corners.compactMapValues(\.action), $0.id) })
+        }
+        return !all(self).isSubset(of: all(old))
+    }
     /// Lo que se usa en alguna app.
     var slides: Set<Slide> { Set(edges.values).union(apps.flatMap { $0.edges.values.compactMap(\.action) }) }
     var taps: Set<Tap> { Set(corners.values).union(apps.flatMap { $0.corners.values.compactMap(\.action) }) }

@@ -161,10 +161,14 @@ private struct CleanRow: View {
     @Environment(\.openInBrisa) private var open
 
     var body: some View {
-        let isWorthIt = model.isWorthCleaning, shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        let (title, line) = if isWorthIt { (String(localized: "Limpiar \(model.suggestedBytes.asSize)"), String(localized: "Cachés y archivos que sobran")) }
-            else if model.hasScanned { (String(localized: "Poco que limpiar"), String(localized: "Tu Mac está al día")) }
-            else { (String(localized: "Mirando tu Mac…"), String(localized: "Solo mira, no toca nada.")) }
+        // Lo mismo que dice Inicio.
+        let offer = Offer(model), shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+        let (title, line, bytes) = switch offer {
+        case .safe: (String(localized: "Limpiar \(model.suggestedBytes.asSize)"), String(localized: "Cachés y archivos que sobran"), model.suggestedBytes)
+        case .review: (String(localized: "Hasta \(model.split.review.bytes.asSize) por revisar"), String(localized: "Tú eliges qué se borra."), model.split.review.bytes)
+        case .upToDate: (String(localized: "Poco que limpiar"), String(localized: "Tu Mac está al día"), Int64(0))
+        case .looking: (String(localized: "Mirando tu Mac…"), String(localized: "Solo mira, no toca nada."), Int64(0))
+        }
         HStack(spacing: 10) {
             IconView(icon: .clean, size: 22).frame(width: 28, height: 32)
             VStack(alignment: .leading, spacing: 1) {
@@ -173,13 +177,13 @@ private struct CleanRow: View {
             }
             .lineLimit(1).accessibilityElement(children: .combine)
             Spacer(minLength: 0)
-            if isWorthIt {
+            if bytes > 0 {
                 Button("Revisar") {
-                    model.selectSuggested()
+                    if offer == .safe { model.selectSuggested() } else { model.opensReview = true }
                     UserDefaults.standard.set(CleanTab.system.rawValue, forKey: "cleanTab")
                     open(.clean)
                 }
-                .buttonStyle(.pill).fixedSize().help("Se abre en Brisa").accessibilityLabel("Revisar \(model.suggestedBytes.asSize)")
+                .buttonStyle(.pill).fixedSize().help("Se abre en Brisa").accessibilityLabel("Revisar \(bytes.asSize)")
             }
         }
         // Las mismas esquinas que las carpetas de encima.

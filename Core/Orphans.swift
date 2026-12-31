@@ -55,6 +55,15 @@ struct Orphans: Sendable {
         }
     }
 
+    /// "com.vieja.AppBorrada" → "AppBorrada"; "com.spotify.client" → "Spotify". Tal cual si no parece un identificador.
+    static func readableName(_ id: String) -> String {
+        let id = id.hasSuffix(".savedState") ? String(id.dropLast(11)) : id
+        guard maker(id) != nil else { return id }
+        let generic: Set = ["app", "client", "desktop", "mac", "macos", "osx", "helper", "agent", "installer", "install"]
+        let parts = id.split(separator: "."), name = parts.dropFirst().last { !generic.contains($0.lowercased()) } ?? parts[1]
+        return name.prefix(1).uppercased() + name.dropFirst()
+    }
+
     /// "com.docker.install" → "com.docker". `nil` si no parece un identificador.
     private static func maker(_ id: String) -> String? {
         let parts = id.lowercased().split(separator: ".", omittingEmptySubsequences: false)

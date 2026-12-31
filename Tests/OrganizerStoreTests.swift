@@ -180,6 +180,21 @@ import XCTest
         XCTAssertNil(store.undoable)
     }
 
+    /// Ordenar otra carpeta después no quita el «Deshacer» de la primera.
+    func testEachFolderKeepsItsOwnUndo() async throws {
+        for path in ["A/a.pdf", "B/b.pdf"] { try write(path) }
+        for name in ["A", "B"] {
+            await store.prepare(folder(name))
+            await store.confirm()
+        }
+        XCTAssertEqual(store.last(in: home.appending(path: "A"))?.folder.lastPathComponent, "A")
+        await store.prepare(folder("A"))
+        XCTAssertEqual(store.undoable?.folder.lastPathComponent, "A")
+        await store.undoQuick()
+        XCTAssertTrue(exists("A/a.pdf"))
+        XCTAssertFalse(exists("B/b.pdf"))
+    }
+
     func testUndoTellsWhatIsMissingAndWhatFailed() async throws {
         for name in ["a.pdf", "b.pdf", "c.zip"] { try write("D/\(name)") }
         await store.prepare(folder("D"))

@@ -79,6 +79,6 @@ import SwiftUI
         }
     }
 
-    /// Encendida, pero sin el permiso de macOS que necesita: no hace nada.
-    var isBlocked: Bool { self != .awake && self != .notes && self != .menuBar && self != .keyboard && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
+    /// Encendida, pero sin el permiso de macOS que necesita: no hace nada. El teclado, si se ha intentado y no se ha podido.
+    var isBlocked: Bool { self == .keyboard ? Utilities.shared.keyboardProblem != nil : self != .awake && self != .notes && self != .menuBar && isOn && (!Utilities.shared.isTrusted || Utilities.shared.hasFailed) }
 }

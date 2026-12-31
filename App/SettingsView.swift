@@ -7,7 +7,7 @@ struct SettingsView: View {
     @AppStorage(DeveloperTools.key) private var isDeveloper = false
 
     var body: some View {
-        Page {
+        Page(alignment: .leading) {
             PageHeader(title: String(localized: "Ajustes"))
         } content: {
             Block(String(localized: "Tema")) {
@@ -103,7 +103,8 @@ struct SettingRow<Control: View>: View {
                 if let text { Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
             }
             Spacer(minLength: 0)
-            control
+            // Lo que se encoge es la explicación, nunca el control.
+            control.fixedSize()
         }
         .padding(.horizontal, 8).frame(minHeight: text == nil ? 44 : 56)
     }

@@ -4,7 +4,11 @@ struct GitState: Hashable, Sendable {
     var changes = 0
     var unpushed = 0
     var hasRemote = true
-    var hasUnsavedWork: Bool { changes > 0 || unpushed > 0 || !hasRemote }
+    /// Lo apartado con `git stash`, que nunca se sube.
+    var stashes = 0
+    /// Git no ha podido mirarlo.
+    var isUnknown = false
+    var hasUnsavedWork: Bool { changes > 0 || unpushed > 0 || stashes > 0 || !hasRemote || isUnknown }
 }
 
 struct DevFolder: Identifiable, Hashable, Sendable {
@@ -109,24 +113,35 @@ struct DevFolders: Sendable {
 
     private func gitFolder(_ url: URL) -> DevFolder {
         let project = url.deletingLastPathComponent()
-        func lines(_ arguments: String...) -> Int { git(project, arguments).split(separator: UInt8(ascii: "\n")).count }
-        let state = GitState(changes: lines("status", "--porcelain"),
-                             unpushed: lines("log", "--branches", "--not", "--remotes", "--format=%h") + lines("stash", "list"),
-                             hasRemote: lines("remote") > 0)
+        func lines(_ arguments: [String]) -> Int? { git(project, arguments)?.split(separator: UInt8(ascii: "\n")).count }
+        // También lo que no está en ninguna rama: la HEAD suelta y las etiquetas. Sin ningún commit, HEAD no existe.
+        let head = git(project, ["rev-parse", "--verify", "-q", "HEAD"]) == nil ? [] : ["HEAD"]
+        let state = if let changes = lines(["status", "--porcelain"]), let stashes = lines(["stash", "list"]), let remotes = lines(["remote"]),
+                       let unpushed = lines(["log"] + head + ["--branches", "--tags", "--not", "--remotes", "--format=%h"]) {
+            GitState(changes: changes, unpushed: unpushed, hasRemote: remotes > 0, stashes: stashes)
+        } else { GitState(isUnknown: true) }
         return DevFolder(url: url, group: Self.gitGroup, note: String(localized: "Guarda los commits; no se puede recrear"), git: state,
                          blockedReason: hasWorktrees(url) ? String(localized: "Hay copias de trabajo que dependen de él.") : nil)
     }
 
     private func hasWorktrees(_ git: URL) -> Bool { !CleanupScanner.children(of: git.appending(path: "worktrees")).isEmpty }
 
+    /// En un repositorio, si Git no contesta se da por guardada.
     private func isTracked(_ url: URL) -> Bool {
-        !git(url.deletingLastPathComponent(), ["ls-files", "--", url.lastPathComponent]).isEmpty
+        var place = url.deletingLastPathComponent().standardizedFileURL
+        while !place.appending(path: ".git").existsWithoutFollowingLinks {
+            guard place.pathComponents.count > 1 else { return false }
+            place.deleteLastPathComponent()
+        }
+        return git(url.deletingLastPathComponent(), ["ls-files", "--", url.lastPathComponent])?.isEmpty != true
     }
 
-    private func git(_ folder: URL, _ arguments: [String]) -> Data {
+    /// Nulo si Git no ha podido.
+    private func git(_ folder: URL, _ arguments: [String]) -> Data? {
         // fsmonitor podría ejecutar programas configurados en el repositorio.
         let options = ["--no-optional-locks", "-c", "core.fsmonitor=false", "-C", folder.path(percentEncoded: false)]
-        return (try? Shell.run("/usr/bin/git", options + arguments).output) ?? Data()
+        guard let result = try? Shell.run("/usr/bin/git", options + arguments), result.status == 0 else { return nil }
+        return result.output
     }
 
     // MARK: Quitar

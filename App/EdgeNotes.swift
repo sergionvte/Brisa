@@ -993,7 +993,7 @@ struct NoteView: View {
                     Button("Borrar…") { isDeleting = true }
                 } label: { Label("Más opciones", systemImage: "ellipsis") }
                     .menuStyle(.button).menuIndicator(.hidden)
-                Button("Cerrar", systemImage: "xmark", action: close).help("Cerrar")
+                Button("Cerrar tarjeta", systemImage: "xmark", action: close).help("Cerrar tarjeta")
             }
             .modifier(ButtonGroup())
         }
@@ -1002,9 +1002,10 @@ struct NoteView: View {
 
     private func footer(_ note: Note) -> some View {
         HStack(spacing: 8) {
-            Text(status(note)).contentTransition(.opacity).animation(.easeOut(duration: 0.2), value: status(note)).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
+            Text(status(note)).help(store.isUnsaved ? "El disco puede estar lleno o su carpeta, protegida. Brisa lo volverá a intentar." : "").contentTransition(.opacity).animation(.easeOut(duration: 0.2), value: status(note)).lettering(.caption).foregroundStyle(store.isUnsaved ? Palette.danger : Palette.muted).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
             if note.canFormat {
                 HStack(spacing: 0) {
+                    if isEmptied(note) { Button("Borrar…", systemImage: "trash") { isDeleting = true }.help("Borrarla también en Notas") }
                     Menu {
                         Button("Negrita", systemImage: "bold") { editor.toggle(.bold) }.keyboardShortcut("b")
                         Button("Cursiva", systemImage: "italic") { editor.toggle(.italic) }.keyboardShortcut("i")
@@ -1020,6 +1021,10 @@ struct NoteView: View {
                         Button("Lista con viñetas", systemImage: "list.bullet") { editor.toggle(NoteText.bullet) }
                         Button("Lista con guiones", systemImage: "list.dash") { editor.toggle(NoteText.dash) }
                         Button("Lista numerada", systemImage: "list.number") { editor.toggle(NoteText.number) }
+                        if NoteText.hasBoxes(note.content.text) {
+                            Divider()
+                            Button("Marcar o desmarcar la casilla", systemImage: "checkmark.square") { editor.check() }.keyboardShortcut("u", modifiers: [.command, .shift])
+                        }
                     } label: { Label("Lista", systemImage: "list.bullet") }
                         .menuStyle(.button).menuIndicator(.hidden).help("Lista")
                     Button("Casilla", systemImage: "checkmark.square") { editor.toggle(NoteText.open) }.help("Casilla")
@@ -1033,8 +1038,13 @@ struct NoteView: View {
         .buttonStyle(IconStyle()).frame(height: 32)
     }
 
+    /// Vaciar una nota no la vacía en Notas: podría ser un descuido.
+    private func isEmptied(_ note: Note) -> Bool { store.isSyncing && note.link != nil && !note.isReadOnly && note.content.isBlank }
+
     private func status(_ note: Note) -> String {
+        if store.isUnsaved { return String(localized: "No se ha podido guardar") }
         guard store.isSyncing else { return String(localized: "Solo en este Mac") }
+        if isEmptied(note) { return String(localized: "En Notas sigue igual") }
         switch store.status {
         case .failed(let failure): return failure.short
         case .working where note.isPending: return String(localized: "Enviando a Notas…")
@@ -1085,6 +1095,7 @@ struct NoteEditor: NSViewRepresentable {
         func toggle(_ mark: String) { view?.toggle(mark) }
         func toggle(_ mark: NoteStyle.Marks) { view?.toggle(mark) }
         func toggle(_ size: NoteStyle.Size) { view?.toggle(size) }
+        func check() { view?.checkBoxes() }
         func focus() { if let view { view.window?.makeFirstResponder(view) } }
     }
     let text: String
@@ -1157,6 +1168,15 @@ struct NoteEditor: NSViewRepresentable {
             changed(view.shown, view.runs)
         }
         func textViewDidChangeSelection(_ notification: Notification) { (notification.object as? Editor)?.selectionChanged() }
+        /// El cursor nunca se queda dentro de la marca de una lista, que no se ve: pasa al texto o, si iba hacia atrás, a la línea de arriba.
+        func textView(_ view: NSTextView, willChangeSelectionFromCharacterRange old: NSRange, toCharacterRange new: NSRange) -> NSRange {
+            // Se mira sin copiar: `string` copia la nota entera, y esto pasa a cada letra.
+            guard new.length == 0, !view.hasMarkedText(), let all = view.textStorage?.mutableString else { return new }
+            let line = all.lineRange(for: NSRange(location: min(new.location, all.length), length: 0))
+            guard let lead = NoteText.lead(of: Substring(all.substring(with: line))), new.location < line.location + lead.length else { return new }
+            let start = line.location + lead.length, isBack = old.length == 0 && old.location == start && new.location == start - 1
+            return NSRange(location: isBack && line.location > 0 ? line.location - 1 : start, length: 0)
+        }
         /// Las fotos y las tablas se quedan donde están: al borrarlas aquí se perderían en Notas.
         func textView(_ view: NSTextView, shouldChangeTextIn range: NSRange, replacementString new: String?) -> Bool {
             guard let new else { return true }
@@ -1373,7 +1393,12 @@ struct NoteEditor: NSViewRepresentable {
         }
 
         override func performKeyEquivalent(with event: NSEvent) -> Bool {
-            guard window?.firstResponder === self, event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command else { return super.performKeyEquivalent(with: event) }
+            guard window?.firstResponder === self else { return super.performKeyEquivalent(with: event) }
+            if event.modifierFlags.intersection([.command, .shift, .option, .control]) == [.command, .shift], event.charactersIgnoringModifiers?.lowercased() == "u", hasBox {
+                checkBoxes()
+                return true
+            }
+            guard event.modifierFlags.intersection([.command, .shift, .option, .control]) == .command else { return super.performKeyEquivalent(with: event) }
             switch event.charactersIgnoringModifiers?.lowercased() {
             case "b": toggle(.bold)
             case "i": toggle(.italic)
@@ -1384,6 +1409,20 @@ struct NoteEditor: NSViewRepresentable {
         }
         override var readablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
         override var writablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
+        /// Al pegar y al soltar: los saltos de línea de otros sistemas pasan a ser los de aquí, y una lista no repite la marca que ya tiene la línea.
+        override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
+            guard type == .string, let text = pasteboard.string(forType: .string) else { return super.readSelection(from: pasteboard, type: type) }
+            var new = Note.Content(text: text).withPlainBreaks.text, range = selectedRange()
+            let all = string as NSString, line = all.lineRange(for: NSRange(location: range.location, length: 0))
+            if let lead = NoteText.lead(of: Substring(all.substring(with: line))), let came = NoteText.lead(of: Substring(new)), range.location == line.location + lead.length {
+                let isEmpty = NSMaxRange(range) == NSMaxRange(line) || all.character(at: NSMaxRange(range)) == 10
+                // Sin nada escrito manda la marca que se pega; con texto, la que había.
+                if isEmpty { range = NSRange(location: line.location, length: NSMaxRange(range) - line.location) } else { new.removeFirst(came.text.count) }
+            }
+            guard new != text || range != selectedRange() else { return super.readSelection(from: pasteboard, type: type) }
+            insertText(new, replacementRange: range)
+            return true
+        }
 
         // MARK: Listas
 
@@ -1394,6 +1433,7 @@ struct NoteEditor: NSViewRepresentable {
             let glyphs = layoutManager.glyphRange(forBoundingRect: dirty.offsetBy(dx: -origin.x, dy: -origin.y), in: textContainer)
             let seen = all.lineRange(for: layoutManager.characterRange(forGlyphRange: glyphs, actualGlyphRange: nil))
             var last: (level: Int, count: Int)?
+            let tint = tint
             all.enumerateSubstrings(in: seen, options: .byParagraphs) { line, range, _, _ in
                 guard let line, let lead = NoteText.lead(of: Substring(line)) else { return last = nil }
                 // La primera que se ve cuenta las de arriba; las demás siguen desde ella.
@@ -1408,8 +1448,10 @@ struct NoteEditor: NSViewRepresentable {
                     self.tint.setFill()
                     NSBezierPath(roundedRect: NSRect(x: box.minX + 4, y: box.midY - 1, width: 9, height: 2), xRadius: 1, yRadius: 1).fill()
                 case NoteText.number:
-                    let text = NSAttributedString(string: "\(count).", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: Self.size - 0.5, weight: .semibold), .foregroundColor: self.tint]), size = text.size()
-                    text.draw(at: NSPoint(x: max(box.maxX + 4 - size.width, box.minX - 4), y: box.midY - size.height / 2))
+                    func label(_ size: Double) -> NSAttributedString { NSAttributedString(string: "\(count).", attributes: [.font: NSFont.monospacedDigitSystemFont(ofSize: size, weight: .semibold), .foregroundColor: tint]) }
+                    // Con tres cifras o más se hace más pequeño, para caber en el margen.
+                    let room = Self.step - 2, wide = label(Self.size - 0.5), text = wide.size().width <= room ? wide : label((Self.size - 0.5) * room / wide.size().width), size = text.size()
+                    text.draw(at: NSPoint(x: max(box.maxX + 4 - size.width, box.minX), y: box.midY - size.height / 2))
                 default: self.drawBox(box, isDone: lead.mark == NoteText.done)
                 }
             }
@@ -1464,22 +1506,57 @@ struct NoteEditor: NSViewRepresentable {
         /// Cambia solo el principio de cada línea, para no tocar el formato del resto.
         func toggle(_ mark: String) {
             guard isEditable, canFormat else { return }
-            let all = string as NSString, range = all.lineRange(for: selectedRange())
-            var text = all.substring(with: range)
-            if text.hasSuffix("\n") { text.removeLast() }
-            let lines = text.split(separator: "\n", omittingEmptySubsequences: false)
-            relead(range.location, zip(lines, NoteText.leads(toggling: mark, in: lines)).map { ($0, $1) })
+            let (start, lines) = chosenLines
+            relead(start, zip(lines, NoteText.leads(toggling: mark, in: lines)).map { ($0, $1) })
             window?.makeFirstResponder(self)
         }
-        /// Un nivel más adentro o más afuera. Falso si ahí no hay ninguna lista.
-        private func shift(by step: Int) -> Bool {
+        private var chosenLines: (start: Int, lines: [Substring]) {
             let all = string as NSString, range = all.lineRange(for: selectedRange())
             var text = all.substring(with: range)
             if text.hasSuffix("\n") { text.removeLast() }
-            let lines = text.split(separator: "\n", omittingEmptySubsequences: false), leads = lines.map(NoteText.lead)
+            return (range.location, text.split(separator: "\n", omittingEmptySubsequences: false))
+        }
+        private var hasBox: Bool { isEditable && chosenLines.lines.contains { NoteText.isBox(NoteText.lead(of: $0)?.mark) } }
+        /// Marca las casillas de las líneas elegidas; si ya lo están todas, las desmarca.
+        func checkBoxes() {
+            guard hasBox else { return }
+            let (start, lines) = chosenLines, leads = lines.map(NoteText.lead)
+            let mark = leads.contains { $0?.mark == NoteText.open } ? NoteText.done : NoteText.open
+            relead(start, zip(lines, leads).map { line, lead in (line, lead.map { NoteText.isBox($0.mark) ? NoteText.Lead(level: $0.level, mark: mark).text : $0.text } ?? "") })
+            window?.makeFirstResponder(self)
+        }
+        override func accessibilityCustomActions() -> [NSAccessibilityCustomAction]? {
+            guard hasBox else { return super.accessibilityCustomActions() }
+            return (super.accessibilityCustomActions() ?? []) + [NSAccessibilityCustomAction(name: String(localized: "Marcar o desmarcar la casilla")) { [weak self] in
+                self?.checkBoxes()
+                return self != nil
+            }]
+        }
+
+        /// Al principio del texto de una lista, borrar hacia atrás quita la marca entera. Falso si el cursor no está ahí.
+        private func dropLead() -> Bool {
+            let all = string as NSString, selection = selectedRange(), line = all.lineRange(for: NSRange(location: selection.location, length: 0))
+            guard isEditable, selection.length == 0, let lead = NoteText.lead(of: Substring(all.substring(with: line))), selection.location > line.location, selection.location <= line.location + lead.length else { return false }
+            replace(NSRange(location: line.location, length: lead.length), with: "", select: NSRange(location: line.location, length: 0))
+            return true
+        }
+        override func deleteBackward(_ sender: Any?) { if !dropLead() { super.deleteBackward(sender) } }
+        override func deleteWordBackward(_ sender: Any?) { if !dropLead() { super.deleteWordBackward(sender) } }
+        override func deleteToBeginningOfLine(_ sender: Any?) { if !dropLead() { super.deleteToBeginningOfLine(sender) } }
+        /// Al unir una línea con la siguiente, la marca de esa no se queda en medio.
+        override func deleteForward(_ sender: Any?) {
+            let all = string as NSString, place = selectedRange()
+            guard isEditable, place.length == 0, place.location < all.length, all.character(at: place.location) == 10,
+                  let lead = NoteText.lead(of: Substring(all.substring(with: all.lineRange(for: NSRange(location: place.location + 1, length: 0))))) else { return super.deleteForward(sender) }
+            replace(NSRange(location: place.location, length: 1 + lead.length), with: "", select: place)
+        }
+
+        /// Un nivel más adentro o más afuera. Falso si ahí no hay ninguna lista.
+        private func shift(by step: Int) -> Bool {
+            let (start, lines) = chosenLines, leads = lines.map(NoteText.lead)
             // Las casillas de Notas no se pueden meter unas dentro de otras desde aquí.
             guard canFormat, leads.allSatisfy({ $0 != nil && !NoteText.isBox($0?.mark) }) else { return false }
-            relead(range.location, zip(lines, leads).map { line, lead in (line, NoteText.Lead(level: min(max(lead!.level + step, 0), 4), mark: lead!.mark).text) })
+            relead(start, zip(lines, leads).map { line, lead in (line, NoteText.Lead(level: min(max(lead!.level + step, 0), 4), mark: lead!.mark).text) })
             return true
         }
         private func relead(_ start: Int, _ lines: [(Substring, String)]) {
