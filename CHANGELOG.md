@@ -2,6 +2,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- A license: [PolyForm Noncommercial 1.0.0](LICENSE.md). Brisa is free for personal use, and its code can be read, modified and shared, but not used commercially. The name and the icon aren’t included.
+
 ## [2.3.0]
 
 The file shelf is now called Pocket. It opens by itself, and you select several files in it as in Finder. This version also protects your data better and fixes what a full review of the app found.

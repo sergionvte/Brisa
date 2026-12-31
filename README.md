@@ -399,7 +399,14 @@ If it belongs to the administrator, Brisa doesn’t have permission. Drag it to 
 
 ## License
 
-No license has been chosen yet. As long as there’s no `LICENSE` file, all rights are reserved.
+[PolyForm Noncommercial 1.0.0](LICENSE.md): the code is available and Brisa is free for personal use. It isn’t “open source” in the strict sense, because commercial use isn’t allowed.
+
+- **You can** use it for free for personal purposes, read the code, modify it and share your version for free, keeping the license and the [notice](NOTICE.md). Schools, charities and public institutions can use it too.
+- **You can’t** sell it, include it in something you charge for or use it at a company without permission. If you need to, [open an issue](https://github.com/sergionvte/Brisa/issues).
+- **The name and the icon aren’t included:** if you share a modified version, give it others.
+- **Future versions** may have a different license. The ones already published under this one keep it.
+
+This is a summary; what counts is the [`LICENSE.md`](LICENSE.md) file. Bug reports and ideas are welcome, but [code isn’t being accepted](CONTRIBUTING.md) for now.
 
 ---
 
