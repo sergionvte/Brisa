@@ -425,9 +425,9 @@ import SwiftUI
         box(38 + place * 41.5, 17, 38.5, 8, 2, theme.accent)
     }
     private func desktops(_ move: Double) {
-        // El Dock no se mueve: solo cambian las ventanas.
-        moved(-250 * move).documentWindow()
-        let next = moved(250 * (1 - move))
+        // Van con la mano: hacia la derecha viene el de la izquierda. El Dock no se mueve: solo cambian las ventanas.
+        moved(250 * move).documentWindow()
+        let next = moved(-250 * (1 - move))
         next.small(1, 24, 16, 124, 82)
         next.small(3, 112, 50, 106, 74)
     }

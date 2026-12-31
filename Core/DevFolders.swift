@@ -71,6 +71,14 @@ struct DevFolders: Sendable {
         guard isInHome(root, allowsHome: true) else { throw BrisaError(String(localized: "Elige una carpeta que esté dentro de la tuya.")) }
         var found: [DevFolder] = []
         search(root, depth: 0, into: &found)
+        let repositories = found.indices.filter { found[$0].isGit }
+        if !Task.isCancelled {
+            // A la vez: casi todo el tiempo se iba en esperar a Git proyecto por proyecto.
+            found.withUnsafeMutableBufferPointer { buffer in
+                nonisolated(unsafe) let folders = buffer
+                DispatchQueue.concurrentPerform(iterations: repositories.count) { folders[repositories[$0]] = gitFolder(folders[repositories[$0]].url) }
+            }
+        }
         for (path, group) in Self.shared {
             let url = home.appending(path: path)
             guard isRealDirectory(url) else { continue }
@@ -81,21 +89,42 @@ struct DevFolders: Sendable {
 
     private func search(_ folder: URL, depth: Int, into found: inout [DevFolder]) {
         guard depth <= 8, !Task.isCancelled else { return }
-        let keys: Set<URLResourceKey> = [.isDirectoryKey, .isSymbolicLinkKey, .isPackageKey]
-        guard let children = try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys)) else { return }
-        let siblings = children.map(\.lastPathComponent)
-        for child in children {
-            guard let values = try? child.resourceValues(forKeys: keys), values.isDirectory == true, values.isSymbolicLink != true else { continue }
-            let name = child.lastPathComponent
+        guard let children = Self.children(of: folder) else { return }
+        for name in children.folders {
+            let child = folder.appending(path: name, directoryHint: .isDirectory)
             if name == ".git" {
-                if isInHome(folder, allowsHome: false) { found.append(gitFolder(child)) }
-            } else if let rule = Self.rule(for: child, siblings: siblings) {
+                if isInHome(folder, allowsHome: false) { found.append(DevFolder(url: child, group: Self.gitGroup, note: "")) }
+            } else if let rule = Self.rule(for: child, siblings: children.names) {
                 // Si está dentro del repositorio, alguien decidió guardarla: no es prescindible.
                 if !isTracked(child) { found.append(DevFolder(url: child, group: rule.group, note: rule.note)) }
-            } else if !name.hasPrefix("."), values.isPackage != true, !(depth == 0 && isHome(folder) && name == "Library") {
+            } else if !name.hasPrefix("."), !Self.isPackage(child, name), !(depth == 0 && isHome(folder) && name == "Library") {
                 search(child, depth: depth + 1, into: &found)
             }
         }
+    }
+
+    /// Lo que hay dentro y cuáles son carpetas de verdad, no enlaces. Con `readdir`: pedir los datos de cada archivo costaba varias veces más.
+    private static func children(of folder: URL) -> (names: [String], folders: [String])? {
+        guard let directory = opendir(folder.path(percentEncoded: false)) else { return nil }
+        defer { closedir(directory) }
+        var names: [String] = [], folders: [String] = []
+        while let entry = readdir(directory) {
+            let name = withUnsafePointer(to: &entry.pointee.d_name) { $0.withMemoryRebound(to: CChar.self, capacity: Int(entry.pointee.d_namlen) + 1) { String(cString: $0) } }
+            guard name != ".", name != ".." else { continue }
+            names.append(name)
+            var isFolder = entry.pointee.d_type == DT_DIR
+            if entry.pointee.d_type == DT_UNKNOWN {
+                // Algunos discos de red no dicen qué es.
+                var info = stat()
+                isFolder = fstatat(dirfd(directory), name, &info, AT_SYMLINK_NOFOLLOW) == 0 && info.st_mode & S_IFMT == S_IFDIR
+            }
+            if isFolder { folders.append(name) }
+        }
+        return (names, folders)
+    }
+    /// Como una app o una biblioteca de fotos: por fuera, un solo archivo. Sin extensión no se pregunta, que es lo que más tarda.
+    private static func isPackage(_ url: URL, _ name: String) -> Bool {
+        name.contains(".") && (try? url.resourceValues(forKeys: [.isPackageKey]))?.isPackage == true
     }
 
     private static func rule(for url: URL, siblings: [String]) -> Rule? {

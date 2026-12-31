@@ -33,6 +33,11 @@ def scenes(es):
     lock=f'''<rect x="36" y="44" width="408" height="212" rx="26" fill="var(--card)"/>{keys}<rect class="k" style="--i:6" x="140" y="214" width="200" height="28" rx="8" fill="var(--chip)"/><g class="lock"><circle cx="240" cy="146" r="56" fill="var(--a)"/><path class="shackle" d="M222 142v-14a18 18 0 0 1 36 0v14" {g} stroke="var(--g)" stroke-width="8"/><rect x="212" y="140" width="56" height="40" rx="10" fill="var(--g)"/></g>'''
     return [('brisa','xMidYMid',clean),('atardecer','xMidYMid','<g transform="translate(0 -44)">'+fold+'</g>'),('lavanda','xMaxYMid',notes),('oceano','xMaxYMid',pocket),('bosque','xMidYMid',windows),('grafito','xMidYMid',lock)]
 
+def mouse():
+    # Con la mano: el ratón va a la derecha y entra el escritorio de la izquierda. En reposo se ve el final.
+    win=lambda x,y,w,h,c:f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="11" fill="{c}"/><circle cx="{x+13}" cy="{y+12}" r="3.5" fill="var(--g)"/><circle cx="{x+24}" cy="{y+12}" r="3.5" fill="var(--g)"/>'
+    return f'''<clipPath id="desk"><rect x="80" y="26" width="320" height="162" rx="18"/></clipPath><g clip-path="url(#desk)"><g class="swap"><rect x="80" y="26" width="320" height="162" fill="var(--chip)"/>{win(112,50,150,92,'var(--a)')}{win(222,82,140,86,'#fff')}<rect x="400" y="26" width="320" height="162" fill="var(--card2)"/>{win(460,48,200,118,'var(--r)')}</g></g><g class="hand"><path class="held" d="M259 246v-8a26 26 0 0 1 52 0v8z" fill="var(--a)"/><path d="M285 212v34M259 246h52" stroke="#fff" stroke-width="3"/><rect x="259" y="212" width="52" height="76" rx="26" fill="none" stroke="#fff" stroke-width="4"/></g>'''
+
 def page(L):
     p,es=L['p'],L['lang']=='es'
     sl=lambda cls,kind,lab,now,mx,ori:f'<div class="edge {cls}" data-kind="{kind}" role="slider" tabindex="0" aria-label="{lab}" aria-valuemin="{1 if kind=="song" else 0}" aria-valuemax="{mx}" aria-valuenow="{now}" aria-orientation="{ori}"><span>{lab}</span></div>'
@@ -120,6 +125,10 @@ def page(L):
       </div>
       <div class="facts">{facts(L['facts'])}
       </div>
+      <div class="mouse">
+        <div class="scene" data-theme="lavanda" aria-hidden="true"><svg viewBox="0 0 480 300">{mouse()}</svg></div>
+        <div><h3>{L['h3m']}</h3><p>{L['im']}</p><ul>{li(L['ways'])}</ul></div>
+      </div>
     </div>
   </section>
 
@@ -175,13 +184,14 @@ es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del col
  facts=[('Distinto en cada app','El borde de abajo puede cambiar de pestaña en Safari y adelantar el vídeo en la app TV. Las demás siguen como siempre.'),
   ('No salta sin querer','Solo cuenta un dedo apoyado en los últimos 4 milímetros. Si acabas de escribir o hay otro dedo en el trackpad, no hace nada.'),
   ('Se nota en el dedo','Cada paso da una vibración corta en los trackpads Force Touch. Si no te gusta, se apaga.')],
+ h3m='Los gestos del trackpad, también con ratón',im='Mantén pulsados los dos botones y mueve el ratón: es como deslizar tres dedos por un trackpad.',ways=['<b>A los lados</b>, cambias de escritorio.','<b>Hacia arriba</b>, abres Mission Control.','<b>Hacia abajo</b>, ves todas las ventanas de la app.'],
  h2b='Todo lo demás que hace',ib='Todo está en la ventana y en la barra de menús. Enciendes solo lo que uses.',
  alt1='Pantalla de inicio de Brisa, con lo que se puede liberar y lo que va a pasar',alt2='Panel de Brisa en la barra de menús, con las carpetas y las utilidades',
  rest=[('Limpiar','Borra cachés, registros y restos de apps. Antes ves qué se va y cuánto espacio ganas.'),('Organizar','Reparte Descargas, Escritorio o Documentos en carpetas por tipo. Si no te convence, lo deshaces.'),
   ('Notas en el borde','Pestañas en el lado de la pantalla con el formato de la app Notas. Si quieres, también en el iPhone.'),('Bolsillo','Arrastra archivos al borde, sigue con lo tuyo y sácalos donde los necesites.'),
-  ('Cambiar de ventana','Todas las ventanas en miniatura, como Alt + Tab, con el atajo que elijas.'),('Y otras seis','Mantener el Mac despierto, invertir el desplazamiento, clic central, gestos con el ratón, esconder iconos de la barra y bloquear el teclado para limpiarlo.')],
+  ('Cambiar de ventana','Todas las ventanas en miniatura, como Alt + Tab, con el atajo que elijas.'),('Y otras cinco','Mantener el Mac despierto, invertir el desplazamiento, clic central, esconder iconos de la barra y bloquear el teclado para limpiarlo.')],
  h2c='Casi no se nota que está',light=['Con la ventana cerrada, el procesador casi no trabaja y Brisa ocupa unos 50 MB de memoria.',f'Medido en un MacBook con M2 y la versión 2.3.0. <a href="{B}README.es.md#consumo">Ver todas las medidas</a>.'],
- h2d='Funciona sin internet',priv=['Brisa solo se conecta cuando tú pulsas para buscar una versión nueva o instalarla. El resto del tiempo no se conecta a nada, y nunca lo hace por su cuenta.','Todo se queda en tu Mac: no hay cuentas, anuncios ni analíticas. Si eliges tener las notas en el iPhone, las sincroniza la app Notas de Apple.','Los bordes necesitan el permiso de Accesibilidad. Brisa recibe toques, clics y desplazamientos, no lo que escribes.'],
+ h2d='Funciona sin internet',priv=['Brisa solo se conecta cuando tú pulsas para buscar una versión nueva o instalarla. El resto del tiempo no se conecta a nada, y nunca lo hace por su cuenta.','Todo se queda en tu Mac: no hay cuentas, anuncios ni analíticas. Si eliges tener las notas en el iPhone, las sincroniza la app Notas de Apple.','Los bordes y los gestos del ratón necesitan el permiso de Accesibilidad. Brisa recibe toques, clics y desplazamientos, no lo que escribes.'],
  h2e='Instalar Brisa',steps=['Descarga <code>Brisa.dmg</code> y ábrelo.','Arrastra Brisa a la carpeta Aplicaciones que sale al lado.','Ábrela, entra en Utilidades y enciende Bordes del trackpad. macOS te pedirá el permiso de Accesibilidad.'],
  warn='Apple todavía no ha verificado Brisa, así que macOS puede bloquearla la primera vez. Para abrirla, ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente». Hazlo solo si la has descargado de esta página.',
  h2f='Código disponible',lic=['Puedes leer el código, modificarlo y compartir gratis tu versión, siempre para fines no comerciales.',f'¿La quieres usar en una empresa? <a href="{R}/issues">Pide permiso</a>. Los detalles están en la <a href="{B}LICENSE.md">licencia</a>, en inglés.'],
@@ -197,13 +207,14 @@ en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t
  facts=[('Different in each app','The bottom edge can switch tabs in Safari and skip through a video in the TV app. The rest stay as they were.'),
   ('It doesn’t go off by accident','Only one finger resting on the outer 4 millimeters counts. If you’ve just been typing or there’s another finger on the trackpad, nothing happens.'),
   ('You feel it in your finger','Each step gives a short vibration on Force Touch trackpads. If you don’t like it, turn it off.')],
+ h3m='Trackpad gestures, with a mouse too',im='Hold down both buttons and move the mouse: it’s like sliding three fingers on a trackpad.',ways=['<b>Sideways</b> switches desktops.','<b>Up</b> opens Mission Control.','<b>Down</b> shows all the windows of the app.'],
  h2b='Everything else it does',ib='Everything is in the window and in the menu bar. Turn on only what you use.',
  alt1='Brisa’s home screen, with what can be freed up and what will happen',alt2='Brisa’s menu bar panel, with the folders and the utilities',
  rest=[('Clean','Deletes caches, logs and app leftovers. You see what goes and how much space you get first.'),('Organize','Sorts Downloads, Desktop or Documents into folders by type. If you don’t like the result, undo it.'),
   ('Edge notes','Tabs at the side of the screen with the formatting of the Notes app. On your iPhone too, if you like.'),('Pocket','Drag files to the edge, carry on with what you were doing and take them out where you need them.'),
-  ('Switch windows','Previews of all your windows, like Alt + Tab, with the shortcut you choose.'),('And six more','Keep the Mac awake, reverse scrolling, middle click, mouse gestures, hide menu bar icons and lock the keyboard to clean it.')],
+  ('Switch windows','Previews of all your windows, like Alt + Tab, with the shortcut you choose.'),('And five more','Keep the Mac awake, reverse scrolling, middle click, hide menu bar icons and lock the keyboard to clean it.')],
  h2c='You’ll hardly know it’s there',light=['With the window closed, the processor hardly works and Brisa takes up about 50 MB of memory.',f'Measured on a MacBook with M2 and version 2.3.0. <a href="{B}README.md#resource-usage">See all the measurements</a>.'],
- h2d='It works without the internet',priv=['Brisa only connects when you click to look for a new version or install it. The rest of the time it doesn’t connect to anything, and it never does so on its own.','Everything stays on your Mac: there are no accounts, ads or analytics. If you choose to have your notes on your iPhone, Apple’s Notes app syncs them.','The edges need the Accessibility permission. Brisa receives touches, clicks and scrolling, not what you type.'],
+ h2d='It works without the internet',priv=['Brisa only connects when you click to look for a new version or install it. The rest of the time it doesn’t connect to anything, and it never does so on its own.','Everything stays on your Mac: there are no accounts, ads or analytics. If you choose to have your notes on your iPhone, Apple’s Notes app syncs them.','The edges and the mouse gestures need the Accessibility permission. Brisa receives touches, clicks and scrolling, not what you type.'],
  h2e='Install Brisa',steps=['Download <code>Brisa.dmg</code> and open it.','Drag Brisa to the Applications folder next to it.','Open it, go to Utilities and turn on Trackpad edges. macOS will ask for the Accessibility permission.'],
  warn='Apple hasn’t verified Brisa yet, so macOS may block it the first time. To open it, go to System Settings → Privacy &amp; Security and click “Open Anyway”. Only do this if you downloaded it from this page.',
  h2f='Source available',lic=['You can read the code, modify it and share your version for free, always for noncommercial purposes.',f'Want to use it at a company? <a href="{R}/issues">Ask for permission</a>. The details are in the <a href="{B}LICENSE.md">license</a>.'],

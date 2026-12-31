@@ -38,6 +38,15 @@ final class DevFoldersTests: XCTestCase {
                                                "sw/.build", "cs/obj", "php/vendor", "cpp/build"])
     }
 
+    func testLinksPackagesAndHiddenFoldersAreNotSearched() throws {
+        for path in ["web/package.json", "web/node_modules/x", "App.app/web/package.json", "App.app/web/node_modules/x", ".oculta/web/package.json", ".oculta/web/node_modules/x",
+                     "con.punto/ñandú/package.json", "con.punto/ñandú/node_modules/x"] { try write("Dev/" + path) }
+        try fm.createSymbolicLink(at: home.appending(path: "Dev/enlace"), withDestinationURL: home.appending(path: "Dev/web"))
+        try write("Dev/otra/package.json")
+        try fm.createSymbolicLink(at: home.appending(path: "Dev/otra/node_modules"), withDestinationURL: home.appending(path: "Dev/web/node_modules"))
+        XCTAssertEqual(Set(try found().keys), ["web/node_modules", "con.punto/ñandú/node_modules"])
+    }
+
     func testFoldersTrackedByGitAreNotOffered() throws {
         try write("Dev/repo/go.mod"); try write("Dev/repo/vendor/modules.txt")
         try git("init", "-q")

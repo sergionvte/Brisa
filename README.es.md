@@ -270,6 +270,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **2.5.0** | macOS 26 o posterior | Animaciones que enseñan cada gesto, y Proyectos mucho más rápido: [ver cambios](CHANGELOG.md#250) |
 | **2.4.0** | macOS 26 o posterior | El Bolsillo se abre al acercar archivos, y con fluidez: [ver cambios](CHANGELOG.md#240) |
 | **2.3.0** | macOS 26 o posterior | El estante se llama ahora Bolsillo: se abre solo y se eligen varios archivos a la vez: [ver cambios](CHANGELOG.md#230) |
 | **2.2.0** | macOS 26 o posterior | Formato de la app Notas en las notas del borde, y estante de archivos: [ver cambios](CHANGELOG.md#220) |
@@ -359,9 +360,9 @@ El script pasa los tests, compila, verifica la firma y crea `Brisa.dmg` para ins
 | Situación | Procesador | Memoria |
 |---|---|---|
 | Arrancada con el Mac, sin haber abierto nada | Sin actividad apreciable | unos 19 MB |
-| Ventana cerrada después de usarla | Sin actividad apreciable | entre 45 y 48 MB |
+| Ventana cerrada después de usarla | Sin actividad apreciable | entre 45 y 66 MB, según lo que hayas abierto |
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
-| Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo; alrededor del 15 % mientras se ve la animación de un gesto | entre 45 y 60 MB |
+| Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo; alrededor del 20 % mientras se ve la animación de un gesto | entre 45 y 77 MB |
 | «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en «Ventana cerrada» |
 | Escribir en una nota | menos de 0,01 s de un núcleo por letra, también en notas de 400 líneas | entre 1 y 15 MB más mientras escribes, según lo larga que sea |
 | Teclado bloqueado | Sin actividad apreciable | menos de 1 MB más |

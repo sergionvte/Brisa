@@ -2,11 +2,16 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
-## [Unreleased]
+## [2.5.0]
+
+Every gesture shows you how it’s done.
 
 ### Added
 - Animations that show how to use each thing. A trackpad with the finger making the gesture and, next to it, a small Mac where you see what it does, in the style of System Settings. In Trackpad edges, point at an edge or a corner to see its own, or at an option of its menu to see it before you choose it. Also in reverse scrolling, middle click, mouse gestures, window switching, edge notes, the pocket and hiding menu bar icons. They repeat while you’re looking at them, and stop when Brisa isn’t in front. With Reduce Motion, you see a still picture.
 - In Settings, choose whether the menu bar icon changes to a warning when memory is tight or always stays the same.
+
+### Changed
+- Clean → Projects finds your projects several times faster, with half the processor use: in a folder with 19, from 8 seconds to a little over 1.
 
 ### Fixed
 - The contents of the window adapt when you make it narrower. Before, they kept their width and were cut off on both sides.
