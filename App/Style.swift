@@ -209,12 +209,14 @@ struct Page<Header: View, Content: View>: View {
     @ViewBuilder let header: Header
     @ViewBuilder let content: Content
     /// Con la barra de desplazamiento siempre a la vista, el contenido es más estrecho que el panel.
+    /// Es un tope y no un ancho fijo: fijo, la ventana ya no podría estrecharse.
+    /// Sin un mínimo, macOS calcula el alto con una palabra por línea y el contenido se sale por arriba.
     @State private var width: CGFloat?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             // Fijo: si se desplazara, acabaría bajo la barra de herramientas, que se queda con los clics.
-            VStack(alignment: .leading, spacing: 0) { header }.pageWidth(alignment).frame(width: width).padding(.top, 12).padding(.bottom, 8)
+            VStack(alignment: .leading, spacing: 0) { header }.pageWidth(alignment).frame(minWidth: 360, maxWidth: width).padding(.top, 12).padding(.bottom, 8)
             ScrollView {
                 VStack(alignment: .leading, spacing: 24) { content }.pageWidth(alignment).padding(.top, spacing - 8).padding(.bottom, 24)
             }

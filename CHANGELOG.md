@@ -2,6 +2,14 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [Unreleased]
+
+### Added
+- Animations that show how to use each thing. In Trackpad edges, a finger makes the gesture on the drawing of the trackpad and you see what it does; in Edge notes, how the tabs and the pocket open. They play once, and again whenever you ask. With Reduce Motion, you see a still picture.
+
+### Fixed
+- The contents of the window adapt when you make it narrower. Before, they kept their width and were cut off on both sides.
+
 ## [2.4.0]
 
 The pocket opens as soon as you bring files close to it, and smoothly.

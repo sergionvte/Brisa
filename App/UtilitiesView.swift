@@ -236,6 +236,7 @@ private struct UtilityOptions: View {
             note(String(localized: "Mantén \(held) y pulsa \(key) para avanzar; con Mayúsculas, hacia atrás. Al soltar \(held) vas a la ventana elegida."))
             if utilities.switcherShortcut.replacesSystem { note(String(localized: "Sustituye al ⌘ Tab de macOS mientras está encendido.")) }
         case .notes:
+            HowTo(scene: .notes, onLeft: utilities.notesOnLeft)
             Text("Lado de la pantalla").lettering(.strong).accessibilityHidden(true)
             Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
             note(String(localized: "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota."))
@@ -243,7 +244,8 @@ private struct UtilityOptions: View {
             note(String(localized: "Saca las pestañas desde cualquier app. Elige con las flechas, abre con Intro y ciérralas con Esc."))
             Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
             Toggle("Bolsillo de archivos", isOn: $utilities.edgeShelf)
-            note(String(localized: "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian."))
+            HowTo(scene: .pocket, onLeft: utilities.notesOnLeft)
+            note(String(localized: "Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian."))
             if utilities.edgeShelf {
                 Toggle("Quitar del bolsillo lo que saques", isOn: $utilities.shelfForgets)
                 note(String(localized: "Al soltarlo en otro sitio deja de estar en el bolsillo. El archivo no se borra."))

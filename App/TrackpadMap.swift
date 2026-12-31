@@ -97,7 +97,7 @@ extension EdgeActions.Tap: TrackpadAction {
 /// Lo elegido en una zona, sin importar si es de deslizar o de tocar. En una app, no tener nada propio es «como en todas».
 @MainActor private struct Slot {
     struct Option: Sendable { let title: String, symbol: String?, isChosen: Bool, choose: @MainActor () -> Void }
-    let name: String?, symbol: String?
+    let name: String?, symbol: String?, effect: TrackpadDemo.Effect?
     /// En una app, si cambia algo respecto a todas.
     let isOwn: Bool
     /// «Como en todas: …», solo en una app.
@@ -108,6 +108,7 @@ extension EdgeActions.Tap: TrackpadAction {
     init<Action: TrackpadAction>(_ choice: EdgeActions.Choice<Action>?, shared: Action?, isApp: Bool, set: @escaping @MainActor (EdgeActions.Choice<Action>?) -> Void) {
         let action = isApp && choice == nil ? shared : choice?.action, off = String(localized: "Apagado")
         (name, symbol, isOwn) = (action?.name, action?.symbol, isApp && choice != nil)
+        effect = (action as? EdgeActions.Slide).map { .slide($0) } ?? (action as? EdgeActions.Tap).map { .tap($0) }
         self.shared = isApp ? Option(title: String(localized: "Como en todas: \(shared?.name ?? off)"), symbol: nil, isChosen: choice == nil) { set(nil) } : nil
         self.off = Option(title: off, symbol: nil, isChosen: isApp ? choice == .off : action == nil) { set(.off) }
         actions = Action.allCases.map { option in Option(title: option.name, symbol: option.symbol, isChosen: choice == .does(option)) { set(.does(option)) } }
@@ -154,9 +155,15 @@ struct TrackpadMap: View {
     @State private var cursor = TrackpadZone.edge(.left)
     @State private var size = CGSize(width: 560, height: 296)
     @State private var anchor = MenuAnchor.Flipped()
+    /// El gesto que se está enseñando. `run` cambia para poder repetir el mismo.
+    @State private var demo: (zone: TrackpadZone, effect: TrackpadDemo.Effect)?
+    @State private var run = 0
+    /// El último que enseñó «Ver cómo se usa».
+    @State private var shown: TrackpadZone?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @FocusState private var isFocused: Bool
 
-    private static let margin = 12.0
+    static let margin = 12.0
 
     private var app: EdgeActions.App? { actions.apps.first { $0.id == selected } }
 
@@ -164,6 +171,7 @@ struct TrackpadMap: View {
         VStack(alignment: .leading, spacing: 16) {
             EdgeAppsRow(actions: $actions, selected: $selected)
             map.frame(maxWidth: 640).frame(maxWidth: .infinity)
+            Button("Ver cómo se usa") { showNext() }.buttonStyle(.pill).frame(maxWidth: .infinity).accessibilityHidden(true)
             if let app {
                 HStack(spacing: 12) {
                     Text("Lo marcado solo cambia con \(app.name) delante.").foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
@@ -179,7 +187,31 @@ struct TrackpadMap: View {
                     .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
-        .onChange(of: selected) { if selected != nil, case .flick(let edge) = cursor { cursor = .edge(edge) } }
+        .onAppear { if !reduceMotion { showNext() } }
+        .onChange(of: selected) {
+            demo = nil
+            if selected != nil, case .flick(let edge) = cursor { cursor = .edge(edge) }
+        }
+    }
+
+    private func show(_ zone: TrackpadZone) {
+        guard let effect = slot(zone).effect else { return }
+        demo = (zone, effect)
+        run += 1
+    }
+
+    /// El siguiente de los que hacen algo. Sin ninguno elegido, un ejemplo.
+    private func showNext() {
+        let used = TrackpadZone.all(inApp: app != nil).filter { slot($0).effect != nil }
+        guard let first = used.first else {
+            demo = (.edge(.right), .slide(.volume))
+            run += 1
+            return
+        }
+        let last = shown.flatMap { used.firstIndex(of: $0) }
+        let next = last.map { used[($0 + 1) % used.count] } ?? first
+        shown = next
+        show(next)
     }
 
     private var map: some View {
@@ -202,6 +234,14 @@ struct TrackpadMap: View {
         .frame(maxWidth: .infinity, alignment: .topLeading).frame(height: 296)
         .onGeometryChange(for: CGSize.self) { $0.size } action: { size = $0 }
         .padding(Self.margin).background(theme.track, in: shape).contrastBorder(shape)
+        // Encima y sin ocupar sitio: dentro, ensancharía el trackpad y con él la ventana.
+        .overlay {
+            if let demo {
+                let turn = run
+                // El que se corta para enseñar otro también avisa al irse: solo cuenta el de ahora.
+                TrackpadDemo(zone: demo.zone, effect: demo.effect) { if run == turn { self.demo = nil } }.id(run)
+            }
+        }
         // Tab entra en el dibujo entero y las flechas lo recorren.
         .focusable().focusEffectDisabled().focused($isFocused)
         .onMoveCommand { direction in
@@ -217,13 +257,15 @@ struct TrackpadMap: View {
 
     private func open(_ zone: TrackpadZone) {
         cursor = zone
+        demo = nil
         let slot = slot(zone), frame = zone.frame(in: size), anchor = anchor
         // En la siguiente vuelta, para que el botón no se quede hundido mientras el menú está abierto.
         RunLoop.main.perform(inModes: [.common]) {
             MainActor.assumeIsolated {
                 let menu = slot.menu()
                 menu.minimumWidth = frame.width
-                _ = menu.popUp(positioning: nil, at: NSPoint(x: frame.minX, y: frame.maxY + 4), in: anchor)
+                // Al elegir algo, un dedo enseña cómo se hace.
+                if menu.popUp(positioning: nil, at: NSPoint(x: frame.minX, y: frame.maxY + 4), in: anchor) { show(zone) }
             }
         }
     }

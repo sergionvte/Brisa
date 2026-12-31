@@ -831,22 +831,22 @@
         }
       }
     },
+    "Arrastra archivos hacia el borde: el bolsillo se abre solo. Suéltalos dentro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag files towards the edge: the pocket opens by itself. Drop them inside."
+          }
+        }
+      }
+    },
     "Arrastra archivos hasta aquí": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "Drag files here"
-          }
-        }
-      }
-    },
-    "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Drag files to the edge and it opens by itself. Files stay where they are, and the pocket follows them when you move them. Taking them out to another folder moves them, as in Finder; hold ⌥ to copy."
           }
         }
       }
@@ -3281,6 +3281,26 @@
         }
       }
     },
+    "Lleva el puntero al borde derecho: salen las pestañas. Con un clic se abre la nota.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the right edge: the tabs come out. Click one to open the note."
+          }
+        }
+      }
+    },
+    "Lleva el puntero al borde izquierdo: salen las pestañas. Con un clic se abre la nota.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the left edge: the tabs come out. Click one to open the note."
+          }
+        }
+      }
+    },
     "Lo marcado solo cambia con %@ delante.": {
       "localizations": {
         "en": {
@@ -3317,6 +3337,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "The files stay where they are."
+          }
+        }
+      }
+    },
+    "Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Files stay where they are, and the pocket follows them when you move them. Taking them out to another folder moves them, as in Finder; hold ⌥ to copy."
           }
         }
       }
@@ -6131,6 +6161,16 @@
         }
       }
     },
+    "Ver cómo se usa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See how it works"
+          }
+        }
+      }
+    },
     "Ver descarga": {
       "localizations": {
         "en": {
@@ -6167,6 +6207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Show notes"
+          }
+        }
+      }
+    },
+    "Ver otra vez": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watch again"
           }
         }
       }
