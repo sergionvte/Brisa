@@ -2061,6 +2061,46 @@
         }
       }
     },
+    "Desliza un dedo por el borde de abajo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide one finger along the bottom edge."
+          }
+        }
+      }
+    },
+    "Desliza un dedo por el borde de arriba.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide one finger along the top edge."
+          }
+        }
+      }
+    },
+    "Desliza un dedo por el borde derecho.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide one finger along the right edge."
+          }
+        }
+      }
+    },
+    "Desliza un dedo por el borde izquierdo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide one finger along the left edge."
+          }
+        }
+      }
+    },
     "Despierto": {
       "localizations": {
         "en": {
@@ -2407,6 +2447,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move one finger in from the edge towards the center, quickly and in a straight line, then lift it. It’s similar to moving the pointer: if it goes off by accident, turn it off."
+          }
+        }
+      }
+    },
+    "Entra rápido desde el borde de abajo hacia el centro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move in quickly from the bottom edge toward the center."
+          }
+        }
+      }
+    },
+    "Entra rápido desde el borde de arriba hacia el centro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move in quickly from the top edge toward the center."
+          }
+        }
+      }
+    },
+    "Entra rápido desde el borde derecho hacia el centro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move in quickly from the right edge toward the center."
+          }
+        }
+      }
+    },
+    "Entra rápido desde el borde izquierdo hacia el centro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move in quickly from the left edge toward the center."
           }
         }
       }
@@ -5901,6 +5981,46 @@
         }
       }
     },
+    "Toca dos veces la esquina de abajo a la derecha.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the bottom right corner twice."
+          }
+        }
+      }
+    },
+    "Toca dos veces la esquina de abajo a la izquierda.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the bottom left corner twice."
+          }
+        }
+      }
+    },
+    "Toca dos veces la esquina de arriba a la derecha.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the top right corner twice."
+          }
+        }
+      }
+    },
+    "Toca dos veces la esquina de arriba a la izquierda.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap the top left corner twice."
+          }
+        }
+      }
+    },
     "Toda mi carpeta": {
       "localizations": {
         "en": {
@@ -6161,16 +6281,6 @@
         }
       }
     },
-    "Ver cómo se usa": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See how it works"
-          }
-        }
-      }
-    },
     "Ver descarga": {
       "localizations": {
         "en": {
@@ -6187,6 +6297,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "See details"
+          }
+        }
+      }
+    },
+    "Ver el siguiente": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "See the next one"
           }
         }
       }

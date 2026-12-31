@@ -210,7 +210,7 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 
 ## Utilidades
 
-Se activan en la sección Utilidades o desde la barra de menús. Pulsa una para ver sus opciones junto a la lista. Bordes del trackpad y Esconder iconos de la barra abren su propia pantalla; se vuelve con <kbd>Esc</kbd>. En Bordes del trackpad y en Notas en el borde, una animación corta enseña cómo se usan: se ve una vez, y otra cuando lo pidas. Con «Reducir movimiento» es una imagen fija.
+Se activan en la sección Utilidades o desde la barra de menús. Pulsa una para ver sus opciones junto a la lista. Bordes del trackpad y Esconder iconos de la barra abren su propia pantalla; se vuelve con <kbd>Esc</kbd>. Las que se usan con un gesto llevan una animación corta que enseña cómo: se ve una vez, y otra cuando lo pidas. Con «Reducir movimiento» es una imagen fija.
 
 | Utilidad | Qué hace | Cómo ahorra |
 |---|---|---|

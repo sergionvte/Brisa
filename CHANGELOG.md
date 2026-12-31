@@ -5,7 +5,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
-- Animations that show how to use each thing. In Trackpad edges, a finger makes the gesture on the drawing of the trackpad and you see what it does; in Edge notes, how the tabs and the pocket open. They play once, and again whenever you ask. With Reduce Motion, you see a still picture.
+- Animations that show how to use each thing. In Trackpad edges, a trackpad with the finger making the gesture and, next to it, a screen with what the action you chose does. Also in reverse scrolling, middle click, mouse gestures, window switching, edge notes, the pocket and hiding menu bar icons. They play once, and again whenever you ask. With Reduce Motion, you see a still picture.
 
 ### Fixed
 - The contents of the window adapt when you make it narrower. Before, they kept their width and were cut off on both sides.

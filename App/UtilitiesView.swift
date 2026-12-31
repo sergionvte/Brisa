@@ -193,14 +193,18 @@ private struct UtilityOptions: View {
             Toggle("Dejar que se apague la pantalla", isOn: $utilities.allowsDisplaySleep)
             note(String(localized: "Al cerrar la tapa se duerme igual."))
         case .scroll:
+            let onTrackpad = utilities.reversesTrackpad && !utilities.reversesMouse
+            HowTo(scene: .scroll(onTrackpad: onTrackpad, follows: EdgeControl.isNatural(isReversed: utilities.reversesWheel)))
             Toggle("Ratón", isOn: utilities.option(\.reversesMouse, of: \.reversesWheel))
             Toggle("Trackpad y Magic Mouse", isOn: utilities.option(\.reversesTrackpad, of: \.reversesWheel))
         case .middleClick:
+            HowTo(scene: .middleClick(withFingers: utilities.middleWithFingers || !utilities.middleWithButtons))
             Toggle("Con tres dedos en el trackpad", isOn: utilities.option(\.middleWithFingers, of: \.middleClick))
             if utilities.middleWithFingers { note(String(localized: "Puede coincidir con «Consultar» y «Arrastrar con tres dedos».")) }
             Toggle("Con los dos botones del ratón a la vez", isOn: utilities.option(\.middleWithButtons, of: \.middleClick))
             if utilities.middleWithButtons { note(String(localized: "Al mantener pulsado un botón, el clic tarda 0,05 segundos más.")) }
         case .gestures:
+            HowTo(scene: .mouse)
             note(String(localized: "A los lados cambia de escritorio, uno por gesto. Arriba abre Mission Control. Abajo muestra las ventanas de la app."))
             note(String(localized: "Al mantener pulsado un botón, el clic tarda 0,05 segundos más."))
             note(utilities.buttonsMakeMiddleClick ? String(localized: "Si no mueves el ratón, es un clic central.") : String(localized: "Si no mueves el ratón, no pasa nada."))
@@ -231,12 +235,13 @@ private struct UtilityOptions: View {
             if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Para deslizar por el borde, empieza fuera de la esquina.")) }
             if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.")) }
         case .windows:
+            HowTo(scene: .windows(held: utilities.switcherShortcut.modifierSymbols, key: utilities.switcherShortcut.keyName))
             ShortcutField(shortcut: Binding { utilities.switcherShortcut } set: { utilities.switcherShortcut = $0 ?? .commandTab }, usual: .commandTab, other: utilities.notesShortcut)
             let held = utilities.switcherShortcut.modifierSymbols, key = utilities.switcherShortcut.keyName
             note(String(localized: "Mantén \(held) y pulsa \(key) para avanzar; con Mayúsculas, hacia atrás. Al soltar \(held) vas a la ventana elegida."))
             if utilities.switcherShortcut.replacesSystem { note(String(localized: "Sustituye al ⌘ Tab de macOS mientras está encendido.")) }
         case .notes:
-            HowTo(scene: .notes, onLeft: utilities.notesOnLeft)
+            HowTo(scene: .notes(onLeft: utilities.notesOnLeft))
             Text("Lado de la pantalla").lettering(.strong).accessibilityHidden(true)
             Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
             note(String(localized: "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota."))
@@ -244,7 +249,7 @@ private struct UtilityOptions: View {
             note(String(localized: "Saca las pestañas desde cualquier app. Elige con las flechas, abre con Intro y ciérralas con Esc."))
             Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
             Toggle("Bolsillo de archivos", isOn: $utilities.edgeShelf)
-            HowTo(scene: .pocket, onLeft: utilities.notesOnLeft)
+            HowTo(scene: .pocket(onLeft: utilities.notesOnLeft))
             note(String(localized: "Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian."))
             if utilities.edgeShelf {
                 Toggle("Quitar del bolsillo lo que saques", isOn: $utilities.shelfForgets)
@@ -262,7 +267,9 @@ private struct UtilityOptions: View {
                 .task { await store.loadFolders() }
                 note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez."))
             } else { note(String(localized: "Ahora se guardan solo en este Mac.")) }
-        case .menuBar: MenuBarOptions()
+        case .menuBar:
+            HowTo(scene: .menuBar).frame(maxWidth: 260)
+            MenuBarOptions()
         case .keyboard:
             note(String(localized: "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús."))
             note(String(localized: "También se desbloquea solo al bloquear la pantalla, al dormirse el Mac y al salir de Brisa."))

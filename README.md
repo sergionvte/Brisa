@@ -210,7 +210,7 @@ Removing a `.git` deletes **all the local commits** of that project; the files s
 
 ## Utilities
 
-Turn them on in the Utilities section or from the menu bar. Click one to see its options next to the list. Trackpad edges and Hide menu bar icons open their own screen; go back with <kbd>Esc</kbd>. In Trackpad edges and Edge notes, a short animation shows how they’re used: it plays once, and again when you ask. With Reduce Motion it’s a still picture.
+Turn them on in the Utilities section or from the menu bar. Click one to see its options next to the list. Trackpad edges and Hide menu bar icons open their own screen; go back with <kbd>Esc</kbd>. Each one that’s used with a gesture has a short animation that shows how: it plays once, and again when you ask. With Reduce Motion it’s a still picture.
 
 | Utility | What it does | How it saves resources |
 |---|---|---|
