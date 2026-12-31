@@ -182,6 +182,9 @@ private struct UtilityOptions: View {
     @Environment(Utilities.self) private var utilities
     private let store = NotesStore.shared
     let utility: Utility
+    /// Con el puntero encima de una opción, el dibujo enseña esa.
+    @State private var pointed: Device?
+    private enum Device { case mouse, trackpad }
 
     var body: some View {
         @Bindable var utilities = utilities
@@ -193,15 +196,16 @@ private struct UtilityOptions: View {
             Toggle("Dejar que se apague la pantalla", isOn: $utilities.allowsDisplaySleep)
             note(String(localized: "Al cerrar la tapa se duerme igual."))
         case .scroll:
-            let onTrackpad = utilities.reversesTrackpad && !utilities.reversesMouse
-            HowTo(scene: .scroll(onTrackpad: onTrackpad, follows: EdgeControl.isNatural(isReversed: utilities.reversesWheel)))
-            Toggle("Ratón", isOn: utilities.option(\.reversesMouse, of: \.reversesWheel))
-            Toggle("Trackpad y Magic Mouse", isOn: utilities.option(\.reversesTrackpad, of: \.reversesWheel))
+            let device = pointed ?? (utilities.reversesTrackpad && !utilities.reversesMouse ? .trackpad : .mouse)
+            let isReversed = utilities.reversesWheel && (device == .mouse ? utilities.reversesMouse : utilities.reversesTrackpad)
+            HowTo(scene: .scroll(onTrackpad: device == .trackpad, follows: EdgeControl.isNatural(isReversed: isReversed)))
+            Toggle("Ratón", isOn: utilities.option(\.reversesMouse, of: \.reversesWheel)).onHover { if $0 { pointed = .mouse } }
+            Toggle("Trackpad y Magic Mouse", isOn: utilities.option(\.reversesTrackpad, of: \.reversesWheel)).onHover { if $0 { pointed = .trackpad } }
         case .middleClick:
-            HowTo(scene: .middleClick(withFingers: utilities.middleWithFingers || !utilities.middleWithButtons))
-            Toggle("Con tres dedos en el trackpad", isOn: utilities.option(\.middleWithFingers, of: \.middleClick))
+            HowTo(scene: .middleClick(withFingers: pointed.map { $0 == .trackpad } ?? (utilities.middleWithFingers || !utilities.middleWithButtons)))
+            Toggle("Con tres dedos en el trackpad", isOn: utilities.option(\.middleWithFingers, of: \.middleClick)).onHover { if $0 { pointed = .trackpad } }
             if utilities.middleWithFingers { note(String(localized: "Puede coincidir con «Consultar» y «Arrastrar con tres dedos».")) }
-            Toggle("Con los dos botones del ratón a la vez", isOn: utilities.option(\.middleWithButtons, of: \.middleClick))
+            Toggle("Con los dos botones del ratón a la vez", isOn: utilities.option(\.middleWithButtons, of: \.middleClick)).onHover { if $0 { pointed = .mouse } }
             if utilities.middleWithButtons { note(String(localized: "Al mantener pulsado un botón, el clic tarda 0,05 segundos más.")) }
         case .gestures:
             HowTo(scene: .mouse)
@@ -268,8 +272,10 @@ private struct UtilityOptions: View {
                 note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez."))
             } else { note(String(localized: "Ahora se guardan solo en este Mac.")) }
         case .menuBar:
-            HowTo(scene: .menuBar).frame(maxWidth: 260)
-            MenuBarOptions()
+            HStack(alignment: .top, spacing: 24) {
+                VStack(alignment: .leading, spacing: 12) { MenuBarOptions() }.frame(maxWidth: .infinity, alignment: .leading)
+                HowTo(scene: .menuBar).frame(width: 230)
+            }
         case .keyboard:
             note(String(localized: "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús."))
             note(String(localized: "También se desbloquea solo al bloquear la pantalla, al dormirse el Mac y al salir de Brisa."))

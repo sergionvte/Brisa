@@ -96,8 +96,8 @@ extension EdgeActions.Tap: TrackpadAction {
 
 /// Lo elegido en una zona, sin importar si es de deslizar o de tocar. En una app, no tener nada propio es «como en todas».
 @MainActor private struct Slot {
-    struct Option: Sendable { let title: String, symbol: String?, isChosen: Bool, choose: @MainActor () -> Void }
-    let name: String?, symbol: String?, effect: GestureScene.Effect?
+    struct Option: Sendable { let title: String, symbol: String?, effect: GestureScene.Effect, isChosen: Bool, choose: @MainActor () -> Void }
+    let name: String?, symbol: String?, effect: GestureScene.Effect
     /// En una app, si cambia algo respecto a todas.
     let isOwn: Bool
     /// «Como en todas: …», solo en una app.
@@ -108,10 +108,13 @@ extension EdgeActions.Tap: TrackpadAction {
     init<Action: TrackpadAction>(_ choice: EdgeActions.Choice<Action>?, shared: Action?, isApp: Bool, set: @escaping @MainActor (EdgeActions.Choice<Action>?) -> Void) {
         let action = isApp && choice == nil ? shared : choice?.action, off = String(localized: "Apagado")
         (name, symbol, isOwn) = (action?.name, action?.symbol, isApp && choice != nil)
-        effect = (action as? EdgeActions.Slide).map { .slide($0) } ?? (action as? EdgeActions.Tap).map { .tap($0) }
-        self.shared = isApp ? Option(title: String(localized: "Como en todas: \(shared?.name ?? off)"), symbol: nil, isChosen: choice == nil) { set(nil) } : nil
-        self.off = Option(title: off, symbol: nil, isChosen: isApp ? choice == .off : action == nil) { set(.off) }
-        actions = Action.allCases.map { option in Option(title: option.name, symbol: option.symbol, isChosen: choice == .does(option)) { set(.does(option)) } }
+        func effect(_ action: Action?) -> GestureScene.Effect {
+            (action as? EdgeActions.Slide).map { .slide($0) } ?? (action as? EdgeActions.Tap).map { .tap($0) } ?? .off
+        }
+        self.effect = effect(action)
+        self.shared = isApp ? Option(title: String(localized: "Como en todas: \(shared?.name ?? off)"), symbol: nil, effect: effect(shared), isChosen: choice == nil) { set(nil) } : nil
+        self.off = Option(title: off, symbol: nil, effect: .off, isChosen: isApp ? choice == .off : action == nil) { set(.off) }
+        actions = Action.allCases.map { option in Option(title: option.name, symbol: option.symbol, effect: effect(option), isChosen: choice == .does(option)) { set(.does(option)) } }
     }
 
     var spoken: String { !isOwn && shared != nil ? shared!.title : name ?? off.title }
@@ -126,9 +129,10 @@ extension EdgeActions.Tap: TrackpadAction {
 }
 
 private final class MenuChoice: NSMenuItem {
+    let effect: GestureScene.Effect
     private let choose: @MainActor () -> Void
     init(_ option: Slot.Option) {
-        choose = option.choose
+        (effect, choose) = (option.effect, option.choose)
         super.init(title: option.title, action: #selector(run), keyEquivalent: "")
         target = self
         state = option.isChosen ? .on : .off
@@ -136,6 +140,13 @@ private final class MenuChoice: NSMenuItem {
     }
     required init(coder: NSCoder) { fatalError("Se crea con init(_:)") }
     @MainActor @objc private func run() { choose() }
+}
+
+/// Avisa de la opción que se tiene delante, para enseñarla antes de elegirla.
+private final class MenuPreview: NSObject, NSMenuDelegate {
+    private let show: @MainActor (GestureScene.Effect) -> Void
+    init(show: @escaping @MainActor (GestureScene.Effect) -> Void) { self.show = show }
+    func menu(_ menu: NSMenu, willHighlight item: NSMenuItem?) { if let choice = item as? MenuChoice { show(choice.effect) } }
 }
 
 /// La vista de AppKit que hay detrás del dibujo: los menús necesitan una para saber dónde salir.
@@ -155,9 +166,11 @@ struct TrackpadMap: View {
     @State private var cursor = TrackpadZone.edge(.left)
     @State private var size = CGSize(width: 560, height: 296)
     @State private var anchor = MenuAnchor.Flipped()
-    /// La zona que se enseña arriba; sin ella, o si ya no hace nada, la primera en uso. `run` cambia para repetirla.
+    /// La zona que se enseña arriba y, con su menú abierto, la opción que se está mirando. `run` cambia para repetirla.
     @State private var shown: TrackpadZone?
+    @State private var preview: GestureScene.Effect?
     @State private var run = 1
+    @State private var hovering: Task<Void, Never>?
     @FocusState private var isFocused: Bool
 
     private static let margin = 12.0
@@ -165,16 +178,10 @@ struct TrackpadMap: View {
     private var app: EdgeActions.App? { actions.apps.first { $0.id == selected } }
 
     var body: some View {
-        let used = used, zone = shown.flatMap { used.contains($0) ? $0 : nil } ?? used.first
         VStack(alignment: .leading, spacing: 16) {
-            // Sin nada elegido, un ejemplo.
-            TrackpadHowTo(zone: zone ?? .edge(.right), effect: zone.flatMap { slot($0).effect } ?? .slide(.volume), run: run, hasMore: used.count > 1) {
-                shown = zone
-                showNext()
-            }
-            .frame(maxWidth: .infinity)
             EdgeAppsRow(actions: $actions, selected: $selected)
-            map.frame(maxWidth: 640).frame(maxWidth: .infinity)
+            TrackpadHowTo(zone: zone, effect: preview ?? slot(zone).effect, run: run) { run += 1 }
+            map
             if let app {
                 HStack(spacing: 12) {
                     Text("Lo marcado solo cambia con \(app.name) delante.").foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
@@ -192,23 +199,30 @@ struct TrackpadMap: View {
         }
         .onChange(of: selected) {
             run += 1
-            if selected != nil, case .flick(let edge) = cursor { cursor = .edge(edge) }
+            guard selected != nil else { return }
+            // «Hacia dentro» no se puede cambiar por app.
+            if case .flick(let edge) = cursor { cursor = .edge(edge) }
+            if case .flick = shown { shown = nil }
         }
     }
 
-    /// Las que hacen algo, en el orden en que se enseñan.
-    private var used: [TrackpadZone] { TrackpadZone.all(inApp: app != nil).filter { slot($0).effect != nil } }
+    /// La zona elegida o, sin ninguna, la primera que haga algo.
+    private var zone: TrackpadZone { shown ?? TrackpadZone.all(inApp: app != nil).first { slot($0).effect != .off } ?? .edge(.left) }
 
-    private func show(_ zone: TrackpadZone) {
-        guard slot(zone).effect != nil else { return }
-        shown = zone
+    private func show(_ zone: TrackpadZone, _ effect: GestureScene.Effect? = nil) {
+        guard zone != self.zone || effect != preview else { return }
+        (shown, preview) = (zone, effect)
         run += 1
     }
 
-    private func showNext() {
-        let used = used
-        if let index = used.firstIndex(where: { $0 == shown }) { shown = used[(index + 1) % used.count] }
-        run += 1
+    /// Con el puntero encima se ve su gesto, como en Ajustes del Sistema. Con una espera: al cruzar el dibujo no se enseña nada.
+    private func hover(_ zone: TrackpadZone, _ isInside: Bool) {
+        hovering?.cancel()
+        guard isInside else { return }
+        hovering = Task {
+            try? await Task.sleep(for: .milliseconds(250))
+            if !Task.isCancelled { show(zone) }
+        }
     }
 
     private var map: some View {
@@ -217,8 +231,9 @@ struct TrackpadMap: View {
             MenuAnchor(view: anchor).accessibilityHidden(true)
             ForEach(Array(zones.enumerated()), id: \.element) { index, zone in
                 let frame = zone.frame(in: size)
-                ZoneButton(zone: zone, slot: slot(zone), app: app?.name, isCurrent: isFocused && cursor == zone) { open(zone) }
+                ZoneButton(zone: zone, slot: slot(zone), app: app?.name, isCurrent: isFocused && cursor == zone, isShown: zone == self.zone) { open(zone) }
                     .frame(width: frame.width, height: frame.height).offset(x: frame.minX, y: frame.minY)
+                    .onHover { hover(zone, $0) }
                     .accessibilitySortPriority(Double(zones.count - index))
             }
             if app == nil {
@@ -235,7 +250,9 @@ struct TrackpadMap: View {
         .focusable().focusEffectDisabled().focused($isFocused)
         .onMoveCommand { direction in
             let way: TrackpadZone.Direction? = switch direction { case .up: .up; case .down: .down; case .left: .left; case .right: .right; @unknown default: nil }
-            if let way { cursor = cursor.next(way, in: size, inApp: app != nil) }
+            guard let way else { return }
+            cursor = cursor.next(way, in: size, inApp: app != nil)
+            show(cursor)
         }
         .onKeyPress(keys: [.space, .return]) { _ in
             open(cursor)
@@ -246,14 +263,21 @@ struct TrackpadMap: View {
 
     private func open(_ zone: TrackpadZone) {
         cursor = zone
+        hovering?.cancel()
+        show(zone)
         let slot = slot(zone), frame = zone.frame(in: size), anchor = anchor
         // En la siguiente vuelta, para que el botón no se quede hundido mientras el menú está abierto.
         RunLoop.main.perform(inModes: [.common]) {
             MainActor.assumeIsolated {
                 let menu = slot.menu()
                 menu.minimumWidth = frame.width
-                // Al elegir algo, un dedo enseña cómo se hace.
-                if menu.popUp(positioning: nil, at: NSPoint(x: frame.minX, y: frame.maxY + 4), in: anchor) { show(zone) }
+                // Cada opción se ve arriba al pasar por ella. El menú no retiene a su delegado.
+                let watcher = MenuPreview { show(zone, $0) }
+                menu.delegate = watcher
+                withExtendedLifetime(watcher) { _ = menu.popUp(positioning: nil, at: NSPoint(x: frame.minX, y: frame.maxY + 4), in: anchor) }
+                // Lo elegido ya se está viendo; si se cierra sin elegir, vuelve lo que había.
+                if preview != nil, preview != self.slot(zone).effect { run += 1 }
+                preview = nil
             }
         }
     }
@@ -296,7 +320,7 @@ private extension TrackpadZone {
 private struct ZoneButton: View {
     @Environment(\.theme) private var theme
     @State private var isHovered = false
-    let zone: TrackpadZone, slot: Slot, app: String?, isCurrent: Bool
+    let zone: TrackpadZone, slot: Slot, app: String?, isCurrent: Bool, isShown: Bool
     let open: () -> Void
 
     var body: some View {
@@ -318,7 +342,7 @@ private struct ZoneButton: View {
             .foregroundStyle(isOn || isHovered ? Palette.ink : Palette.muted)
             .background { if isOn { shape.fill(theme.glow) } else if !isEmpty { shape.fill(theme.card) } else { shape.strokeBorder(Palette.muted.opacity(0.45)) } }
             .contrastBorder(shape)
-            .overlay { if isCurrent || isHovered { shape.strokeBorder(theme.accent, lineWidth: isCurrent ? 3 : 1.5) } }
+            .overlay { if isCurrent || isHovered || isShown { shape.strokeBorder(theme.accent, lineWidth: isCurrent ? 3 : 1.5) } }
             .contentShape(shape)
         }
         .buttonStyle(BareStyle()).focusable(false).onHover { isHovered = $0 }

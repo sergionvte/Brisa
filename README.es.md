@@ -118,6 +118,7 @@ Sobre la ventana:
 - Al cerrarla sale del Dock y se queda en la barra de menús.
 - Para volver a abrirla, usa el panel de la barra, Spotlight o Finder.
 - Si arranca al iniciar sesión, aparece solo en la barra, sin ventana ni Dock.
+- El icono de la barra de menús cambia al de aviso cuando la memoria va justa. En Ajustes puedes dejarlo fijo.
 - «Abrir al iniciar sesión» está en Ajustes y solo funciona con la app en `/Applications` o `~/Applications`.
 
 ### Atajos
@@ -210,7 +211,7 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 
 ## Utilidades
 
-Se activan en la sección Utilidades o desde la barra de menús. Pulsa una para ver sus opciones junto a la lista. Bordes del trackpad y Esconder iconos de la barra abren su propia pantalla; se vuelve con <kbd>Esc</kbd>. Las que se usan con un gesto llevan una animación corta que enseña cómo: se ve una vez, y otra cuando lo pidas. Con «Reducir movimiento» es una imagen fija.
+Se activan en la sección Utilidades o desde la barra de menús. Pulsa una para ver sus opciones junto a la lista. Bordes del trackpad y Esconder iconos de la barra abren su propia pantalla; se vuelve con <kbd>Esc</kbd>. Las que se usan con un gesto llevan una animación corta que enseña cómo, también cada borde y cada esquina del trackpad: se ve una vez, y otra cuando lo pidas. Con «Reducir movimiento» es una imagen fija.
 
 | Utilidad | Qué hace | Cómo ahorra |
 |---|---|---|

@@ -5,6 +5,7 @@ struct SettingsView: View {
     @AppStorage("theme") private var theme = Theme.brisa
     @AppStorage("appearance") private var appearance = Appearance.system
     @AppStorage(DeveloperTools.key) private var isDeveloper = false
+    @AppStorage(MenuBarIcon.warnsKey) private var iconWarns = true
 
     var body: some View {
         Page(alignment: .leading) {
@@ -21,6 +22,9 @@ struct SettingsView: View {
                 VStack(spacing: 0) {
                     LanguageRow()
                     LoginToggle()
+                    SettingRow(String(localized: "Icono de la barra de menús"), iconWarns ? String(localized: "Cambia al de aviso cuando la memoria va justa.") : String(localized: "No avisa de la memoria.")) {
+                        Segments(title: String(localized: "Icono de la barra de menús"), options: [true, false], selection: $iconWarns) { $0 ? String(localized: "Con aviso") : String(localized: "Fijo") }
+                    }
                     SettingRow(String(localized: "Opciones para programar"), String(localized: "Simuladores, restos de Xcode, dependencias y proyectos.")) {
                         Toggle("Opciones para programar", isOn: $isDeveloper).labelsHidden().toggleStyle(.gust)
                     }

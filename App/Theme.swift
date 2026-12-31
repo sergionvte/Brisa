@@ -36,6 +36,8 @@ struct ThemeColors: Sendable {
     let review: Color
     /// Fondo liso de toda la ventana.
     let ground: Color
+    /// El Mac en pequeño de «cómo se usa»: fondo de pantalla, ventana, su barra, los huecos y las líneas de texto.
+    let wallTop: Color, wallBottom: Color, pane: Color, bar: Color, well: Color, line: Color
 
     fileprivate static let all = Dictionary(uniqueKeysWithValues: Theme.allCases.map { ($0, make($0)) })
 
@@ -63,7 +65,11 @@ struct ThemeColors: Sendable {
         func both(_ path: KeyPath<Shades, UInt32>) -> Color { .dynamic(day[keyPath: path], night[keyPath: path]) }
         return ThemeColors(accent: both(\.accent), card: both(\.card), chip: both(\.chip), track: .dynamic(day.chip, night.ground),
                            glow: .dynamic(mix(day.card, day.accent, 0.18), mix(night.card, night.accent, 0.2)),
-                           onAccent: both(\.onAccent), review: both(\.review), ground: both(\.ground))
+                           onAccent: both(\.onAccent), review: both(\.review), ground: both(\.ground),
+                           // El acento de día es el color más vivo del tema: de noche, el fondo de pantalla lo lleva casi entero.
+                           wallTop: .dynamic(mix(day.accent, 0xFFFFFF, 0.42), mix(day.accent, 0, 0.12)), wallBottom: .dynamic(mix(day.accent, 0xFFFFFF, 0.64), mix(day.accent, 0xFFFFFF, 0.18)),
+                           pane: .dynamic(mix(0xFFFFFF, day.accent, 0.03), mix(night.ground, day.accent, 0.3)), bar: .dynamic(mix(0xFFFFFF, day.accent, 0.17), mix(night.ground, day.accent, 0.1)),
+                           well: .dynamic(mix(0xFFFFFF, day.accent, 0.11), mix(night.ground, 0, 0.12)), line: .dynamic(mix(0xFFFFFF, day.accent, 0.62), mix(0xFFFFFF, night.accent, 0.4)))
     }
 }
 

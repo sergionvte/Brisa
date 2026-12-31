@@ -1471,6 +1471,16 @@
         }
       }
     },
+    "Cambia al de aviso cuando la memoria va justa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes to a warning when memory is tight."
+          }
+        }
+      }
+    },
     "Cambian de nombre": {
       "localizations": {
         "en": {
@@ -1727,6 +1737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Archives"
+          }
+        }
+      }
+    },
+    "Con aviso": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With warning"
           }
         }
       }
@@ -2671,6 +2691,16 @@
         }
       }
     },
+    "Fijo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixed"
+          }
+        }
+      }
+    },
     "Formato": {
       "localizations": {
         "en": {
@@ -2927,6 +2957,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Git history"
+          }
+        }
+      }
+    },
+    "Icono de la barra de menús": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Menu bar icon"
           }
         }
       }
@@ -3847,6 +3887,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "None"
+          }
+        }
+      }
+    },
+    "No avisa de la memoria.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doesn’t warn about memory."
           }
         }
       }
@@ -6297,16 +6347,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "See details"
-          }
-        }
-      }
-    },
-    "Ver el siguiente": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "See the next one"
           }
         }
       }

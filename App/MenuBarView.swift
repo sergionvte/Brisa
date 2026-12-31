@@ -19,12 +19,17 @@ struct MenuBarIcon: View {
     @Environment(Utilities.self) private var utilities
     @Environment(\.openWindow) private var openWindow
 
+    /// Si el icono avisa de la memoria o se queda siempre igual. Se elige en Ajustes.
+    static let warnsKey = "menuBarIconWarns"
+    @AppStorage(warnsKey) private var warns = true
+
     /// Solo una memoria al límite tapa la taza: si no, parecería que ya no se mantiene despierto.
     private var symbol: String? {
+        let pressure = warns ? monitor.pressure : .normal
         // Que se vea por qué no se puede escribir, y dónde arreglarlo.
         if utilities.isKeyboardLocked { return "keyboard.fill" }
-        if utilities.isAwake && monitor.pressure != .critical { return "cup.and.saucer.fill" }
-        return monitor.pressure == .normal ? nil : monitor.pressure.symbol
+        if utilities.isAwake && pressure != .critical { return "cup.and.saucer.fill" }
+        return pressure == .normal ? nil : pressure.symbol
     }
 
     var body: some View {

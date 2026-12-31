@@ -5,7 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ## [Unreleased]
 
 ### Added
-- Animations that show how to use each thing. In Trackpad edges, a trackpad with the finger making the gesture and, next to it, a screen with what the action you chose does. Also in reverse scrolling, middle click, mouse gestures, window switching, edge notes, the pocket and hiding menu bar icons. They play once, and again whenever you ask. With Reduce Motion, you see a still picture.
+- Animations that show how to use each thing. A trackpad with the finger making the gesture and, next to it, a small Mac where you see what it does, in the style of System Settings. In Trackpad edges, point at an edge or a corner to see its own, or at an option of its menu to see it before you choose it. Also in reverse scrolling, middle click, mouse gestures, window switching, edge notes, the pocket and hiding menu bar icons. They play once, and again whenever you ask. With Reduce Motion, you see a still picture.
+- In Settings, choose whether the menu bar icon changes to a warning when memory is tight or always stays the same.
 
 ### Fixed
 - The contents of the window adapt when you make it narrower. Before, they kept their width and were cut off on both sides.

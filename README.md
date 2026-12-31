@@ -118,6 +118,7 @@ About the window:
 - When you close it, Brisa leaves the Dock and stays in the menu bar.
 - To open it again, use the menu bar panel, Spotlight or Finder.
 - If it starts at login, it appears only in the menu bar, with no window or Dock icon.
+- The menu bar icon changes to a warning when memory is tight. In Settings you can make it stay the same.
 - “Open at login” is in Settings and only works with the app in `/Applications` or `~/Applications`.
 
 ### Shortcuts
@@ -210,7 +211,7 @@ Removing a `.git` deletes **all the local commits** of that project; the files s
 
 ## Utilities
 
-Turn them on in the Utilities section or from the menu bar. Click one to see its options next to the list. Trackpad edges and Hide menu bar icons open their own screen; go back with <kbd>Esc</kbd>. Each one that’s used with a gesture has a short animation that shows how: it plays once, and again when you ask. With Reduce Motion it’s a still picture.
+Turn them on in the Utilities section or from the menu bar. Click one to see its options next to the list. Trackpad edges and Hide menu bar icons open their own screen; go back with <kbd>Esc</kbd>. Each one that’s used with a gesture has a short animation that shows how, including each edge and corner of the trackpad: it plays once, and again when you ask. With Reduce Motion it’s a still picture.
 
 | Utility | What it does | How it saves resources |
 |---|---|---|

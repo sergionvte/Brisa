@@ -1,25 +1,31 @@
 import SwiftUI
 
-/// El trackpad, la pantalla y qué es lo que se ve. Encima del dibujo donde se eligen los bordes, que se queda libre.
+/// El gesto de la zona elegida: el trackpad, la pantalla y qué es lo que se ve. Encima del dibujo donde se eligen.
 struct TrackpadHowTo: View {
+    @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let zone: TrackpadZone, effect: GestureScene.Effect, run: Int, hasMore: Bool
-    let next: () -> Void
+    let zone: TrackpadZone, effect: GestureScene.Effect, run: Int
+    let replay: () -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
-            ForEach([ScenePicture.Part.device, .screen], id: \.self) { ScenePicture(scene: .trackpad(zone, effect), part: $0, run: run).frame(maxWidth: 220) }
+        // Tres fichas iguales, de lado a lado como el dibujo de abajo.
+        HStack(spacing: 12) {
+            ForEach([ScenePicture.Part.device, .screen], id: \.self) { ScenePicture(scene: .trackpad(zone, effect), part: $0, run: run).frame(maxWidth: .infinity) }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(effect.name).lettering(.section)
-                Text(zone.gesture).foregroundStyle(Palette.muted)
-                Spacer(minLength: 6)
-                // Con «Reducir movimiento» no hay nada que repetir, pero sí otros gestos que ver.
-                if hasMore || !reduceMotion { Button(hasMore ? String(localized: "Ver el siguiente") : String(localized: "Ver otra vez"), action: next).buttonStyle(.pill) }
+                HStack(alignment: .top, spacing: 6) {
+                    Text(effect.name).lettering(.section).fixedSize(horizontal: false, vertical: true).frame(minHeight: 28)
+                    Spacer(minLength: 0)
+                    if !reduceMotion { Button("Ver otra vez", systemImage: "arrow.clockwise", action: replay).buttonStyle(IconStyle()).help("Ver otra vez").accessibilityHidden(true) }
+                }
+                Text(zone.gesture).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
             }
-            .fixedSize(horizontal: false, vertical: true).frame(minWidth: 130, maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 16).padding([.trailing, .vertical], 10)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .background(theme.track, in: .rect(cornerRadius: 12, style: .continuous))
         }
-        .frame(maxWidth: 640)
+        .fixedSize(horizontal: false, vertical: true)
     }
 }
 
