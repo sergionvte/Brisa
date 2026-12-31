@@ -50,6 +50,43 @@ import XCTest
         XCTAssertEqual(try String(contentsOf: XCTUnwrap(shelf.items.first).url, encoding: .utf8), "bueno")
     }
 
+    func testSelectsLikeFinder() {
+        let all = (0..<6).map { _ in UUID() }
+        var chosen = ShelfSelection()
+        func press(_ index: Int, command: Bool = false, shift: Bool = false) { chosen.press(all[index], in: all, command: command, shift: shift) }
+        press(1)
+        press(3)
+        XCTAssertEqual(chosen.ids, [all[3]])
+        press(5, command: true)
+        press(3)
+        XCTAssertEqual(chosen.ids, [all[3], all[5]], "Pulsar uno de los elegidos no suelta a los demás: se pueden ir a arrastrar")
+        chosen.release(all[3])
+        XCTAssertEqual(chosen.ids, [all[3]])
+        press(1, shift: true)
+        XCTAssertEqual(chosen.ids, Set(all[1...3]))
+        press(2, command: true)
+        XCTAssertEqual(chosen.ids, [all[1], all[3]])
+        // El recuadro empieza de cero, o suma con ⌘ o ⇧; al encogerlo se suelta lo que deja de tocar.
+        chosen.startSweep(adding: true)
+        chosen.sweep([all[3], all[4]], command: true)
+        XCTAssertEqual(chosen.ids, [all[1], all[4]])
+        chosen.sweep([], command: true)
+        XCTAssertEqual(chosen.ids, [all[1], all[3]])
+        chosen.startSweep(adding: false)
+        chosen.sweep([all[0]], command: false)
+        XCTAssertEqual(chosen.ids, [all[0]])
+    }
+
+    func testTheSweepTouchesTheRightOnes() {
+        func touched(_ x: Double, _ y: Double, _ width: Double, _ height: Double) -> [Int] {
+            ShelfSelection.touched(by: CGRect(x: x, y: y, width: width, height: height), count: 8, columns: 3, cell: CGSize(width: 90, height: 80), gap: 8)
+        }
+        XCTAssertEqual(touched(91, 0, 5, 300), [])
+        XCTAssertEqual(touched(80, 70, 30, 30), [0, 1, 3, 4])
+        XCTAssertEqual(touched(0, 0, 300, 10), [0, 1, 2])
+        XCTAssertEqual(touched(0, 180, 400, 90), [6, 7])
+    }
+
     func testSaysWhenAFileIsGone() async throws {
         let shelf = store(), url = try make("a/uno.txt")
         await shelf.add([url])

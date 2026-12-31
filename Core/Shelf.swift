@@ -2,7 +2,7 @@ import Darwin
 import Foundation
 import Observation
 
-/// Un archivo del estante. Se guarda una marca, no el archivo: si se mueve o cambia de nombre en el mismo disco, la marca lo encuentra.
+/// Un archivo del bolsillo. Se guarda una marca, no el archivo: si se mueve o cambia de nombre en el mismo disco, la marca lo encuentra.
 struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
     enum State: String, Codable, Sendable { case here, trashed, missing }
     var id = UUID()
@@ -60,7 +60,7 @@ struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
     }
 }
 
-/// Los archivos que se tienen a mano en el borde. Quitar uno del estante nunca toca el archivo.
+/// Los archivos que se tienen a mano en el borde. Quitar uno del bolsillo nunca toca el archivo.
 @MainActor @Observable final class ShelfStore {
     static let shared = ShelfStore(file: .applicationSupportDirectory.appending(path: "Brisa/estante.json"))
 
@@ -71,7 +71,7 @@ struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
 
     init(file: URL) { self.file = file }
 
-    /// Solo lee la lista: los archivos no se miran hasta abrir el estante.
+    /// Solo lee la lista: los archivos no se miran hasta abrir el bolsillo.
     func load() {
         guard !isLoaded else { return }
         isLoaded = true
@@ -128,5 +128,40 @@ struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
     /// Los que se pueden arrastrar, buscados en este momento.
     func ready(_ ids: [ShelfItem.ID]) -> [ShelfItem] {
         items.filter { ids.contains($0.id) }.map { $0.located() }.filter { $0.state == .here }
+    }
+}
+
+/// Lo elegido en el bolsillo, con las reglas de Finder.
+struct ShelfSelection: Equatable {
+    private(set) var ids: Set<ShelfItem.ID> = []
+    /// Desde dónde cuenta ⇧.
+    private var anchor: ShelfItem.ID?
+    /// Lo que ya estaba elegido al empezar el recuadro.
+    private var before: Set<ShelfItem.ID> = []
+
+    /// Al pulsar. Uno que ya estaba elegido no cambia nada todavía: puede que se vayan a arrastrar todos.
+    mutating func press(_ id: ShelfItem.ID, in order: [ShelfItem.ID], command: Bool, shift: Bool) {
+        if shift, let from = anchor.flatMap(order.firstIndex), let to = order.firstIndex(of: id) { return ids.formUnion(order[min(from, to)...max(from, to)]) }
+        if command { ids.formSymmetricDifference([id]) } else if !ids.contains(id) { ids = [id] }
+        anchor = id
+    }
+    /// Al soltar sin haber arrastrado.
+    mutating func release(_ id: ShelfItem.ID) { (ids, anchor) = ([id], id) }
+
+    mutating func startSweep(adding: Bool) {
+        if !adding { ids = [] }
+        before = ids
+    }
+    /// Con ⌘ o ⇧, lo que toca el recuadro cambia respecto a lo que había.
+    mutating func sweep(_ touched: Set<ShelfItem.ID>, command: Bool) { ids = command ? before.symmetricDifference(touched) : before.union(touched) }
+
+    mutating func all(_ order: [ShelfItem.ID]) { ids = Set(order) }
+    mutating func clear() { (ids, anchor) = ([], nil) }
+
+    /// Cuáles toca el recuadro en una cuadrícula: así cuentan también las que aún no se han dibujado.
+    static func touched(by rect: CGRect, count: Int, columns: Int, cell: CGSize, gap: Double) -> [Int] {
+        (0..<count).filter { index in
+            CGRect(x: Double(index % columns) * (cell.width + gap), y: Double(index / columns) * (cell.height + gap), width: cell.width, height: cell.height).intersects(rect)
+        }
     }
 }

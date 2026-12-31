@@ -4,11 +4,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [2.3.0]
 
-The file shelf now opens by itself.
+The file shelf is now called Pocket. It opens by itself, and you select several files in it as in Finder.
+
+### Added
+- Select several files in the pocket as in Finder: draw a box from any gap, or click with ⌘ or ⇧. Drag one of them to take them all, or use the “Take out” button. ⌘A selects all, Esc clears the selection and Delete removes them from the pocket, never from your Mac.
 
 ### Changed
-- Drag files to the edge where your notes are and the shelf opens by itself: drop them anywhere on it, without aiming for its tab. It closes if you leave without dropping them, and a moment after you do. Click it or pin it to keep it open.
-- It doesn’t take the keyboard from the app you’re dragging from. If you have a pinned note, the note stays, and you can still drop files on the “Shelf” tab.
+- The shelf is now called Pocket. Your files are still in it.
+- Drag files to the edge where your notes are and the pocket opens by itself: drop them anywhere on it, without aiming for its tab. It doesn’t take the keyboard from the app you’re dragging from.
+- The pocket closes as soon as the pointer leaves it. Pin it to keep it open.
+- If you have a pinned note, the note stays, and you can drop files on the “Pocket” tab.
 
 ## [2.2.0]
 

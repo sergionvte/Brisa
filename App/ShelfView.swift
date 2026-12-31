@@ -2,7 +2,7 @@ import AppKit
 import QuickLookThumbnailing
 import SwiftUI
 
-/// La tarjeta del estante: miniaturas que se arrastran a donde hagan falta.
+/// La tarjeta del bolsillo: miniaturas que se arrastran a donde hagan falta.
 struct ShelfView: View {
     static let size = CGSize(width: 340, height: 350)
 
@@ -13,7 +13,14 @@ struct ShelfView: View {
     let close: () -> Void
     /// Verdadero al empezar a sacar algo y falso al soltarlo.
     let dragging: (Bool) -> Void
+    /// Verdadero al empezar un recuadro y falso al terminarlo.
+    let sweeping: (Bool) -> Void
     @State private var pointed: ShelfItem.ID?
+    @State private var selection = ShelfSelection()
+    @State private var sweep: CGRect?
+    @State private var cellHeight = 0.0
+    @State private var floor = ShelfFloor.Handle()
+    private static let columns = 3, gap = 8.0
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
@@ -33,7 +40,7 @@ struct ShelfView: View {
     private var header: some View {
         HStack(spacing: 9) {
             Image(systemName: "tray.full").foregroundStyle(theme.accent).accessibilityHidden(true)
-            Text("Estante").lettering(.section).accessibilityAddTraits(.isHeader)
+            Text("Bolsillo").lettering(.section).accessibilityAddTraits(.isHeader)
             Spacer(minLength: 0)
             HStack(spacing: 0) {
                 Button(model.isPinned ? "Soltar" : "Dejar a la vista", systemImage: model.isPinned ? "pin.fill" : "pin", action: pin)
@@ -42,7 +49,7 @@ struct ShelfView: View {
                 Menu {
                     let lost = store.items.filter { $0.state != .here }
                     if !lost.isEmpty && lost.count < store.items.count { Button("Quitar los que no están") { store.remove(Set(lost.map(\.id))) } }
-                    Button("Vaciar el estante") { store.remove(Set(store.items.map(\.id))) }.disabled(store.items.isEmpty)
+                    Button("Vaciar el bolsillo") { store.remove(Set(store.items.map(\.id))) }.disabled(store.items.isEmpty)
                     Text("Los archivos se quedan donde están.")
                 } label: { Label("Más opciones", systemImage: "ellipsis") }
                     .menuStyle(.button).menuIndicator(.hidden)
@@ -63,20 +70,59 @@ struct ShelfView: View {
     }
 
     private var grid: some View {
-        ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 8) {
-                ForEach(store.items) { item in
-                    ShelfCell(item: item, isPointed: pointed == item.id, drag: { source(item) }, remove: { store.remove([item.id]) })
-                        .onHover { isIn in if isIn { pointed = item.id } else if pointed == item.id { pointed = nil } }
+        GeometryReader { area in
+            ScrollView {
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: Self.gap), count: Self.columns), spacing: Self.gap) {
+                    ForEach(store.items) { item in
+                        ShelfCell(item: item, isPointed: pointed == item.id, isSelected: selection.ids.contains(item.id), drag: { source(item) }, remove: { store.remove([item.id]) })
+                            .onHover { isIn in if isIn { pointed = item.id } else if pointed == item.id { pointed = nil } }
+                            .onGeometryChange(for: Double.self) { $0.size.height } action: { cellHeight = $0 }
+                    }
+                }
+                .padding(.trailing, 6)
+                // El suelo llega hasta abajo: el recuadro puede empezar en cualquier hueco.
+                .frame(maxWidth: .infinity, minHeight: area.size.height, alignment: .top)
+                .background { ShelfFloor(handle: floor, actions: ground(width: area.size.width - 6)) }
+                .overlay(alignment: .topLeading) {
+                    if let sweep {
+                        RoundedRectangle(cornerRadius: 3).fill(theme.accent.opacity(0.18)).strokeBorder(theme.accent, lineWidth: 1)
+                            .frame(width: sweep.width, height: sweep.height).offset(x: sweep.minX, y: sweep.minY).allowsHitTesting(false)
+                    }
                 }
             }
-            .padding(.trailing, 6)
+            .scrollIndicators(.automatic)
         }
-        .scrollIndicators(.automatic).frame(maxHeight: .infinity)
+        .frame(maxHeight: .infinity)
+    }
+
+    private var order: [ShelfItem.ID] { store.items.map(\.id) }
+    private var chosen: [ShelfItem] { store.items.filter { selection.ids.contains($0.id) } }
+    /// Con varios elegidos, lo que se haga con uno de ellos va para todos.
+    private func targets(_ item: ShelfItem) -> [ShelfItem.ID] { selection.ids.contains(item.id) ? chosen.map(\.id) : [item.id] }
+
+    private func ground(width: Double) -> ShelfFloor.Actions {
+        .init(start: { selection.startSweep(adding: $0) }, sweep: { rect, command in
+            if sweep == nil { sweeping(true) }
+            sweep = rect
+            let all = order, cell = CGSize(width: (width - Self.gap * Double(Self.columns - 1)) / Double(Self.columns), height: cellHeight)
+            selection.sweep(Set(ShelfSelection.touched(by: rect, count: all.count, columns: Self.columns, cell: cell, gap: Self.gap).map { all[$0] }), command: command)
+        }, end: {
+            guard sweep != nil else { return }
+            sweep = nil
+            sweeping(false)
+        }, all: { selection.all(order) }, remove: { store.remove(selection.ids) }, clear: {
+            guard !chosen.isEmpty else { return false }
+            selection.clear()
+            return true
+        })
     }
 
     private func source(_ item: ShelfItem) -> DragArea.Actions {
-        .init(items: { store.ready([item.id]) }, dragging: dragged, taken: taken, open: { open(item) }, show: { show(item) }, remove: { store.remove([item.id]) }, isHere: item.state == .here)
+        .init(items: { store.ready(targets(item)) }, dragging: dragged, taken: taken, press: { command, shift in
+            floor.focus()
+            selection.press(item.id, in: order, command: command, shift: shift)
+        }, release: { selection.release(item.id) }, isSelected: { selection.ids.contains(item.id) },
+              open: { open(item) }, show: { show(item) }, remove: { store.remove(Set(targets(item))) }, isHere: item.state == .here)
     }
     private func dragged(_ isStarting: Bool) {
         dragging(isStarting)
@@ -84,16 +130,24 @@ struct ShelfView: View {
     }
     /// Cancelar el arrastre no quita nada: solo cuenta lo que llegó a otro sitio.
     private func taken(_ ids: Set<ShelfItem.ID>) { if Utilities.shared.shelfForgets { store.remove(ids) } }
-    private func open(_ item: ShelfItem) { if let now = store.ready([item.id]).first { NSWorkspace.shared.open(now.url) } else { NSSound.beep() } }
-    private func show(_ item: ShelfItem) { if let now = store.ready([item.id]).first { NSWorkspace.shared.activateFileViewerSelecting([now.url]) } else { NSSound.beep() } }
+    private func open(_ item: ShelfItem) {
+        let ready = store.ready(targets(item))
+        if ready.isEmpty { NSSound.beep() }
+        for item in ready { NSWorkspace.shared.open(item.url) }
+    }
+    private func show(_ item: ShelfItem) {
+        let ready = store.ready(targets(item))
+        if ready.isEmpty { NSSound.beep() } else { NSWorkspace.shared.activateFileViewerSelecting(ready.map(\.url)) }
+    }
 
     private var footer: some View {
         HStack(spacing: 8) {
             Text(status).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1).truncationMode(.middle).frame(maxWidth: .infinity, alignment: .leading)
-            if store.items.count(where: { $0.state == .here }) > 1 {
-                Label("Sacar todos", systemImage: "square.stack.3d.up").lettering(.strong)
+            let some = chosen.filter { $0.state == .here }, here = store.items.count { $0.state == .here }, isSome = some.count > 1 && some.count < here
+            if here > 1 {
+                Label(isSome ? "Sacar \(some.count)" : "Sacar todos", systemImage: "square.stack.3d.up").lettering(.strong)
                     .padding(.horizontal, 12).frame(height: 28).background(theme.chip, in: .rect(cornerRadius: 11, style: .continuous))
-                    .overlay { DragArea(actions: .init(items: { store.ready(store.items.map(\.id)) }, dragging: dragged, taken: taken)) }
+                    .overlay { DragArea(actions: .init(items: { store.ready(isSome ? some.map(\.id) : order) }, dragging: dragged, taken: taken)) }
                     .help("Arrástralo para sacarlos todos juntos")
                     .accessibilityElement(children: .combine).accessibilityHint("Arrástralo para sacarlos todos juntos")
             }
@@ -103,6 +157,8 @@ struct ShelfView: View {
 
     /// Con el puntero encima de uno, dónde está ahora.
     private var status: String {
+        let count = chosen.count
+        if count > 1 { return String(localized: "\(count) seleccionados") }
         if let item = store.items.first(where: { $0.id == pointed }) {
             switch item.state {
             case .here: return String(localized: "En \(FileManager.default.displayName(atPath: item.url.deletingLastPathComponent().path))")
@@ -117,7 +173,7 @@ struct ShelfView: View {
 private struct ShelfCell: View {
     @Environment(\.theme) private var theme
     let item: ShelfItem
-    let isPointed: Bool
+    let isPointed: Bool, isSelected: Bool
     let drag: () -> DragArea.Actions
     let remove: () -> Void
     @State private var picture: NSImage?
@@ -133,7 +189,8 @@ private struct ShelfCell: View {
                 .foregroundStyle(item.state == .here ? Palette.ink : Palette.muted)
         }
         .padding(EdgeInsets(top: 9, leading: 6, bottom: 7, trailing: 6)).frame(maxWidth: .infinity)
-        .background(isPointed ? theme.glow : theme.chip, in: .rect(cornerRadius: 12, style: .continuous))
+        .background(isPointed || isSelected ? theme.glow : theme.chip, in: .rect(cornerRadius: 12, style: .continuous))
+        .overlay { if isSelected { RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(theme.accent, lineWidth: 2) } }
         .overlay { DragArea(actions: actions, picture: picture) }
         .overlay(alignment: .topLeading) {
             if item.state != .here {
@@ -142,16 +199,17 @@ private struct ShelfCell: View {
         }
         .overlay(alignment: .topTrailing) {
             if isPointed {
-                Button("Quitar del estante", systemImage: "xmark.circle.fill", action: remove)
-                    .labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 15)).foregroundStyle(Palette.muted).padding(4).help("Quitar del estante")
+                Button("Quitar del bolsillo", systemImage: "xmark.circle.fill", action: remove)
+                    .labelStyle(.iconOnly).buttonStyle(.plain).font(.system(size: 15)).foregroundStyle(Palette.muted).padding(4).help("Quitar del bolsillo")
             }
         }
         .task(id: item.path) { picture = await Self.picture(of: item) }
         .accessibilityElement(children: .ignore).accessibilityLabel(item.name)
         .accessibilityValue(item.state == .here ? "" : item.state == .trashed ? String(localized: "Está en la papelera") : String(localized: "Ya no se encuentra"))
-        .accessibilityAddTraits(.isButton).accessibilityAction { actions.open?() }
+        .accessibilityAddTraits(isSelected ? [.isButton, .isSelected] : .isButton).accessibilityAction { actions.open?() }
+        .accessibilityAction(named: "Seleccionar") { actions.press?(true, false) }
         .accessibilityAction(named: "Mostrar en Finder") { actions.show?() }
-        .accessibilityAction(named: "Quitar del estante") { remove() }
+        .accessibilityAction(named: "Quitar del bolsillo") { remove() }
     }
 
     /// Del tamaño justo: una foto grande no se carga entera.
@@ -170,6 +228,10 @@ struct DragArea: NSViewRepresentable {
         var dragging: (Bool) -> Void
         /// Lo que se soltó en un sitio que lo aceptó.
         var taken: (Set<ShelfItem.ID>) -> Void
+        /// Con ⌘ y con ⇧.
+        var press: ((Bool, Bool) -> Void)?
+        var release: (() -> Void)?
+        var isSelected: (() -> Bool)?
         var open: (() -> Void)?
         var show: (() -> Void)?
         var remove: (() -> Void)?
@@ -191,10 +253,16 @@ struct DragArea: NSViewRepresentable {
         override var mouseDownCanMoveWindow: Bool { false }
         override func isAccessibilityElement() -> Bool { false }
 
-        override func mouseDown(with event: NSEvent) { start = event.locationInWindow }
+        override func mouseDown(with event: NSEvent) {
+            start = event.locationInWindow
+            actions?.press?(event.modifierFlags.contains(.command), event.modifierFlags.contains(.shift))
+        }
         override func mouseUp(with event: NSEvent) {
+            // Tras arrastrar ya no hay principio.
+            guard start != nil else { return }
             start = nil
-            if event.clickCount == 2 { actions?.open?() }
+            guard event.modifierFlags.isDisjoint(with: [.command, .shift]) else { return }
+            if event.clickCount == 2 { actions?.open?() } else { actions?.release?() }
         }
         override func mouseDragged(with event: NSEvent) {
             guard let from = start, hypot(event.locationInWindow.x - from.x, event.locationInWindow.y - from.y) > 4, let actions else { return }
@@ -227,13 +295,14 @@ struct DragArea: NSViewRepresentable {
 
         override func menu(for event: NSEvent) -> NSMenu? {
             guard let actions, let remove = actions.remove else { return nil }
+            if actions.isSelected?() == false { actions.press?(false, false) }
             let menu = NSMenu()
             if actions.isHere {
                 if let open = actions.open { menu.addItem(Choice(String(localized: "Abrir"), open)) }
                 if let show = actions.show { menu.addItem(Choice(String(localized: "Mostrar en Finder"), show)) }
                 menu.addItem(.separator())
             }
-            menu.addItem(Choice(String(localized: "Quitar del estante"), remove))
+            menu.addItem(Choice(String(localized: "Quitar del bolsillo"), remove))
             return menu
         }
     }
@@ -247,5 +316,72 @@ struct DragArea: NSViewRepresentable {
         }
         required init(coder: NSCoder) { fatalError("Se crea con init(_:_:)") }
         @objc private func choose() { run() }
+    }
+}
+
+/// El suelo de la cuadrícula: donde empieza el recuadro de selección, y quien recibe el teclado.
+struct ShelfFloor: NSViewRepresentable {
+    struct Actions {
+        /// Verdadero si suma a lo que había.
+        var start: (Bool) -> Void
+        /// El recuadro, y si va con ⌘.
+        var sweep: (CGRect, Bool) -> Void
+        var end: () -> Void
+        var all: () -> Void
+        var remove: () -> Void
+        /// Falso si no había nada elegido.
+        var clear: () -> Bool
+    }
+    @MainActor final class Handle {
+        fileprivate weak var view: Ground?
+        func focus() { if let view { view.window?.makeFirstResponder(view) } }
+    }
+    let handle: Handle
+    let actions: Actions
+
+    func makeNSView(context: Context) -> Ground { Ground() }
+    func updateNSView(_ view: Ground, context: Context) {
+        view.actions = actions
+        handle.view = view
+    }
+
+    final class Ground: NSView {
+        fileprivate var actions: Actions?
+        private var start: NSPoint?
+        private var isSweeping = false
+
+        override var isFlipped: Bool { true }
+        override var acceptsFirstResponder: Bool { true }
+        override var mouseDownCanMoveWindow: Bool { false }
+        override var focusRingType: NSFocusRingType { get { .none } set {} }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+        override func isAccessibilityElement() -> Bool { false }
+
+        override func mouseDown(with event: NSEvent) {
+            window?.makeFirstResponder(self)
+            start = convert(event.locationInWindow, from: nil)
+            actions?.start(!event.modifierFlags.isDisjoint(with: [.command, .shift]))
+        }
+        override func mouseDragged(with event: NSEvent) {
+            guard let start else { return }
+            // En una lista larga, al llegar al borde sigue bajando.
+            autoscroll(with: event)
+            let now = convert(event.locationInWindow, from: nil)
+            guard isSweeping || hypot(now.x - start.x, now.y - start.y) > 3 else { return }
+            isSweeping = true
+            let rect = CGRect(x: min(start.x, now.x), y: min(start.y, now.y), width: abs(now.x - start.x), height: abs(now.y - start.y))
+            actions?.sweep(rect.intersection(bounds), event.modifierFlags.contains(.command))
+        }
+        override func mouseUp(with event: NSEvent) {
+            (start, isSweeping) = (nil, false)
+            actions?.end()
+        }
+
+        override func keyDown(with event: NSEvent) { interpretKeyEvents([event]) }
+        override func selectAll(_ sender: Any?) { actions?.all() }
+        /// Solo salen del bolsillo: los archivos no se tocan.
+        override func deleteBackward(_ sender: Any?) { actions?.remove() }
+        override func deleteForward(_ sender: Any?) { actions?.remove() }
+        override func cancelOperation(_ sender: Any?) { if actions?.clear() != true { window?.cancelOperation(sender) } }
     }
 }

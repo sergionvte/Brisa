@@ -76,12 +76,14 @@ extension Note {
         get { model.hasShelf }
         set { if newValue != hasShelf { remake { model.hasShelf = newValue } } }
     }
-    /// Se está sacando algo del estante: la tarjeta espera aunque se pulse en otra ventana.
+    /// Se está sacando algo del bolsillo: la tarjeta espera aunque se pulse en otra ventana.
     private var isTakingOut = false
+    /// Se está eligiendo con el recuadro: salirse de la tarjeta al hacerlo no la cierra.
+    private var isSweeping = false
     /// Por dónde están entrando archivos: por el borde, por la tarjeta o, un instante, por los dos.
     private enum Door { case edge, card }
     private var doors: Set<Door> = []
-    /// El estante se ha abierto solo, al acercar archivos: se recoge solo también.
+    /// El bolsillo se ha abierto solo, al acercar archivos: se recoge solo también.
     private var isVisiting = false
     /// Aparte de `waiting`: pasar el puntero por las pestañas no debe dejarlo abierto.
     private var visit: Task<Void, Never>?
@@ -207,7 +209,7 @@ extension Note {
     private func place() {
         guard let tabs, let area = screen?.visibleFrame else { return }
         let resting = EdgeTabs.height(of: max(store.book.onEdge.count, 1)), top = (area.midY + resting / 2).rounded() + EdgeTabs.air
-        // En reposo el estante también asoma, así que el panel llega hasta él.
+        // En reposo el bolsillo también asoma, así que el panel llega hasta él.
         let height = (model.isRevealed || hasShelf ? EdgeTabs.height(of: shelfRow + (hasShelf ? 1 : 0)) : resting) + 2 * EdgeTabs.air, width = model.isRevealed ? Self.wide : Self.shut
         tabs.setFrame(NSRect(x: isOnLeft ? area.minX : area.maxX - width, y: top - height, width: width, height: height), display: true)
     }
@@ -327,7 +329,7 @@ extension Note {
         }
     }
 
-    // MARK: Estante
+    // MARK: Bolsillo
 
     private func drops(at door: Door) -> Drops {
         Drops(entered: { [weak self] in self?.receive($0, at: door) }) { [weak self] urls in
@@ -346,7 +348,7 @@ extension Note {
         }
     }
 
-    /// Al llegar con archivos el estante se abre solo, y si se van sin soltarlos se recoge.
+    /// Al llegar con archivos el bolsillo se abre solo, y si se van sin soltarlos se recoge.
     private func receive(_ isIn: Bool, at door: Door) {
         guard isIn != doors.contains(door) else { return }
         if isIn { doors.insert(door) } else { doors.remove(door) }
@@ -354,7 +356,7 @@ extension Note {
         if isIn {
             visit?.cancel()
             if model.isShelfOpen { return }
-            // Una nota fijada se queda donde está: salen las pestañas, con el estante para soltarlos.
+            // Una nota fijada se queda donde está: salen las pestañas, con el bolsillo para soltarlos.
             if note != nil {
                 waiting?.cancel()
                 waiting = nil
@@ -370,31 +372,36 @@ extension Note {
             visit?.cancel()
             // Entre el borde y la tarjeta hay un hueco: da tiempo a cruzarlo.
             visit = Task {
-                guard (try? await Task.sleep(for: .milliseconds(isVisiting ? 450 : 250))) != nil else { return }
-                leaveAlone()
+                guard (try? await Task.sleep(for: .milliseconds(isVisiting ? 300 : 250))) != nil else { return }
+                if isVisiting { leaveAlone() }
                 reveal(false)
             }
         }
     }
 
-    /// Después de soltar, el estante sigue abierto mientras el puntero ande por él.
+    /// Tras soltar, macOS no dice dónde está el puntero hasta que se mueve por la tarjeta: hasta entonces se mira.
     private func linger() {
         visit?.cancel()
         visit = Task {
-            var pause = 1.6
-            repeat {
-                guard (try? await Task.sleep(for: .seconds(pause), tolerance: .milliseconds(100))) != nil else { return }
-                pause = 0.5
-            } while isVisiting && !isInUse && note.map { $0.frame.insetBy(dx: -24, dy: -8).contains(NSEvent.mouseLocation) } == true
+            // Si se soltaron en el borde, el tiempo justo de verlos llegar.
+            if !isOverShelf { guard (try? await Task.sleep(for: .milliseconds(900))) != nil else { return } }
+            while isOverShelf { guard (try? await Task.sleep(for: .milliseconds(150))) != nil else { return } }
             if !Task.isCancelled { leaveAlone() }
         }
     }
-    /// Con un clic, o fijado, ya es como si lo hubiera abierto la persona.
-    private var isInUse: Bool { model.isPinned || isTakingOut || note?.isKeyWindow == true }
-    private func leaveAlone() {
-        guard isVisiting else { return }
-        if isInUse { isVisiting = false } else { close() }
+    private var isOverShelf: Bool { note?.frame.contains(NSEvent.mouseLocation) == true }
+
+    /// El puntero entra o sale de la tarjeta, se haya abierto como se haya abierto. Con un respiro, por si solo se roza el borde.
+    private func point(_ isIn: Bool) {
+        guard model.isShelfOpen, doors.isEmpty else { return }
+        visit?.cancel()
+        if isIn { return isSweeping = false }
+        visit = Task {
+            guard (try? await Task.sleep(for: .milliseconds(150))) != nil, !isOverShelf else { return }
+            leaveAlone()
+        }
     }
+    private func leaveAlone() { if model.isShelfOpen, !model.isPinned, !isTakingOut, !isSweeping { close() } }
 
     private func openShelf(isVisiting: Bool = false) {
         waiting?.cancel()
@@ -406,14 +413,16 @@ extension Note {
         (model.isShelfOpen, self.isVisiting) = (true, isVisiting)
         Task { await shelf.locate() }
         let host = present(AnyView(ShelfView(store: shelf, model: model, pin: { [weak self] in self?.model.isPinned.toggle() }, close: { [weak self] in self?.close() },
-                                             dragging: { [weak self] in self?.takeOut($0) }).themed()), size: ShelfView.size, row: row, takesKeyboard: !isVisiting) {}
+                                             dragging: { [weak self] in self?.takeOut($0) },
+                                             sweeping: { [weak self] isOn in self.map { $0.isSweeping = isOn || !$0.isOverShelf } }).themed()), size: ShelfView.size, row: row, takesKeyboard: !isVisiting) { [weak self] in self?.point(true) }
+        host?.left = { [weak self] in self?.point(false) }
         host?.drops = drops(at: .card)
     }
 
     private func takeOut(_ isStarting: Bool) {
         isTakingOut = isStarting
-        // Se soltó en una app que ahora está delante: la tarjeta ya no pinta nada ahí.
-        if !isStarting, !model.isPinned, note?.isKeyWindow == false { close() }
+        // Se soltó en otro sitio: la tarjeta ya no pinta nada ahí.
+        if !isStarting, !isOverShelf { leaveAlone() }
     }
 
     // MARK: Nota
@@ -476,7 +485,7 @@ extension Note {
         // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
         note.contentView = note.contentView.flatMap(Self.picture)
         let from = model.isShelfOpen ? shelfRow : store.openID.flatMap(row)
-        (model.isShelfOpen, model.isReceiving, isTakingOut, isVisiting) = (false, false, false, false)
+        (model.isShelfOpen, model.isReceiving, isTakingOut, isVisiting, isSweeping) = (false, false, false, false, false)
         doors = []
         if store.openID != nil { store.closed() }
         place()
@@ -516,7 +525,7 @@ extension Note {
 
         /// Archivos que se arrastran hasta aquí desde otra app.
         var drops: Drops? { didSet { if drops == nil { unregisterDraggedTypes() } else { registerForDraggedTypes([.fileURL]) } } }
-        /// Nunca «mover»: el archivo se queda donde está. Lo que sale del propio estante no vuelve a entrar.
+        /// Nunca «mover»: el archivo se queda donde está. Lo que sale del propio bolsillo no vuelve a entrar.
         private func answer(_ info: NSDraggingInfo) -> NSDragOperation {
             guard drops != nil, info.draggingSource == nil else { return [] }
             return [.generic, .link, .copy].first { info.draggingSourceOperationMask.contains($0) } ?? []
@@ -596,6 +605,7 @@ extension Note {
     /// Decide el puntero en toda la nota: la barra de texto solo donde se escribe, la mano en las casillas y la flecha en lo demás.
     fileprivate final class NoteHost: FirstClickView {
         private let approached: () -> Void
+        var left: (() -> Void)?
         private var isMenuOpen = false
         private var observers: [NSObjectProtocol] = []
 
@@ -623,7 +633,11 @@ extension Note {
             if opens {
                 window?.disableCursorRects()
                 NSCursor.arrow.set()
-            } else { window?.enableCursorRects() }
+            } else {
+                window?.enableCursorRects()
+                // Se salió con el menú abierto.
+                if let window, !window.frame.contains(NSEvent.mouseLocation) { left?() }
+            }
         }
 
         func cursor(at place: NSPoint) -> NSCursor {
@@ -638,9 +652,9 @@ extension Note {
         }
         func point(_ event: NSEvent) { cursor(at: event.locationInWindow).set() }
         override func cursorUpdate(with event: NSEvent) { point(event) }
-        override func mouseMoved(with event: NSEvent) { super.mouseMoved(with: event); point(event) }
+        override func mouseMoved(with event: NSEvent) { super.mouseMoved(with: event); if left != nil { approached() }; point(event) }
         override func mouseEntered(with event: NSEvent) { super.mouseEntered(with: event); approached(); point(event) }
-        override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); NSCursor.arrow.set() }
+        override func mouseExited(with event: NSEvent) { super.mouseExited(with: event); NSCursor.arrow.set(); if !isMenuOpen { left?() } }
     }
 
     private final class NotePanel: NSPanel {
@@ -804,12 +818,12 @@ struct EdgeTabs: View {
                     label(theme.accent) {
                         HStack(spacing: 6) {
                             Image(systemName: count == 0 ? "tray" : "tray.full")
-                            Text(model.isReceiving ? "Suelta aquí" : "Estante").lineLimit(1)
+                            Text(model.isReceiving ? "Suelta aquí" : "Bolsillo").lineLimit(1)
                             if count > 0 && !model.isReceiving { Text(verbatim: "\(count)").foregroundStyle(Palette.muted).monospacedDigit() }
                         }
                     }
                 }
-                .accessibilityLabel(count == 0 ? String(localized: "Estante, vacío") : String(localized: "Estante, \(count)"))
+                .accessibilityLabel(count == 0 ? String(localized: "Bolsillo, vacío") : String(localized: "Bolsillo, \(count)"))
                 .accessibilityAddTraits(model.isShelfOpen ? .isSelected : [])
                 .modifier(slide(notes.count + more + 1, isOpen: model.isShelfOpen || model.isReceiving && !model.isShelfOpen))
             }

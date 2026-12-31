@@ -211,6 +211,16 @@
         }
       }
     },
+    "%lld seleccionados": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld selected"
+          }
+        }
+      }
+    },
     "%lld simuladores lo necesitan": {
       "localizations": {
         "en": {
@@ -641,12 +651,12 @@
         }
       }
     },
-    "Al soltarlo en otro sitio deja de estar en el estante. El archivo no se borra.": {
+    "Al soltarlo en otro sitio deja de estar en el bolsillo. El archivo no se borra.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Once you drop it somewhere else, it’s no longer on the shelf. The file isn’t deleted."
+            "value": "Once you drop it somewhere else, it’s no longer in the pocket. The file isn’t deleted."
           }
         }
       }
@@ -761,12 +771,12 @@
         }
       }
     },
-    "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el estante los sigue.": {
+    "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag files to the edge and it opens by itself. Files stay where they are, and the shelf follows them when you move them."
+            "value": "Drag files to the edge and it opens by itself. Files stay where they are, and the pocket follows them when you move them."
           }
         }
       }
@@ -977,6 +987,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lock the screen"
+          }
+        }
+      }
+    },
+    "Bolsillo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pocket"
+          }
+        }
+      }
+    },
+    "Bolsillo de archivos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File pocket"
+          }
+        }
+      }
+    },
+    "Bolsillo, %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pocket, %lld"
+          }
+        }
+      }
+    },
+    "Bolsillo, vacío": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pocket, empty"
           }
         }
       }
@@ -2237,46 +2287,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Corners: tap twice"
-          }
-        }
-      }
-    },
-    "Estante": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shelf"
-          }
-        }
-      }
-    },
-    "Estante de archivos": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "File shelf"
-          }
-        }
-      }
-    },
-    "Estante, %lld": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shelf, %lld"
-          }
-        }
-      }
-    },
-    "Estante, vacío": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shelf, empty"
           }
         }
       }
@@ -4391,22 +4401,22 @@
         }
       }
     },
-    "Quitar del estante": {
+    "Quitar del bolsillo": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove from shelf"
+            "value": "Remove from pocket"
           }
         }
       }
     },
-    "Quitar del estante lo que saques": {
+    "Quitar del bolsillo lo que saques": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Remove from shelf what you take out"
+            "value": "Remove from pocket what you take out"
           }
         }
       }
@@ -4617,6 +4627,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fast"
+          }
+        }
+      }
+    },
+    "Sacar %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take %lld out"
           }
         }
       }
@@ -4967,6 +4987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "They’ll keep taking up space until you empty it."
+          }
+        }
+      }
+    },
+    "Seleccionar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select"
           }
         }
       }
@@ -5621,12 +5651,12 @@
         }
       }
     },
-    "Vaciar el estante": {
+    "Vaciar el bolsillo": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Empty the shelf"
+            "value": "Empty the pocket"
           }
         }
       }

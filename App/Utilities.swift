@@ -88,7 +88,7 @@ final class Utilities {
             notes.hasShelf = edgeShelf
         }
     }
-    /// Lo que se saca del estante deja de estar en él.
+    /// Lo que se saca del bolsillo deja de estar en él.
     var shelfForgets: Bool { didSet { defaults.set(shelfForgets, forKey: "shelfForgets") } }
     var notesHideInFullScreen: Bool {
         didSet {
