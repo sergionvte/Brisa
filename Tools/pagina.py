@@ -122,7 +122,7 @@ def page(L):
   </section>
 
   <section class="windy">
-    <svg class="breeze" viewBox="0 40 1440 330" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path pathLength="1" d="M-900 214H1180A74 74 0 1 0 1110 115" stroke="var(--accent)" stroke-width="44"/><path pathLength="1" d="M-900 284H930A32 32 0 1 1 900 326" stroke="var(--review)" stroke-width="25"/></svg>
+    <svg class="breeze" viewBox="1110 40 330 330" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><path pathLength="1" d="M-900 214H1180A74 74 0 1 0 1110 115" stroke="var(--accent)" stroke-width="44"/><path pathLength="1" d="M-900 284H930A32 32 0 1 1 900 326" stroke="var(--review)" stroke-width="25"/></svg>
     <div class="wrap">
       <h2>{L['h2b']}</h2>
       <p class="intro">{L['ib']}</p>

@@ -130,8 +130,9 @@ footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: fl
 .options button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
 /* La racha que cruza la página al bajar */
-.windy { position: relative; overflow: clip; padding-top: 0; }
-.breeze { display: block; width: 100%; height: clamp(9rem, 23vw, 20rem); margin-bottom: 1.5rem; }
+.windy { position: relative; overflow: clip; padding-top: 1.5rem; }
+/* El tamaño sale solo del alto, y las colas siguen fuera del dibujo: así nunca se recorta. Con 14.5vw llegan al borde en las pantallas más anchas. */
+.breeze { display: block; overflow: visible; width: 100%; height: max(clamp(9rem, 23vw, 20rem), 14.5vw); margin-bottom: 1.5rem; }
 .breeze path { fill: none; stroke-linecap: round; stroke-dasharray: 1 2; }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
