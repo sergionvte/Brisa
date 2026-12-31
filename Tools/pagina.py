@@ -2,6 +2,8 @@
 # Uso: python3 Tools/pagina.py. Los estilos y las animaciones están en docs/estilos.css, demo.js y escenas.js.
 from pathlib import Path
 R='https://github.com/sergionvte/Brisa'
+# Sin versión en el nombre: así el enlace baja siempre la última, sin pasar por GitHub.
+D=R+'/releases/latest/download/Brisa.dmg'
 def scenes(es):
     g='fill="none" stroke-linecap="round"'
     pointer='<path d="M0 0V26L7 20L12 31L17 29L12 18H21Z" fill="#fff" stroke="#0a2529" stroke-width="2" stroke-linejoin="round"/>'
@@ -76,7 +78,7 @@ def page(L):
     <div>
       <h1>{L['h1']}</h1>
       <p class="lead">{L['lead']}</p>
-      <div class="actions"><a class="button" href="{R}/releases/latest">{L['get']}</a><a href="#install">{L['how']}</a></div>
+      <div class="actions"><a class="button" href="{D}">{L['get']}</a><a href="#install">{L['how']}</a></div>
       <p class="fine">{L['fine']}</p>
     </div>
     <div class="mac">
@@ -149,7 +151,7 @@ def page(L):
 
   <section class="band" id="install">
     <div class="wrap split">
-      <div><h2>{L['h2e']}</h2><ol>{li(L['steps'])}</ol><p class="notice">{L['warn']}</p><a class="button" href="{R}/releases/latest">{L['get']}</a></div>
+      <div><h2>{L['h2e']}</h2><ol>{li(L['steps'])}</ol><p class="notice">{L['warn']}</p><a class="button" href="{D}">{L['get']}</a></div>
       <div><h2>{L['h2f']}</h2>{''.join(f'<p>{x}</p>' for x in L['lic'])}</div>
     </div>
   </section>
@@ -180,7 +182,7 @@ es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del col
   ('Cambiar de ventana','Todas las ventanas en miniatura, como Alt + Tab, con el atajo que elijas.'),('Y otras seis','Mantener el Mac despierto, invertir el desplazamiento, clic central, gestos con el ratón, esconder iconos de la barra y bloquear el teclado para limpiarlo.')],
  h2c='Casi no se nota que está',light=['Con la ventana cerrada, el procesador casi no trabaja y Brisa ocupa unos 50 MB de memoria.',f'Medido en un MacBook con M2 y la versión 2.3.0. <a href="{B}README.es.md#consumo">Ver todas las medidas</a>.'],
  h2d='Funciona sin internet',priv=['Brisa solo se conecta cuando tú pulsas para buscar una versión nueva o instalarla. El resto del tiempo no se conecta a nada, y nunca lo hace por su cuenta.','Todo se queda en tu Mac: no hay cuentas, anuncios ni analíticas. Si eliges tener las notas en el iPhone, las sincroniza la app Notas de Apple.','Los bordes necesitan el permiso de Accesibilidad. Brisa recibe toques, clics y desplazamientos, no lo que escribes.'],
- h2e='Instalar Brisa',steps=['Descarga el archivo <code>.zip</code> de la última versión y ábrelo.','Lleva Brisa a la carpeta Aplicaciones.','Ábrela, entra en Utilidades y enciende Bordes del trackpad. macOS te pedirá el permiso de Accesibilidad.'],
+ h2e='Instalar Brisa',steps=['Descarga <code>Brisa.dmg</code> y ábrelo.','Arrastra Brisa a la carpeta Aplicaciones que sale al lado.','Ábrela, entra en Utilidades y enciende Bordes del trackpad. macOS te pedirá el permiso de Accesibilidad.'],
  warn='Apple todavía no ha verificado Brisa, así que macOS puede bloquearla la primera vez. Para abrirla, ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente». Hazlo solo si la has descargado de esta página.',
  h2f='Código disponible',lic=['Puedes leer el código, modificarlo y compartir gratis tu versión, siempre para fines no comerciales.',f'¿La quieres usar en una empresa? <a href="{R}/issues">Pide permiso</a>. Los detalles están en la <a href="{B}LICENSE.md">licencia</a>, en inglés.'],
  changes='Novedades',issues='Avisar de un fallo',tools='Más herramientas')
@@ -202,7 +204,7 @@ en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t
   ('Switch windows','Previews of all your windows, like Alt + Tab, with the shortcut you choose.'),('And six more','Keep the Mac awake, reverse scrolling, middle click, mouse gestures, hide menu bar icons and lock the keyboard to clean it.')],
  h2c='You’ll hardly know it’s there',light=['With the window closed, the processor hardly works and Brisa takes up about 50 MB of memory.',f'Measured on a MacBook with M2 and version 2.3.0. <a href="{B}README.md#resource-usage">See all the measurements</a>.'],
  h2d='It works without the internet',priv=['Brisa only connects when you click to look for a new version or install it. The rest of the time it doesn’t connect to anything, and it never does so on its own.','Everything stays on your Mac: there are no accounts, ads or analytics. If you choose to have your notes on your iPhone, Apple’s Notes app syncs them.','The edges need the Accessibility permission. Brisa receives touches, clicks and scrolling, not what you type.'],
- h2e='Install Brisa',steps=['Download the <code>.zip</code> file of the latest version and open it.','Move Brisa to your Applications folder.','Open it, go to Utilities and turn on Trackpad edges. macOS will ask for the Accessibility permission.'],
+ h2e='Install Brisa',steps=['Download <code>Brisa.dmg</code> and open it.','Drag Brisa to the Applications folder next to it.','Open it, go to Utilities and turn on Trackpad edges. macOS will ask for the Accessibility permission.'],
  warn='Apple hasn’t verified Brisa yet, so macOS may block it the first time. To open it, go to System Settings → Privacy &amp; Security and click “Open Anyway”. Only do this if you downloaded it from this page.',
  h2f='Source available',lic=['You can read the code, modify it and share your version for free, always for noncommercial purposes.',f'Want to use it at a company? <a href="{R}/issues">Ask for permission</a>. The details are in the <a href="{B}LICENSE.md">license</a>.'],
  changes='What’s new',issues='Report a problem',tools='More tools')

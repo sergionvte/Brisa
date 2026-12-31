@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Prepara una versión: tests, compilación final, .zip y suma SHA-256 en dist/.
+# Prepara una versión: tests, compilación final, .dmg, .zip y sumas SHA-256 en dist/.
 #   Tools/release.sh             solo prepara los archivos
 #   Tools/release.sh --publicar  además crea la etiqueta y la release en GitHub
 set -eu
@@ -36,9 +36,14 @@ fi
 mkdir -p dist
 zip="Brisa-$version.zip"
 ditto -c -k --norsrc --noextattr --keepParent "$app" "dist/$zip"
-(cd dist && shasum -a 256 "$zip" | tee "$zip.sha256")
-echo "Listo: dist/$zip"
+# El .dmg es lo que descarga la gente, siempre con el mismo nombre para que el enlace de la página no cambie.
+# El .zip no se puede quitar: es el que buscan las copias instaladas para actualizarse (UpdateInstaller.archive).
+python3 Tools/dmg.py "dist/$zip" dist/Brisa.dmg
+(cd dist && for file in "$zip" Brisa.dmg; do shasum -a 256 "$file" | tee "$file.sha256"; done)
+echo "Listo: dist/Brisa.dmg y dist/$zip"
 
 if [[ "${1:-}" == "--publicar" ]]; then
-  gh release create "$tag" "dist/$zip" "dist/$zip.sha256" --target "$(git rev-parse HEAD)" --title "Brisa $version" --notes "$notes"
+  gh release create "$tag" dist/Brisa.dmg dist/Brisa.dmg.sha256 "dist/$zip" "dist/$zip.sha256" --target "$(git rev-parse HEAD)" --title "Brisa $version" \
+    --notes "**[Download Brisa.dmg](https://github.com/sergionvte/Brisa/releases/download/$tag/Brisa.dmg)**, open it and drag Brisa to Applications. The .zip is for Brisa’s own updates.
+$notes"
 fi

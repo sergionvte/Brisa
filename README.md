@@ -6,7 +6,7 @@
 
 <p align="center">Clean, organize and lighten your Mac, always seeing first what’s going to happen.</p>
 
-<p align="center"><a href="https://sergionvte.github.io/Brisa/">Website</a> · English · <a href="README.es.md">Español</a></p>
+<p align="center"><a href="https://github.com/sergionvte/Brisa/releases/latest/download/Brisa.dmg"><b>Download</b></a> · <a href="https://sergionvte.github.io/Brisa/">Website</a> · English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
   <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can free up, the disk, the folders to organize, the memory and processor and, on the right, what will happen">
@@ -69,7 +69,7 @@ The script builds the final version, closes Brisa if it’s open, copies it to `
 
 ### From a release
 
-See [Releases](#releases): it includes the steps and a warning about signing.
+Download [`Brisa.dmg`](https://github.com/sergionvte/Brisa/releases/latest/download/Brisa.dmg), open it and drag Brisa to Applications. macOS may block it the first time: [Download and install](#download-and-install) explains why.
 
 ### Uninstall
 
@@ -275,14 +275,16 @@ Before replacing anything, it checks that the new app is signed with the same ce
 
 ### Download and install
 
-1. Download `Brisa-X.Y.Z.zip` and `Brisa-X.Y.Z.zip.sha256`.
-2. Check that the file arrived intact:
+1. Download [`Brisa.dmg`](https://github.com/sergionvte/Brisa/releases/latest/download/Brisa.dmg), always the latest version, and open it.
+2. Drag Brisa to the Applications folder next to it.
 
-   ```bash
-   shasum -a 256 -c Brisa-X.Y.Z.zip.sha256
-   ```
+If you want to check that the file arrived intact, download [`Brisa.dmg.sha256`](https://github.com/sergionvte/Brisa/releases/latest/download/Brisa.dmg.sha256) to the same folder and run this in it:
 
-3. Unzip it and move `Brisa.app` to your Applications folder.
+```bash
+shasum -a 256 -c Brisa.dmg.sha256
+```
+
+The `Brisa-X.Y.Z.zip` in each release is the one Brisa downloads to update itself; you don’t need it.
 
 > [!IMPORTANT]
 > Releases are signed with Brisa’s own certificate, which isn’t from Apple, and **aren’t notarized by Apple**, so macOS may block them on other Macs. Distributing them without warnings requires a *Developer ID* certificate and notarization. Until then, on another computer it’s best to [build from source](#from-source).
@@ -312,7 +314,7 @@ They follow [SemVer](https://semver.org), `MAJOR.MINOR.PATCH`:
    Tools/release.sh --publicar
    ```
 
-The script runs the tests, builds, verifies the signature and creates the `.zip` and its SHA-256 checksum. With `--publicar` it also creates the `vX.Y.Z` tag and the release. It stops if there are uncommitted changes, unpushed commits or a repeated version.
+The script runs the tests, builds, verifies the signature and creates `Brisa.dmg` to install it, the `.zip` that installed copies update from, and their SHA-256 checksums. With `--publicar` it also creates the `vX.Y.Z` tag and the release. It stops if there are uncommitted changes, unpushed commits or a repeated version.
 
 ## Resource usage
 
