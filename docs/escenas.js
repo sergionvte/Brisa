@@ -118,7 +118,7 @@ const seen = new IntersectionObserver(entries => {
     if (target.classList.contains('stage')) { if (!calm) show(options[0]); } else target.classList.add('play');
   }
 }, { threshold: .55 });
-for (const item of [...scenes, svg.parentElement]) seen.observe(item);
+for (const item of [...scenes, svg.parentElement, document.querySelector('.breeze')]) seen.observe(item);
 function replay(scene) { for (const move of scene.getAnimations({ subtree: true })) { move.currentTime = 0; move.play(); } }
 for (const scene of scenes) scene.addEventListener('pointerenter', () => {
   const moves = scene.getAnimations({ subtree: true });

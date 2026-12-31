@@ -129,16 +129,15 @@ footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: fl
 .options button:hover { background: var(--pad-edge); }
 .options button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
 
-/* La racha que cruza la página al bajar */
+/* La racha que cruza la página al llegar a ella. Va por tiempo y no por desplazamiento: la rueda de un ratón baja a saltos, y el dibujo saltaba con ella. */
 .windy { position: relative; overflow: clip; padding-top: 1.5rem; }
 /* El tamaño sale solo del alto, y las colas siguen fuera del dibujo: así nunca se recorta. Con 14.5vw llegan al borde en las pantallas más anchas. */
 .breeze { display: block; overflow: visible; width: 100%; height: max(clamp(9rem, 23vw, 20rem), 14.5vw); margin-bottom: 1.5rem; }
 .breeze path { fill: none; stroke-linecap: round; stroke-dasharray: 1 2; }
-@supports (animation-timeline: view()) {
-  @media (prefers-reduced-motion: no-preference) {
-    .breeze path { animation: draw linear both; animation-timeline: view(); animation-range: entry 0% cover 48%; }
-    .breeze path + path { animation-range: entry 40% cover 58%; }
-  }
+@media (prefers-reduced-motion: no-preference) {
+  .breeze path { animation: draw 1.3s cubic-bezier(.3, 0, .15, 1) both; }
+  .breeze path + path { animation-delay: .25s; }
+  .js .breeze:not(.play) path { animation-play-state: paused; }
 }
 @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 
