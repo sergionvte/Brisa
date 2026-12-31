@@ -6,7 +6,7 @@
 
 <p align="center">Clean, organize and lighten your Mac, always seeing first what’s going to happen.</p>
 
-<p align="center">English · <a href="README.es.md">Español</a></p>
+<p align="center"><a href="https://sergionvte.github.io/Brisa/">Website</a> · English · <a href="README.es.md">Español</a></p>
 
 <p align="center">
   <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can free up, the disk, the folders to organize, the memory and processor and, on the right, what will happen">
@@ -348,8 +348,8 @@ Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it p
 | `Core/` | Logic without interface: safety, search, cleaning, organizer, processes and meters |
 | `App/` | SwiftUI interface, menu bar, themes, icon and translations |
 | `Tests/` | Tests for `Core`, using temporary folders |
-| `Tools/` | `test.sh`, `install.sh` and `release.sh` |
-| `docs/` | Design, plan (in Spanish) and images |
+| `Tools/` | `test.sh`, `install.sh`, `release.sh` and `pagina.py`, which writes the website in both languages |
+| `docs/` | The [website](https://sergionvte.github.io/Brisa/), design, plan (in Spanish) and images |
 | `project.yml` | Project definition for XcodeGen |
 
 `Brisa.xcodeproj` isn’t in the repository because it’s generated. To work in Xcode:
@@ -399,7 +399,7 @@ If it belongs to the administrator, Brisa doesn’t have permission. Drag it to 
 
 ## License
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): the code is available and Brisa is free for personal use. It isn’t “open source” in the strict sense, because commercial use isn’t allowed.
+[PolyForm Noncommercial 1.0.0](LICENSE.md): Brisa is **source available** and free for personal use. It isn’t “open source”, because commercial use isn’t allowed.
 
 - **You can** use it for free for personal purposes, read the code, modify it and share your version for free, keeping the license and the [notice](NOTICE.md). Schools, charities and public institutions can use it too.
 - **You can’t** sell it, include it in something you charge for or use it at a company without permission. If you need to, [open an issue](https://github.com/sergionvte/Brisa/issues).

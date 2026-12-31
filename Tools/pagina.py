@@ -1,0 +1,200 @@
+# Escribe la página de Brisa en sus dos idiomas: docs/index.html (inglés) y docs/es/index.html (español).
+# Uso: python3 Tools/pagina.py. Los estilos y las animaciones están en docs/estilos.css, demo.js y escenas.js.
+from pathlib import Path
+R='https://github.com/sergionvte/Brisa'
+def scenes(es):
+    g='fill="none" stroke-linecap="round"'
+    pointer='<path d="M0 0V26L7 20L12 31L17 29L12 18H21Z" fill="#fff" stroke="#0a2529" stroke-width="2" stroke-linejoin="round"/>'
+    doc=lambda x,y,c,k='',i=0:f'<g class="{k}" style="--i:{i}"><path d="M{x} {y+6}a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="{c}"/><path d="M{x+28} {y}v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g>'
+    rows=''.join(f'<rect class="junk" style="--i:{i}" x="{x}" y="{y}" width="{w}" height="26" rx="8" fill="var(--c{c})"/>' for i,(x,y,w,c) in enumerate([(60,62,120,'hip'),(192,62,70,'ard2'),(274,62,140,'hip'),(60,100,80,'ard2'),(152,100,150,'hip'),(314,100,100,'ard2'),(60,138,170,'hip'),(242,138,90,'ard2'),(344,138,70,'hip')]))
+    clean=f'''{rows}<path class="draw" pathLength="1" d="M-500 196H376A52 52 0 1 0 327 126" {g} stroke="var(--a)" stroke-width="30"/><path class="draw late" pathLength="1" d="M-500 240H220A24 24 0 1 1 197 272" {g} stroke="var(--r)" stroke-width="17"/><text class="after" x="56" y="100" font-size="50" font-weight="700" fill="#fff">3{',' if es else '.'}23 GB</text><text class="after" x="58" y="134" font-size="20" fill="#fff" opacity=".8">{'libres otra vez' if es else 'free again'}</text>'''
+    fold=''
+    for i,(n,c) in enumerate(zip(['Imágenes','Audio','Videos'] if es else ['Images','Audio','Videos'],['var(--a)','var(--r)','#ffd9a8'])):
+        x=36+i*140
+        fold+=f'<path d="M{x} 186a12 12 0 0 1 12-12h34l12 14h58a12 12 0 0 1 12 12v60h-128z" fill="{c}" opacity=".55"/>'
+        for j in range(2):
+            k=i+j*3; dx,dy,r=[(150,-130,-14),(-90,-112,9),(-190,-138,20),(262,-66,12),(60,-60,-20),(-120,-58,-8)][k]
+            fold+=f'<g class="file" style="--x:{dx}px;--y:{dy}px;--t:{r}deg;--i:{k}">{doc(x+22+j*42,166-j*8,c)}</g>'
+        fold+=f'<rect x="{x}" y="206" width="128" height="64" rx="12" fill="{c}"/><text x="{x+64}" y="246" text-anchor="middle" font-size="19" font-weight="700" fill="var(--g)">{n}</text>'
+    items=['Comprar pan','Llamar a Ana','Regar las plantas'] if es else ['Buy bread','Call Ana','Water the plants']
+    chk=''.join(f'<rect x="196" y="{108+i*42}" width="24" height="24" rx="7" fill="none" stroke="var(--a)" stroke-width="3"/>'+(f'<g class="tick" style="--i:{i}"><rect x="196" y="{108+i*42}" width="24" height="24" rx="7" fill="var(--a)"/><path d="M202 {121+i*42}l5 5l8-11" {g} stroke="var(--g)" stroke-width="3.5"/></g>' if i<2 else '')+f'<text x="234" y="{127+i*42}" font-size="20" fill="#fff">{t}</text>' for i,t in enumerate(items))
+    notes=f'''<rect x="470" y="60" width="14" height="50" rx="7" fill="var(--r)"/><rect x="470" y="190" width="14" height="50" rx="7" fill="#ffd9a8"/><rect x="470" y="125" width="14" height="50" rx="7" fill="var(--a)"/><g class="note"><rect x="170" y="44" width="286" height="212" rx="22" fill="var(--chip)"/><text x="194" y="84" font-size="22" font-weight="700" fill="#fff">{'Hoy' if es else 'Today'}</text>{chk}</g><g class="near" transform="translate(444 150)">{pointer}</g>'''
+    pocket=f'''<rect x="-190" y="52" width="400" height="196" rx="20" fill="var(--card)"/><circle cx="-168" cy="74" r="5" fill="var(--a)"/><circle cx="-151" cy="74" r="5" fill="var(--a)" opacity=".6"/><circle cx="-134" cy="74" r="5" fill="var(--a)" opacity=".3"/>{''.join(f'<g opacity=".35">{doc(-160+i*62,100+j*70,"var(--a)")}</g>' for i in range(6) for j in range(2) if (i,j) not in ((3,0),(4,0),(4,1)))}<g class="pocket"><rect x="296" y="46" width="172" height="208" rx="26" fill="var(--chip)"/><rect x="310" y="60" width="144" height="180" rx="16" fill="none" stroke="var(--a)" stroke-width="3" stroke-dasharray="9 9"/></g><g class="drop">{doc(326,96,'var(--r)')}{doc(372,112,'#fff')}{doc(346,150,'var(--a)')}<g transform="translate(396 176)">{pointer}</g></g>'''
+    wins=''
+    for i,c in enumerate(['var(--r)','var(--a)','#ffd9a8']):
+        x=40+i*140
+        body=['<rect x="{0}" y="118" width="88" height="9" rx="4" fill="#fff" opacity=".7"/><rect x="{0}" y="136" width="60" height="9" rx="4" fill="#fff" opacity=".4"/><rect x="{0}" y="154" width="76" height="9" rx="4" fill="#fff" opacity=".4"/>','<circle cx="{1}" cy="138" r="24" fill="#fff" opacity=".85"/><path d="M{2} 127v22l18-11z" fill="var(--g)"/>','<rect x="{0}" y="116" width="40" height="48" rx="7" fill="#fff" opacity=".75"/><rect x="{3}" y="116" width="40" height="48" rx="7" fill="#fff" opacity=".4"/>'][i].format(x+16,x+60,x+54,x+64)
+        wins+=f'<rect x="{x}" y="86" width="120" height="96" rx="13" fill="{c}" opacity=".5"/><circle cx="{x+14}" cy="100" r="3.5" fill="#fff"/><circle cx="{x+25}" cy="100" r="3.5" fill="#fff"/>{body}'
+    key=lambda x,w,t:f'<g class="key"><rect x="{x}" y="224" width="{w}" height="44" rx="11" fill="var(--chip)"/><text x="{x+w/2}" y="253" text-anchor="middle" font-size="20" font-weight="600" fill="#fff">{t}</text></g>'
+    windows=f'<rect x="20" y="60" width="440" height="148" rx="26" fill="var(--card)"/>{wins}<rect class="pick" x="312" y="78" width="136" height="112" rx="19" fill="none" stroke="var(--a)" stroke-width="5"/>{key(158,58,"⌘")}{key(226,96,"Tab")}'
+    keys=''.join(f'<rect class="k" style="--i:{c+r}" x="{58+c*37+r*9}" y="{66+r*37}" width="30" height="30" rx="8" fill="var(--chip)"/>' for r in range(4) for c in range(9))
+    lock=f'''<rect x="36" y="44" width="408" height="212" rx="26" fill="var(--card)"/>{keys}<rect class="k" style="--i:6" x="140" y="214" width="200" height="28" rx="8" fill="var(--chip)"/><g class="lock"><circle cx="240" cy="146" r="56" fill="var(--a)"/><path class="shackle" d="M222 142v-14a18 18 0 0 1 36 0v14" {g} stroke="var(--g)" stroke-width="8"/><rect x="212" y="140" width="56" height="40" rx="10" fill="var(--g)"/></g>'''
+    return [('brisa','xMidYMid',clean),('atardecer','xMidYMid','<g transform="translate(0 -44)">'+fold+'</g>'),('lavanda','xMaxYMid',notes),('oceano','xMaxYMid',pocket),('bosque','xMidYMid',windows),('grafito','xMidYMid',lock)]
+
+def page(L):
+    p,es=L['p'],L['lang']=='es'
+    sl=lambda cls,kind,lab,now,mx,ori:f'<div class="edge {cls}" data-kind="{kind}" role="slider" tabindex="0" aria-label="{lab}" aria-valuemin="{1 if kind=="tab" else 0}" aria-valuemax="{mx}" aria-valuenow="{now}" aria-orientation="{ori}"><span>{lab}</span></div>'
+    li=lambda x:''.join(f'<li>{i}</li>' for i in x)
+    facts=lambda x:''.join(f'\n        <div><h3>{a}</h3><p>{b}</p></div>' for a,b in x)
+    dl=lambda x:''.join(f'\n        <div class="tool"><dt>{a}</dt><dd>{b}</dd><div class="scene" data-theme="{t}" aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet">{d}</svg></div></div>' for (a,b),(t,r,d) in zip(x,scenes(es)))
+    opts=lambda x,k:''.join(f'<li><button type="button" data-{k}="{i}" aria-pressed="false">{t}</button></li>' for i,t in zip(L['ids'][k],x))
+    gust='<svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M-80 585H660A171 171 0 1 0 499.3 355.5" stroke="var(--a)" stroke-width="118"/><path d="M-80 750H381A82 82 0 1 1 304 860" stroke="var(--r)" stroke-width="73"/></svg>'
+    return f'''<!doctype html>
+<html lang="{L['lang']}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{L['title']}</title>
+<meta name="description" content="{L['desc']}">
+<link rel="canonical" href="https://sergionvte.github.io/Brisa/{'es/' if es else ''}">
+<link rel="alternate" hreflang="en" href="https://sergionvte.github.io/Brisa/">
+<link rel="alternate" hreflang="es" href="https://sergionvte.github.io/Brisa/es/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{L['title']}">
+<meta property="og:description" content="{L['desc']}">
+<meta property="og:image" content="https://sergionvte.github.io/Brisa/imagenes/{L['home']}">
+<meta name="theme-color" content="#cde8e3" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0a2529" media="(prefers-color-scheme: dark)">
+<link rel="icon" href="{p}imagenes/icono.png">
+<link rel="stylesheet" href="{p}estilos.css">
+<script src="{p}demo.js" type="module"></script>
+<script src="{p}escenas.js" type="module"></script>
+</head>
+<body>
+<a class="skip" href="#main">{L['skip']}</a>
+<header class="wrap top">
+  <a class="brand" href="./"><img src="{p}imagenes/icono.png" width="36" height="36" alt="">Brisa</a>
+  <a href="{R}">{L['code']}</a>
+  <a href="{L['other'][1]}" hreflang="{L['other'][2]}" lang="{L['other'][2]}">{L['other'][0]}</a>
+</header>
+<main id="main">
+  <div class="wrap hero">
+    <div>
+      <h1>{L['h1']}</h1>
+      <p class="lead">{L['lead']}</p>
+      <div class="actions"><a class="button" href="{R}/releases/latest">{L['get']}</a><a href="#install">{L['how']}</a></div>
+      <p class="fine">{L['fine']}</p>
+    </div>
+    <div class="mac">
+      <div class="screen">
+        <div class="view" data-tab="0">
+          <div class="tabs" aria-hidden="true">{''.join(f'<span{" class=on" if i==0 else ""}>{t}</span>' for i,t in enumerate(L['tabs']))}</div>
+          <svg class="gust" viewBox="60 110 880 880" aria-hidden="true"><path pathLength="1" stroke="var(--one)" stroke-width="86" d="M120 585H660A171 171 0 1 0 499.3 355.5"/><path pathLength="1" stroke="var(--two)" stroke-width="54" d="M120 750H381A82 82 0 1 1 304 860"/></svg>
+          <div class="film" aria-hidden="true"><span>0:00</span><i><b></b></i><span>3:20</span></div>
+          <div class="dim"></div>
+          <div class="hud" aria-hidden="true"><div><span></span><b></b></div><svg viewBox="0 0 230 48"><path d="M10 40H220" fill="none" stroke="#1d4a50" stroke-width="7" stroke-linecap="round"/><path class="level" fill="none" stroke="#5ce6d0" stroke-width="7" stroke-linecap="round"/></svg></div>
+        </div>
+      </div>
+      <div class="pad" role="group" aria-label="{L['pad']}">
+        {sl('h top-e','volume',L['e'][0],60,100,'horizontal')}
+        {sl('v left-e','brightness',L['e'][1],100,100,'vertical')}
+        {sl('v right-e','tab',L['e'][2],1,3,'vertical')}
+        {sl('h bottom-e','seek',L['e'][3],0,100,'horizontal')}
+        <div class="finger"></div>
+      </div>
+      <p class="hint">{L['hint']}</p>
+    </div>
+  </div>
+
+  <section class="band" id="edges">
+    <div class="wrap">
+      <h2>{L['h2a']}</h2>
+      <p class="intro">{L['ia']}</p>
+      <div class="explorer">
+        <div class="stage" data-theme="brisa"><svg viewBox="0 0 600 440" role="img" aria-label="{L['stage']}"></svg></div>
+        <div class="options">
+          <h3>{L['slide']}</h3><ul>{opts(L['slides'],'slide')}</ul>
+          <h3>{L['tap']}</h3><ul>{opts(L['taps'],'tap')}</ul>
+        </div>
+      </div>
+      <div class="facts">{facts(L['facts'])}
+      </div>
+    </div>
+  </section>
+
+  <section class="windy">
+    <svg class="breeze" viewBox="0 40 1440 330" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path pathLength="1" d="M-900 214H1180A74 74 0 1 0 1110 115" stroke="var(--accent)" stroke-width="44"/><path pathLength="1" d="M-900 284H930A32 32 0 1 1 900 326" stroke="var(--review)" stroke-width="25"/></svg>
+    <div class="wrap">
+      <h2>{L['h2b']}</h2>
+      <p class="intro">{L['ib']}</p>
+      <dl class="rest">{dl(L['rest'])}
+      </dl>
+    </div>
+  </section>
+
+  <section class="band" id="themes">
+    <div class="wrap">
+      <h2>{L['h2t']}</h2>
+      <p class="intro">{L['it']}</p>
+      <div class="themes" role="group" aria-label="{L['h2t']}">{''.join(f'<button type="button" data-theme="{i}" data-pick="{i}" aria-pressed="{"true" if i=="brisa" else "false"}"><span>{gust}</span>{t}</button>' for i,t in zip(THEMES,L['themes']))}</div>
+      <div class="shots"><img src="{p}imagenes/{L['home']}" width="2000" height="1440" loading="lazy" alt="{L['alt1']}"><img src="{p}imagenes/{L['bar']}" width="680" height="1048" loading="lazy" alt="{L['alt2']}"></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap split">
+      <div><h2>{L['h2c']}</h2><svg class="core" viewBox="0 0 480 40" role="img" aria-label="{L['core']}"><path d="M9 20H471" stroke="var(--card)"/><path d="M9 20H9.1" stroke="var(--accent)"/></svg>{''.join(f'<p>{x}</p>' for x in L['light'])}</div>
+      <div><h2>{L['h2d']}</h2>{''.join(f'<p>{x}</p>' for x in L['priv'])}</div>
+    </div>
+  </section>
+
+  <section class="band" id="install">
+    <div class="wrap split">
+      <div><h2>{L['h2e']}</h2><ol>{li(L['steps'])}</ol><p class="notice">{L['warn']}</p><a class="button" href="{R}/releases/latest">{L['get']}</a></div>
+      <div><h2>{L['h2f']}</h2>{''.join(f'<p>{x}</p>' for x in L['lic'])}</div>
+    </div>
+  </section>
+</main>
+<footer class="wrap"><a href="{R}">{L['code']}</a><a href="{R}/blob/main/CHANGELOG.md">{L['changes']}</a><a href="{R}/issues">{L['issues']}</a><a href="https://github.com/sergionvte/tools">{L['tools']}</a></footer>
+</body>
+</html>
+'''
+THEMES=['brisa','oceano','lavanda','atardecer','bosque','grafito']
+IDS=dict(slide='volume brightness keys seek track tabs windows desktop scroll undo cursor'.split(),tap='pause next previous mute last mission lock notes'.split())
+B=R+'/blob/main/'
+es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del color que prefieras',it='Brisa tiene seis temas, en claro y en oscuro. Elige uno y esta página cambia con él.',themes=['Brisa','Océano','Lavanda','Atardecer','Bosque','Grafito'],core='Uso del procesador, casi a cero',lang='es',p='../',title='Brisa: los bordes de tu trackpad, a tu servicio',desc='App para Mac. Desliza un dedo por el borde del trackpad para cambiar el volumen, el brillo o la pestaña. También limpia, ordena y guarda notas a mano.',
+ home='inicio.png',bar='barra.png',skip='Ir al contenido',code='Ver el código',other=('English','../','en'),
+ h1='Sube el volumen con el borde del trackpad',lead='Brisa es una app para Mac que convierte los cuatro bordes en controles. También limpia, ordena tus carpetas y te deja las notas a mano.',
+ get='Descargar Brisa',how='Cómo se instala',fine='Gratis para uso personal. Necesita macOS 26 o posterior.',tabs=['Brisa','Lavanda','Atardecer'],
+ pad='Trackpad de demostración',e=['Volumen','Brillo','Pestaña','Adelantar o retroceder'],hint='Pruébalo: desliza por un borde de este trackpad.',
+ h2a='Tú eliges qué hace cada borde',ia='Desliza un dedo por un borde o toca dos veces una esquina. Pulsa una acción para verla.',
+ slide='Al deslizar por un borde',slides=['Volumen','Brillo','Luz del teclado','Adelantar o retroceder','Cambiar de canción','Cambiar de pestaña','Cambiar de ventana','Cambiar de escritorio','Recorrer la página','Deshacer y rehacer','Mover el cursor del texto'],
+ tap='Con dos toques en una esquina',taps=['Pausar o reanudar','Canción siguiente','Canción anterior','Silenciar','Ventana anterior','Mission Control','Bloquear la pantalla','Ver las notas'],
+ facts=[('Distinto en cada app','El borde de abajo puede cambiar de pestaña en Safari y adelantar el vídeo en la app TV. Las demás siguen como siempre.'),
+  ('No salta sin querer','Solo cuenta un dedo apoyado en los últimos 4 milímetros. Si acabas de escribir o hay otro dedo en el trackpad, no hace nada.'),
+  ('Se nota en el dedo','Cada paso da una vibración corta en los trackpads Force Touch. Si no te gusta, se apaga.')],
+ h2b='Y además, el resto de Brisa',ib='Todo está en la ventana y en la barra de menús. Enciendes solo lo que uses.',
+ alt1='Pantalla de inicio de Brisa, con lo que se puede liberar y lo que va a pasar',alt2='Panel de Brisa en la barra de menús, con las carpetas y las utilidades',
+ rest=[('Limpiar','Borra cachés, registros y restos de apps. Antes ves qué se va y cuánto espacio ganas.'),('Organizar','Reparte Descargas, Escritorio o Documentos en carpetas por tipo. Si no te convence, lo deshaces.'),
+  ('Notas en el borde','Pestañas en el lado de la pantalla con el formato de la app Notas. Si quieres, también en el iPhone.'),('Bolsillo','Arrastra archivos al borde, sigue con lo tuyo y sácalos donde los necesites.'),
+  ('Cambiar de ventana','Todas las ventanas en miniatura, como Alt + Tab, con el atajo que elijas.'),('Y otras seis','Mantener el Mac despierto, invertir el desplazamiento, clic central, gestos con el ratón, esconder iconos de la barra y bloquear el teclado para limpiarlo.')],
+ h2c='Casi no se nota que está',light=['Con la ventana cerrada, el procesador casi no trabaja y Brisa ocupa unos 50 MB de memoria.',f'Medido en un MacBook con M2 y la versión 2.3.0. <a href="{B}README.es.md#consumo">Ver todas las medidas</a>.'],
+ h2d='Tus datos se quedan en tu Mac',priv=['No hay cuentas, anuncios ni analíticas. Brisa solo se conecta a internet cuando le pides buscar o instalar una versión nueva.','Los bordes necesitan el permiso de Accesibilidad. Brisa recibe toques, clics y desplazamientos, no lo que escribes.'],
+ h2e='Instalar Brisa',steps=['Descarga el archivo <code>.zip</code> de la última versión y ábrelo.','Lleva Brisa a la carpeta Aplicaciones.','Ábrela, entra en Utilidades y enciende Bordes del trackpad. macOS te pedirá el permiso de Accesibilidad.'],
+ warn='Apple todavía no ha verificado Brisa, así que macOS puede bloquearla la primera vez. Para abrirla, ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente». Hazlo solo si la has descargado de esta página.',
+ h2f='Código disponible',lic=['Puedes leer el código, modificarlo y compartir gratis tu versión, siempre para fines no comerciales.',f'¿La quieres usar en una empresa? <a href="{R}/issues">Pide permiso</a>. Los detalles están en la <a href="{B}LICENSE.md">licencia</a>, en inglés.'],
+ changes='Novedades',issues='Avisar de un fallo',tools='Más herramientas')
+en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t='In the color you like',it='Brisa has six themes, in light and dark. Choose one and this page changes with it.',themes=['Brisa','Ocean','Lavender','Sunset','Forest','Graphite'],core='Processor use, close to zero',lang='en',p='',title='Brisa: put the edges of your trackpad to work',desc='A Mac app. Slide a finger along the edge of the trackpad to change the volume, the brightness or the tab. It also cleans, organizes and keeps notes at hand.',
+ home='home.png',bar='menubar.png',skip='Skip to content',code='View the code',other=('Español','es/','es'),
+ h1='Turn up the volume from the edge of your trackpad',lead='Brisa is a Mac app that turns all four edges into controls. It also cleans, organizes your folders and keeps your notes at hand.',
+ get='Download Brisa',how='How to install it',fine='Free for personal use. Requires macOS 26 or later.',tabs=['Brisa','Lavender','Sunset'],
+ pad='Demo trackpad',e=['Volume','Brightness','Tab','Skip forward or back'],hint='Try it: slide along an edge of this trackpad.',
+ h2a='You choose what each edge does',ia='Slide a finger along an edge or tap a corner twice. Click an action to see it.',
+ slide='Sliding along an edge',slides=['Volume','Brightness','Keyboard light','Skip forward or back','Change song','Switch tabs','Switch windows','Switch desktops','Scroll the page','Undo and redo','Move the text cursor'],
+ tap='Tapping a corner twice',taps=['Pause or resume','Next song','Previous song','Mute','Previous window','Mission Control','Lock the screen','Show your notes'],
+ facts=[('Different in each app','The bottom edge can switch tabs in Safari and skip through a video in the TV app. The rest stay as they were.'),
+  ('It doesn’t go off by accident','Only one finger resting on the outer 4 millimeters counts. If you’ve just been typing or there’s another finger on the trackpad, nothing happens.'),
+  ('You feel it in your finger','Each step gives a short vibration on Force Touch trackpads. If you don’t like it, turn it off.')],
+ h2b='And the rest of Brisa',ib='Everything is in the window and in the menu bar. Turn on only what you use.',
+ alt1='Brisa’s home screen, with what can be freed up and what will happen',alt2='Brisa’s menu bar panel, with the folders and the utilities',
+ rest=[('Clean','Deletes caches, logs and app leftovers. You see what goes and how much space you get first.'),('Organize','Sorts Downloads, Desktop or Documents into folders by type. If you don’t like the result, undo it.'),
+  ('Edge notes','Tabs at the side of the screen with the formatting of the Notes app. On your iPhone too, if you like.'),('Pocket','Drag files to the edge, carry on with what you were doing and take them out where you need them.'),
+  ('Switch windows','Previews of all your windows, like Alt + Tab, with the shortcut you choose.'),('And six more','Keep the Mac awake, reverse scrolling, middle click, mouse gestures, hide menu bar icons and lock the keyboard to clean it.')],
+ h2c='You’ll hardly know it’s there',light=['With the window closed, the processor hardly works and Brisa takes up about 50 MB of memory.',f'Measured on a MacBook with M2 and version 2.3.0. <a href="{B}README.md#resource-usage">See all the measurements</a>.'],
+ h2d='Your data stays on your Mac',priv=['There are no accounts, ads or analytics. Brisa only connects to the internet when you ask it to look for or install a new version.','The edges need the Accessibility permission. Brisa receives touches, clicks and scrolling, not what you type.'],
+ h2e='Install Brisa',steps=['Download the <code>.zip</code> file of the latest version and open it.','Move Brisa to your Applications folder.','Open it, go to Utilities and turn on Trackpad edges. macOS will ask for the Accessibility permission.'],
+ warn='Apple hasn’t verified Brisa yet, so macOS may block it the first time. To open it, go to System Settings → Privacy &amp; Security and click “Open Anyway”. Only do this if you downloaded it from this page.',
+ h2f='Source available',lic=['You can read the code, modify it and share your version for free, always for noncommercial purposes.',f'Want to use it at a company? <a href="{R}/issues">Ask for permission</a>. The details are in the <a href="{B}LICENSE.md">license</a>.'],
+ changes='What’s new',issues='Report a problem',tools='More tools')
+docs=Path(__file__).parent.parent/'docs'
+(docs/'index.html').write_text(page(en)); (docs/'es/index.html').write_text(page(es))

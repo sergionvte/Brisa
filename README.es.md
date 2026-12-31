@@ -6,7 +6,7 @@
 
 <p align="center">Limpia, ordena y aligera tu Mac, viendo siempre antes qué va a pasar.</p>
 
-<p align="center"><a href="README.md">English</a> · Español</p>
+<p align="center"><a href="https://sergionvte.github.io/Brisa/es/">Página web</a> · <a href="README.md">English</a> · Español</p>
 
 <p align="center">
   <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede liberar, el disco, las carpetas para ordenar, la memoria y el procesador y, a la derecha, lo que va a pasar">
@@ -384,8 +384,8 @@ Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace po
 | `Core/` | Lógica sin interfaz: seguridad, búsqueda, limpieza, organizador, procesos y medidores |
 | `App/` | Interfaz SwiftUI, barra de menús, temas, icono y traducciones |
 | `Tests/` | Tests de `Core`, con carpetas temporales |
-| `Tools/` | `test.sh`, `install.sh` y `release.sh` |
-| `docs/` | Diseño, plan e imágenes |
+| `Tools/` | `test.sh`, `install.sh`, `release.sh` y `pagina.py`, que escribe la página web en los dos idiomas |
+| `docs/` | La [página web](https://sergionvte.github.io/Brisa/es/), diseño, plan e imágenes |
 | `project.yml` | Definición del proyecto para XcodeGen |
 
 `Brisa.xcodeproj` no está en el repositorio porque se genera. Para trabajar en Xcode:
@@ -435,7 +435,7 @@ Si pertenece al administrador, Brisa no tiene permiso. Arrástrala a la papelera
 
 ## Licencia
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): el código está disponible y Brisa es gratis para uso personal. No es «código abierto» en sentido estricto, porque no permite el uso comercial.
+[PolyForm Noncommercial 1.0.0](LICENSE.md): Brisa es de **código disponible** y gratis para uso personal. No es «código abierto», porque no permite el uso comercial.
 
 - **Puedes** usarla gratis para fines personales, leer el código, modificarlo y compartir gratis tu versión, conservando la licencia y el [aviso](NOTICE.md). También pueden usarla escuelas, organizaciones benéficas e instituciones públicas.
 - **No puedes** venderla, incluirla en algo por lo que cobres ni usarla en una empresa sin permiso. Si lo necesitas, [abre una incidencia](https://github.com/sergionvte/Brisa/issues).
