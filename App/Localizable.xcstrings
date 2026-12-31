@@ -6371,16 +6371,6 @@
         }
       }
     },
-    "Ver otra vez": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Watch again"
-          }
-        }
-      }
-    },
     "Ver todas las apps": {
       "localizations": {
         "en": {

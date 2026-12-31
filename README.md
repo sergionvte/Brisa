@@ -211,7 +211,7 @@ Removing a `.git` deletes **all the local commits** of that project; the files s
 
 ## Utilities
 
-Turn them on in the Utilities section or from the menu bar. Click one to see its options next to the list. Trackpad edges and Hide menu bar icons open their own screen; go back with <kbd>Esc</kbd>. Each one that’s used with a gesture has a short animation that shows how, including each edge and corner of the trackpad: it plays once, and again when you ask. With Reduce Motion it’s a still picture.
+Turn them on in the Utilities section or from the menu bar. Click one to see its options next to the list. Trackpad edges and Hide menu bar icons open their own screen; go back with <kbd>Esc</kbd>. Each one that’s used with a gesture has a short animation that shows how, including each edge and corner of the trackpad: it repeats while you’re looking at it, and stops when Brisa isn’t in front. With Reduce Motion it’s a still picture.
 
 | Utility | What it does | How it saves resources |
 |---|---|---|
@@ -324,7 +324,7 @@ The script runs the tests, builds, verifies the signature and creates `Brisa.dmg
 | Started with the Mac, nothing opened yet | No noticeable activity | about 19 MB |
 | Window closed after using it | No noticeable activity | between 45 and 48 MB |
 | Window open in Home or in Apps → Open | between 0.5% and 1.1% of one core | between 45 and 57 MB |
-| Window open in Utilities or Settings | up to 0.1% of one core | between 45 and 56 MB |
+| Window open in Utilities or Settings | up to 0.1% of one core; around 15% while a gesture animation is in view | between 45 and 60 MB |
 | “Edge notes” on, without opening them | No noticeable activity | included in “Window closed” |
 | Writing in a note | less than 0.01 s of one core per letter, even in 400-line notes | 1 to 15 MB more while you write, depending on how long it is |
 | Keyboard locked | No noticeable activity | less than 1 MB more |
@@ -337,7 +337,7 @@ Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it p
 - **Nothing in view, nothing running.** `Monitor` only has a timer while Home, Apps → Open or the panel are visible. The list of apps, the most expensive part, is only read while it’s shown. If memory runs low, macOS sends a notification.
 - **No large images.** The background is a flat color, and there are no gradient borders, which took up to 20 MB each.
 - **Closing the window releases the interface** within a few seconds.
-- **Nothing moves by itself.** Animations respond to something you do and then end; the memory and processor curves are Core Animation layers.
+- **Nothing moves by itself.** Animations respond to something you do and then end, except the ones that show a gesture, which repeat only while they’re in view with Brisa in front; the memory and processor curves are Core Animation layers.
 - **Only what changes is redrawn.** Each meter is a separate view, and readings are rounded to what’s shown.
 - **It remembers which app each process belongs to** instead of asking on every reading.
 - **The window panel is created when it opens and released when it closes.** Only the previews of the 16 most recent windows stay in memory, at the size they’re shown, and they’re only renewed when the panel opens: between uses, nothing keeps watching.

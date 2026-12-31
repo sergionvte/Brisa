@@ -1,9 +1,9 @@
 import SwiftUI
 
-/// Dibuja las escenas de «cómo se usa» en un instante, de 0 a 1, como las de Ajustes del Sistema → Trackpad:
+/// Dibuja las escenas de «cómo se usa» en un instante, de 0 a 1. Lo que se toca acaba como empieza, para repetirse sin saltos. Como las de Ajustes del Sistema → Trackpad:
 /// a un lado lo que se toca, con trazo grueso; al otro, un Mac en pequeño donde pasa. Cada mitad mide 240 × 150.
 @MainActor struct Stage {
-    let context: GraphicsContext, theme: Theme, time: Double
+    let context: GraphicsContext, theme: SceneColors, time: Double
 
     // MARK: Piezas
 
@@ -28,7 +28,10 @@ import SwiftUI
         context.draw(Text(Image(systemName: name)).font(.system(size: size, weight: .semibold)).foregroundStyle(color.opacity(opacity)), at: CGPoint(x: x, y: y))
     }
     private func lines(_ x: Double, _ y: Double, _ widths: [Double], step: Double = 6, height: Double = 2.6, opacity: Double = 0.75) {
-        for (index, width) in widths.enumerated() { box(x, y + Double(index) * step, width, height, 1, theme.line, opacity: opacity) }
+        // Todas de una vez: son lo que más se repite.
+        context.fill(Path { path in
+            for (index, width) in widths.enumerated() { path.addRoundedRect(in: CGRect(x: x, y: y + Double(index) * step, width: width, height: height), cornerSize: CGSize(width: 1, height: 1)) }
+        }, with: .color(theme.line.opacity(opacity)))
     }
     private func moved(_ x: Double, _ y: Double = 0, scale: Double = 1, opacity: Double = 1, clip: Path? = nil) -> Stage {
         var context = context
@@ -49,7 +52,7 @@ import SwiftUI
             case .triangle: (0xFF7350, 0xE5432C)
             case .disc: (0xFF6482, 0xF2364F)
             }
-            return [.dynamic(top, top), .dynamic(bottom, bottom)]
+            return [SceneColors.plain(top), SceneColors.plain(bottom)]
         }
     }
     private func figure(_ figure: Figure, _ x: Double, _ y: Double, _ size: Double, opacity: Double = 1) {
@@ -95,7 +98,7 @@ import SwiftUI
     /// Se posa, aprieta mientras dura cada toque y se levanta. Al moverse deja una estela.
     private func finger(_ touches: [ClosedRange<Double>], _ place: (Double) -> CGPoint) {
         let down = touches.map { eased($0.lowerBound - 0.03, $0.lowerBound, at: time) * (1 - eased($0.upperBound, $0.upperBound + 0.03, at: time)) }.max() ?? 0
-        let near = eased(touches[0].lowerBound - 0.13, touches[0].lowerBound - 0.05)
+        let near = eased(touches[0].lowerBound - 0.13, touches[0].lowerBound - 0.05) * (1 - eased(0.94, 1))
         func dot(_ point: CGPoint, _ radius: Double, _ opacity: Double) {
             context.fill(Path(ellipseIn: CGRect(x: point.x - radius, y: point.y - radius, width: radius * 2, height: radius * 2)), with: .color(theme.accent.opacity(opacity)))
         }
@@ -113,7 +116,7 @@ import SwiftUI
             keycap(start, first, held, isDown: isHeld)
             keycap(start + first + 12, second, key, isDown: isPressed)
         case .mouse:
-            let side = eased(0.14, 0.36) * (1 - eased(0.46, 0.54)), up = eased(0.64, 0.84)
+            let side = eased(0.14, 0.36) * (1 - eased(0.46, 0.54)), up = eased(0.64, 0.84) * (1 - eased(0.93, 1))
             mouse(at: CGPoint(x: mix(92, 148, side), y: mix(88, 56, up)), isDown: (time > 0.06 && time < 0.42) || (time > 0.56 && time < 0.92))
         case .middleClick(true):
             outline()
@@ -132,12 +135,12 @@ import SwiftUI
 
     private static let tabs = [0.24, 0.44, 0.64]
 
-    private func outline() { ring(Self.pad.minX, Self.pad.minY, Self.pad.width, Self.pad.height, 13, Palette.ink, line: 3) }
+    private func outline() { ring(Self.pad.minX, Self.pad.minY, Self.pad.width, Self.pad.height, 13, theme.ink, line: 3) }
     private func keycap(_ x: Double, _ width: Double, _ title: String, isDown: Bool) {
         let inset = isDown ? 2.0 : 0
         if isDown { box(x + inset, 51 + inset, width - inset * 2, 48 - inset * 2, 12, theme.accent) }
-        ring(x + inset, 51 + inset, width - inset * 2, 48 - inset * 2, 12, isDown ? theme.accent : Palette.ink, line: 3)
-        context.draw(Text(verbatim: title).font(.system(size: 18, weight: .semibold)).foregroundStyle(isDown ? theme.onAccent : Palette.ink), at: CGPoint(x: x + width / 2, y: 75))
+        ring(x + inset, 51 + inset, width - inset * 2, 48 - inset * 2, 12, isDown ? theme.accent : theme.ink, line: 3)
+        context.draw(Text(verbatim: title).font(.system(size: 18, weight: .semibold)).foregroundStyle(isDown ? theme.onAccent : theme.ink), at: CGPoint(x: x + width / 2, y: 75))
     }
     /// Con los dos botones, que es como se usa en Brisa.
     private func mouse(at center: CGPoint, isDown: Bool) {
@@ -148,9 +151,9 @@ import SwiftUI
             top.fill(Path(CGRect(x: x, y: y, width: 54, height: 34)), with: .color(theme.accent))
         }
         context.stroke(Path { $0.move(to: CGPoint(x: x, y: y + 34)); $0.addLine(to: CGPoint(x: x + 54, y: y + 34)); $0.move(to: CGPoint(x: center.x, y: y)); $0.addLine(to: CGPoint(x: center.x, y: y + 34)) },
-                       with: .color(Palette.ink), lineWidth: 2)
-        context.stroke(body, with: .color(Palette.ink), lineWidth: 3)
-        box(center.x - 4, y + 9, 8, 16, 4, Palette.ink)
+                       with: .color(theme.ink), lineWidth: 2)
+        context.stroke(body, with: .color(theme.ink), lineWidth: 3)
+        box(center.x - 4, y + 9, 8, 16, 4, theme.ink)
     }
 
     /// El dedo en su sitio: por el borde, en la esquina o desde el borde hacia el centro.
@@ -188,12 +191,13 @@ import SwiftUI
     /// Lo que hace un toque, después del segundo.
     private var done: Double { eased(0.4, 0.6) }
 
-    private static let dock: [Color] = [0x1E8FFF, 0xFFA51E, 0xFF4B6B, 0x23C552, 0xFFCC12, 0xF4F6FA, 0x5CC8FA, 0x7A72E8, 0x6E7480, 0x2FBF4F, 0xA3A9B2].map { .dynamic($0, $0) }
+    private static let dock: [Color] = [0x1E8FFF, 0xFFA51E, 0xFF4B6B, 0x23C552, 0xFFCC12, 0xF4F6FA, 0x5CC8FA, 0x7A72E8, 0x6E7480, 0x2FBF4F, 0xA3A9B2].map(SceneColors.plain)
 
     private func wallpaper() {
         context.fill(Path(CGRect(x: 0, y: 0, width: 240, height: 150)), with: .linearGradient(Gradient(colors: [theme.wallTop, theme.wallBottom]), startPoint: .zero, endPoint: CGPoint(x: 0, y: 150)))
     }
-    private func desk() {
+    /// Lo que nunca se mueve; se dibuja una vez, debajo de lo demás.
+    func desk() {
         wallpaper()
         box(0, 0, 240, 5, 0, theme.bar, opacity: 0.55)
         dock()
@@ -208,7 +212,7 @@ import SwiftUI
         box(x - 1.5, y, width + 3, height + 3, 5, .black, opacity: 0.16)
         let shape = path(x, y, width, height, 4)
         context.fill(shape, with: .color(theme.pane))
-        content(moved(x, y, clip: Path(CGRect(x: x, y: y + bar, width: width, height: height - bar)).intersection(shape)))
+        content(moved(0, clip: shape).moved(x, y, clip: Path(CGRect(x: x, y: y + bar, width: width, height: height - bar))))
         moved(0, clip: shape).box(x, y, width, bar, 0, theme.bar)
     }
     /// La de siempre: grande, en medio y por encima del Dock.
@@ -269,7 +273,6 @@ import SwiftUI
     // MARK: Lo que pasa en la pantalla
 
     func screen(_ scene: GestureScene) {
-        desk()
         switch scene {
         case .notes(let onLeft): notes(onLeft)
         case .pocket(let onLeft): pocket(onLeft)
@@ -319,7 +322,7 @@ import SwiftUI
                 inside.lines(20, 22, [90, 70], height: 4, opacity: 1)
                 let rows = 5, columns = 9
                 let row = zone.isSide ? 4 - (slide * 4).rounded() : 2, column = zone.isSide ? 6 : (slide * Double(columns)).rounded()
-                for line in 0..<rows { for letter in 0..<columns { inside.box(20 + Double(letter) * 15, 41 + Double(line) * 13, 11, 5, 1.5, theme.line, opacity: 0.7) } }
+                for letter in 0..<columns { inside.lines(20 + Double(letter) * 15, 41, Array(repeating: 11, count: rows), step: 13, height: 5, opacity: 0.7) }
                 inside.box(17 + column * 15, 37.5 + row * 13, 2.4, 12, 1, theme.accent)
             }
         }
@@ -346,7 +349,7 @@ import SwiftUI
             over.box(90, 104, 60, 9, 4.5, .white, opacity: 0.35)
         case .notes:
             documentWindow()
-            for (index, tint) in Self.notes.enumerated() { box(mix(242, 200, eased(0.4 + Double(index) * 0.04, 0.56 + Double(index) * 0.04)), 38 + Double(index) * 24, 60, 19, 5, tint.color) }
+            for (index, tint) in Self.notes.enumerated() { box(mix(242, 200, eased(0.4 + Double(index) * 0.04, 0.56 + Double(index) * 0.04)), 38 + Double(index) * 24, 60, 19, 5, theme.color(tint)) }
         }
     }
 
@@ -492,10 +495,10 @@ import SwiftUI
         let near = eased(0.06, 0.32), open = eased(0.58, 0.8)
         for (index, tint) in Self.notes.enumerated() {
             let out = eased(0.26 + Double(index) * 0.03, 0.44 + Double(index) * 0.03) * (1 - open), isPointed = index == 1 && time > 0.3
-            box(side(mix(242, isPointed ? 204 : 212, out), 60, onLeft), 38 + Double(index) * 23, 60, 18, 5, tint.color)
+            box(side(mix(242, isPointed ? 204 : 212, out), 60, onLeft), 38 + Double(index) * 23, 60, 18, 5, theme.color(tint))
         }
         let x = side(mix(242, 136, open), 98, onLeft)
-        box(x, 22, 98, 96, 11, Note.Tint.blue.color)
+        box(x, 22, 98, 96, 11, theme.color(.blue))
         for (index, width) in [56.0, 40, 50].enumerated() {
             box(x + 11, 39 + Double(index) * 21, 11, 11, 3, .white, opacity: 0.95)
             box(x + 28, 41.5 + Double(index) * 21, width, 6, 3, .white, opacity: 0.8)

@@ -166,10 +166,9 @@ struct TrackpadMap: View {
     @State private var cursor = TrackpadZone.edge(.left)
     @State private var size = CGSize(width: 560, height: 296)
     @State private var anchor = MenuAnchor.Flipped()
-    /// La zona que se enseña arriba y, con su menú abierto, la opción que se está mirando. `run` cambia para repetirla.
+    /// La zona que se enseña arriba y, con su menú abierto, la opción que se está mirando.
     @State private var shown: TrackpadZone?
     @State private var preview: GestureScene.Effect?
-    @State private var run = 1
     @State private var hovering: Task<Void, Never>?
     @FocusState private var isFocused: Bool
 
@@ -180,7 +179,7 @@ struct TrackpadMap: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             EdgeAppsRow(actions: $actions, selected: $selected)
-            TrackpadHowTo(zone: zone, effect: preview ?? slot(zone).effect, run: run) { run += 1 }
+            TrackpadHowTo(zone: zone, effect: preview ?? slot(zone).effect)
             map
             if let app {
                 HStack(spacing: 12) {
@@ -198,7 +197,6 @@ struct TrackpadMap: View {
             }
         }
         .onChange(of: selected) {
-            run += 1
             guard selected != nil else { return }
             // «Hacia dentro» no se puede cambiar por app.
             if case .flick(let edge) = cursor { cursor = .edge(edge) }
@@ -210,9 +208,7 @@ struct TrackpadMap: View {
     private var zone: TrackpadZone { shown ?? TrackpadZone.all(inApp: app != nil).first { slot($0).effect != .off } ?? .edge(.left) }
 
     private func show(_ zone: TrackpadZone, _ effect: GestureScene.Effect? = nil) {
-        guard zone != self.zone || effect != preview else { return }
         (shown, preview) = (zone, effect)
-        run += 1
     }
 
     /// Con el puntero encima se ve su gesto, como en Ajustes del Sistema. Con una espera: al cruzar el dibujo no se enseña nada.
@@ -276,7 +272,6 @@ struct TrackpadMap: View {
                 menu.delegate = watcher
                 withExtendedLifetime(watcher) { _ = menu.popUp(positioning: nil, at: NSPoint(x: frame.minX, y: frame.maxY + 4), in: anchor) }
                 // Lo elegido ya se está viendo; si se cierra sin elegir, vuelve lo que había.
-                if preview != nil, preview != self.slot(zone).effect { run += 1 }
                 preview = nil
             }
         }

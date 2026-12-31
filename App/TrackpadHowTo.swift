@@ -3,29 +3,24 @@ import SwiftUI
 /// El gesto de la zona elegida: el trackpad, la pantalla y qué es lo que se ve. Encima del dibujo donde se eligen.
 struct TrackpadHowTo: View {
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let zone: TrackpadZone, effect: GestureScene.Effect, run: Int
-    let replay: () -> Void
+    let zone: TrackpadZone, effect: GestureScene.Effect
+    @State private var clock = SceneClock()
 
     var body: some View {
         // Tres fichas iguales, de lado a lado como el dibujo de abajo.
         HStack(spacing: 12) {
-            ForEach([ScenePicture.Part.device, .screen], id: \.self) { ScenePicture(scene: .trackpad(zone, effect), part: $0, run: run).frame(maxWidth: .infinity) }
+            ForEach([ScenePicture.Part.device, .screen], id: \.self) { ScenePicture(scene: .trackpad(zone, effect), part: $0, clock: clock).frame(maxWidth: .infinity) }
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(alignment: .top, spacing: 6) {
-                    Text(effect.name).lettering(.section).fixedSize(horizontal: false, vertical: true).frame(minHeight: 28)
-                    Spacer(minLength: 0)
-                    if !reduceMotion { Button("Ver otra vez", systemImage: "arrow.clockwise", action: replay).buttonStyle(IconStyle()).help("Ver otra vez").accessibilityHidden(true) }
-                }
+                Text(effect.name).lettering(.section).fixedSize(horizontal: false, vertical: true)
                 Text(zone.gesture).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
             }
-            .padding(.leading, 16).padding([.trailing, .vertical], 10)
+            .padding(16)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             .background(theme.track, in: .rect(cornerRadius: 12, style: .continuous))
         }
-        .fixedSize(horizontal: false, vertical: true)
+        .fixedSize(horizontal: false, vertical: true).plays(.trackpad(zone, effect), on: clock)
     }
 }
 

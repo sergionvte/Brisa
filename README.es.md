@@ -211,7 +211,7 @@ Quitar un `.git` elimina **todos los commits locales** de ese proyecto; los arch
 
 ## Utilidades
 
-Se activan en la sección Utilidades o desde la barra de menús. Pulsa una para ver sus opciones junto a la lista. Bordes del trackpad y Esconder iconos de la barra abren su propia pantalla; se vuelve con <kbd>Esc</kbd>. Las que se usan con un gesto llevan una animación corta que enseña cómo, también cada borde y cada esquina del trackpad: se ve una vez, y otra cuando lo pidas. Con «Reducir movimiento» es una imagen fija.
+Se activan en la sección Utilidades o desde la barra de menús. Pulsa una para ver sus opciones junto a la lista. Bordes del trackpad y Esconder iconos de la barra abren su propia pantalla; se vuelve con <kbd>Esc</kbd>. Las que se usan con un gesto llevan una animación corta que enseña cómo, también cada borde y cada esquina del trackpad: se repite mientras la miras y se para cuando Brisa no está delante. Con «Reducir movimiento» es una imagen fija.
 
 | Utilidad | Qué hace | Cómo ahorra |
 |---|---|---|
@@ -361,7 +361,7 @@ El script pasa los tests, compila, verifica la firma y crea `Brisa.dmg` para ins
 | Arrancada con el Mac, sin haber abierto nada | Sin actividad apreciable | unos 19 MB |
 | Ventana cerrada después de usarla | Sin actividad apreciable | entre 45 y 48 MB |
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
-| Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo | entre 45 y 56 MB |
+| Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo; alrededor del 15 % mientras se ve la animación de un gesto | entre 45 y 60 MB |
 | «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en «Ventana cerrada» |
 | Escribir en una nota | menos de 0,01 s de un núcleo por letra, también en notas de 400 líneas | entre 1 y 15 MB más mientras escribes, según lo larga que sea |
 | Teclado bloqueado | Sin actividad apreciable | menos de 1 MB más |
@@ -374,7 +374,7 @@ Medido en un MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace po
 - **Nada a la vista, nada en marcha.** `Monitor` solo tiene un temporizador mientras se ven Inicio, Apps → Abiertas o el panel. La lista de apps, que es lo más caro, solo se lee cuando se enseña. Si falta memoria, avisa macOS.
 - **Sin imágenes grandes.** El fondo es un color liso y no hay bordes degradados, que ocupaban hasta 20 MB cada uno.
 - **Al cerrar la ventana se suelta la interfaz** a los pocos segundos.
-- **Nada se mueve solo.** Las animaciones responden a algo que haces y terminan; las curvas de memoria y procesador son capas de Core Animation.
+- **Nada se mueve solo.** Las animaciones responden a algo que haces y terminan, salvo las que enseñan un gesto, que se repiten solo mientras están a la vista y con Brisa delante; las curvas de memoria y procesador son capas de Core Animation.
 - **Solo se redibuja lo que cambia.** Cada medidor es una vista independiente y las lecturas se redondean a lo que se muestra.
 - **Se recuerda a qué app pertenece cada proceso** en vez de preguntarlo en cada lectura.
 - **El panel de ventanas se crea al abrirlo y se suelta al cerrarlo.** Solo quedan en memoria las miniaturas de las 16 ventanas más recientes, al tamaño en que se ven, y solo se renuevan al abrir el panel: entre un uso y otro no queda nada vigilando.

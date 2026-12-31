@@ -21,7 +21,7 @@ enum GestureScene: Hashable, Sendable {
     /// Si además de la pantalla se dibuja lo que se toca.
     var hasDevice: Bool { switch self { case .notes, .pocket, .menuBar: false; default: true } }
     /// El instante que mejor lo cuenta sin moverse: a mitad de camino si hay recorrido; si no, el final.
-    var still: Double { switch self { case .trackpad(_, .slide), .scroll: 0.55; default: 1 } }
+    var still: Double { switch self { case .trackpad(_, .slide), .scroll: 0.55; case .trackpad, .middleClick: 0.8; default: 1 } }
     /// Lo que lee VoiceOver, si no lo cuenta ya el texto de al lado.
     var text: String? {
         switch self {
@@ -33,71 +33,132 @@ enum GestureScene: Hashable, Sendable {
     }
 }
 
-/// El dibujo encima de las opciones. Se mueve al verse, al cambiar algo y cuando se pide; nunca en bucle.
-struct HowTo: View {
+/// El reloj de una escena, para que sus dos mitades vayan a la vez.
+@MainActor @Observable final class SceneClock {
+    private(set) var isPlaying = false
+    /// Quieta: sin haberse visto aún, el instante que mejor la cuenta; después, el final.
+    @ObservationIgnored private(set) var hasPlayed = false
+    /// Desde la segunda vuelta, el final de la anterior se funde con el principio.
+    @ObservationIgnored private(set) var isRepeat = false
+    @ObservationIgnored private(set) var start = Date.now
+    @ObservationIgnored private var scene: GestureScene?
+
+    /// Sin `loops`, acaba la vuelta que esté a medias y se para.
+    func play(_ scene: GestureScene, loops: Bool) async {
+        if loops || self.scene != scene { (isRepeat, hasPlayed, isPlaying) = (false, false, false) }
+        self.scene = scene
+        guard loops else {
+            if isPlaying, (try? await Task.sleep(for: .seconds(max(0, scene.seconds - Date.now.timeIntervalSince(start))))) != nil { isPlaying = false }
+            return
+        }
+        while true {
+            (start, hasPlayed, isPlaying) = (.now, true, true)
+            guard (try? await Task.sleep(for: .seconds(scene.seconds))) != nil else { return }
+            isPlaying = false
+            // Un respiro para ver cómo queda.
+            guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
+            isRepeat = true
+        }
+    }
+
+    /// Por dónde va; al cambiar de escena, la nueva empieza desde el principio.
+    func progress(of scene: GestureScene, at date: Date) -> Double {
+        if self.scene != nil, self.scene != scene { return 0 }
+        return isPlaying ? min(max(date.timeIntervalSince(start) / scene.seconds, 0), 1) : hasPlayed ? 1 : scene.still
+    }
+    /// Lo que aún se ve del final de la vuelta anterior.
+    func echo(at date: Date) -> Double { isPlaying && isRepeat ? max(0, 1 - date.timeIntervalSince(start) / 0.35) : 0 }
+}
+
+/// Repite la escena mientras se ve y Brisa está delante. Fuera de eso no se mueve ni gasta.
+private struct ScenePlayer: ViewModifier {
+    private struct Turn: Hashable { let scene: GestureScene, loops: Bool }
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appearsActive) private var appearsActive
+    @State private var isVisible = false
+    let scene: GestureScene, clock: SceneClock
+
+    func body(content: Content) -> some View {
+        content.onScrollVisibilityChange(threshold: 0.3) { isVisible = $0 }
+            .task(id: Turn(scene: scene, loops: isVisible && appearsActive && !reduceMotion)) { await clock.play(scene, loops: isVisible && appearsActive && !reduceMotion) }
+    }
+}
+extension View { func plays(_ scene: GestureScene, on clock: SceneClock) -> some View { modifier(ScenePlayer(scene: scene, clock: clock)) } }
+
+/// El dibujo encima de las opciones.
+struct HowTo: View {
     let scene: GestureScene
-    @State private var run = 0
+    @State private var clock = SceneClock()
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            VStack(spacing: 8) {
-                if scene.hasDevice { ScenePicture(scene: scene, part: .device, run: run) }
-                ScenePicture(scene: scene, part: .screen, run: run)
-            }
-            .accessibilityElement().accessibilityLabel(scene.text ?? "").accessibilityAddTraits(.isImage).accessibilityHidden(scene.text == nil)
-            // Con «Reducir movimiento» el dibujo no se mueve.
-            if !reduceMotion { Button("Ver otra vez") { run += 1 }.buttonStyle(.pill).accessibilityHidden(true) }
+        VStack(spacing: 8) {
+            if scene.hasDevice { ScenePicture(scene: scene, part: .device, clock: clock) }
+            ScenePicture(scene: scene, part: .screen, clock: clock)
         }
-        // Al verse entero, no al crearse: el del bolsillo puede quedar más abajo.
-        .onScrollVisibilityChange(threshold: 0.9) { if $0, run == 0, !reduceMotion { run = 1 } }
-        .onChange(of: scene) { if !reduceMotion { run += 1 } }
+        .accessibilityElement().accessibilityLabel(scene.text ?? "").accessibilityAddTraits(.isImage).accessibilityHidden(scene.text == nil)
+        .plays(scene, on: clock)
     }
 }
 
-/// Una de las dos mitades del dibujo. Con `run` a 0 está quieta.
+/// Una de las dos mitades del dibujo.
 struct ScenePicture: View {
     enum Part { case device, screen }
     @Environment(\.theme) private var theme
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    let scene: GestureScene, part: Part, run: Int
+    let scene: GestureScene, part: Part, clock: SceneClock
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        Group {
-            if run == 0 || reduceMotion { SceneCanvas(progress: scene.still, scene: scene, part: part) } else {
-                Played(seconds: scene.seconds) { SceneCanvas(progress: $0, scene: scene, part: part) }.id(run)
-            }
+        // A 60 imágenes por segundo: a 120 gasta el doble y se ve igual.
+        TimelineView(.animation(minimumInterval: 1 / 60, paused: !clock.isPlaying)) { timeline in
+            let echo = part == .screen ? clock.echo(at: timeline.date) : 0
+            SceneCanvas(scene: scene, part: part, progress: clock.progress(of: scene, at: timeline.date))
+                .overlay { if echo > 0 { SceneCanvas(scene: scene, part: part, progress: 1).opacity(echo) } }
         }
-        .aspectRatio(240 / 150, contentMode: .fit).background(theme.track).clipShape(shape)
-        .contrastBorder(shape)
+        .background { if part == .screen { SceneCanvas() } }
+        .aspectRatio(240 / 150, contentMode: .fit).background(theme.track).clipShape(shape).contrastBorder(shape)
     }
 }
 
-/// Va de 0 a 1 una sola vez, al aparecer, y se para. Para repetirlo se cambia su `id`.
-/// A 60 imágenes por segundo: a 120, que es lo que harían las animaciones de SwiftUI, gasta el doble y se ve igual.
-private struct Played<Content: View>: View {
-    let seconds: Double
-    @ViewBuilder let content: (Double) -> Content
-    @State private var start = Date.now
-    @State private var isDone = false
-    var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: isDone)) { content(isDone ? 1 : min(max($0.date.timeIntervalSince(start) / seconds, 0), 1)) }
-            .task {
-                try? await Task.sleep(for: .seconds(seconds))
-                isDone = true
-            }
-    }
-}
-
+/// Un instante de la escena o, sin ella, el fondo del Mac en pequeño.
 struct SceneCanvas: View {
     @Environment(\.theme) private var theme
-    let progress: Double, scene: GestureScene, part: ScenePicture.Part
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    var scene: GestureScene?, part = ScenePicture.Part.screen, progress = 1.0
     var body: some View {
+        let colors = SceneColors.of(theme, isDark: scheme == .dark, isContrasted: contrast == .increased)
         Canvas { context, size in
             context.scaleBy(x: size.width / 240, y: size.width / 240)
-            let stage = Stage(context: context, theme: theme, time: progress)
-            if part == .screen { stage.screen(scene) } else { stage.device(scene) }
+            let stage = Stage(context: context, theme: colors, time: progress)
+            if let scene { if part == .screen { stage.screen(scene) } else { stage.device(scene) } } else { stage.desk() }
         }
+    }
+}
+
+/// Los colores de las escenas ya calculados. Los del tema se calculan cada vez que se usan, y aquí son cientos por imagen.
+@MainActor struct SceneColors {
+    let accent: Color, onAccent: Color, ink: Color, wallTop: Color, wallBottom: Color, pane: Color, bar: Color, well: Color, line: Color
+    private let tints: [Note.Tint: Color]
+    func color(_ tint: Note.Tint) -> Color { tints[tint]! }
+
+    nonisolated static func plain(_ hex: UInt32) -> Color { Color(red: Double(hex >> 16 & 255) / 255, green: Double(hex >> 8 & 255) / 255, blue: Double(hex & 255) / 255) }
+
+    private struct Key: Hashable { let theme: Theme, isDark: Bool, isContrasted: Bool }
+    private static var last: (key: Key, colors: SceneColors)?
+
+    static func of(_ theme: Theme, isDark: Bool, isContrasted: Bool) -> SceneColors {
+        let key = Key(theme: theme, isDark: isDark, isContrasted: isContrasted)
+        if let last, last.key == key { return last.colors }
+        let appearance = NSAppearance(named: isDark ? isContrasted ? .accessibilityHighContrastDarkAqua : .darkAqua : isContrasted ? .accessibilityHighContrastAqua : .aqua)
+        func fixed(_ color: Color) -> Color {
+            var result = color
+            appearance?.performAsCurrentDrawingAppearance { if let fixed = NSColor(color).usingColorSpace(.displayP3) { result = Color(fixed) } }
+            return result
+        }
+        let colors = SceneColors(accent: fixed(theme.accent), onAccent: fixed(theme.onAccent), ink: fixed(Palette.ink), wallTop: fixed(theme.wallTop), wallBottom: fixed(theme.wallBottom),
+                                 pane: fixed(theme.pane), bar: fixed(theme.bar), well: fixed(theme.well), line: fixed(theme.line),
+                                 tints: Dictionary(uniqueKeysWithValues: [Note.Tint.amber, .blue, .green].map { ($0, fixed($0.color)) }))
+        last = (key, colors)
+        return colors
     }
 }
