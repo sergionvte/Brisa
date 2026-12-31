@@ -9,6 +9,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - Notes and the pocket open and close faster.
 
 ### Fixed
+- The pocket no longer stutters as it opens for files being dragged.
 - Notes and the pocket no longer open in slow motion when the Mac is busy.
 
 ### Added

@@ -979,6 +979,8 @@ struct EdgeTabs: View {
                             Text(model.isReceiving ? "Suelta aquí" : "Bolsillo").lineLimit(1)
                             if count > 0 && !model.isReceiving { Text(verbatim: "\(count)").foregroundStyle(Palette.muted).monospacedDigit() }
                         }
+                        // De golpe: mezclar las letras las redibuja en cada fotograma y frena la tarjeta, que se abre a la vez.
+                        .contentTransition(.identity).animation(nil, value: model.isReceiving)
                     }
                 }
                 .accessibilityLabel(count == 0 ? String(localized: "Bolsillo, vacío") : String(localized: "Bolsillo, \(count)"))
