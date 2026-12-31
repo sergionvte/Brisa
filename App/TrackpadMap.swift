@@ -232,8 +232,8 @@ struct TrackpadMap: View {
             ForEach(Array(zones.enumerated()), id: \.element) { index, zone in
                 let frame = zone.frame(in: size)
                 ZoneButton(zone: zone, slot: slot(zone), app: app?.name, isCurrent: isFocused && cursor == zone, isShown: zone == self.zone) { open(zone) }
-                    .frame(width: frame.width, height: frame.height).offset(x: frame.minX, y: frame.minY)
-                    .onHover { hover(zone, $0) }
+                    // Antes de `offset`, que mueve el dibujo pero no la zona sensible de lo que venga después.
+                    .frame(width: frame.width, height: frame.height).onHover { hover(zone, $0) }.offset(x: frame.minX, y: frame.minY)
                     .accessibilitySortPriority(Double(zones.count - index))
             }
             if app == nil {
