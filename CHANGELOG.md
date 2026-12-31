@@ -2,7 +2,12 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
-## [Unreleased]
+## [2.4.0]
+
+The pocket opens as soon as you bring files close to it, and smoothly.
+
+### Added
+- A license: [PolyForm Noncommercial 1.0.0](LICENSE.md). Brisa is free for personal use, and its code can be read, modified and shared, but not used commercially. The name and the icon aren’t included.
 
 ### Changed
 - The pocket opens as you bring files close to it, without having to aim for its tab. Dragging anything else, or a file picked up right next to the edge, doesn’t open it.
@@ -11,9 +16,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 ### Fixed
 - The pocket no longer stutters as it opens for files being dragged.
 - Notes and the pocket no longer open in slow motion when the Mac is busy.
-
-### Added
-- A license: [PolyForm Noncommercial 1.0.0](LICENSE.md). Brisa is free for personal use, and its code can be read, modified and shared, but not used commercially. The name and the icon aren’t included.
 
 ## [2.3.0]
 

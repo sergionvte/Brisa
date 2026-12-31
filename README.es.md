@@ -269,6 +269,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **2.4.0** | macOS 26 o posterior | El Bolsillo se abre al acercar archivos, y con fluidez: [ver cambios](CHANGELOG.md#240) |
 | **2.3.0** | macOS 26 o posterior | El estante se llama ahora Bolsillo: se abre solo y se eligen varios archivos a la vez: [ver cambios](CHANGELOG.md#230) |
 | **2.2.0** | macOS 26 o posterior | Formato de la app Notas en las notas del borde, y estante de archivos: [ver cambios](CHANGELOG.md#220) |
 | **2.1.0** | macOS 26 o posterior | Casillas de verdad en la app Notas, y sincronización más rápida: [ver cambios](CHANGELOG.md#210) |
