@@ -50,6 +50,38 @@ import XCTest
         XCTAssertEqual(try String(contentsOf: XCTUnwrap(shelf.items.first).url, encoding: .utf8), "bueno")
     }
 
+    func testRemovingCanBeUndone() async throws {
+        let shelf = store()
+        await shelf.add(try (1...5).map { try make("a/\($0).txt") })
+        let before = shelf.items
+        shelf.remove([before[1].id, before[3].id])
+        XCTAssertEqual(shelf.items.count, 3)
+        shelf.undo()
+        XCTAssertEqual(shelf.items, before)
+        XCTAssertEqual(store().items, before)
+        shelf.remove(Set(before.map(\.id)))
+        shelf.undo()
+        XCTAssertEqual(shelf.items, before)
+        // Solo una vez, y sin repetir lo que se haya vuelto a añadir entretanto.
+        shelf.undo()
+        shelf.remove([before[0].id])
+        await shelf.add([before[0].url])
+        shelf.undo()
+        XCTAssertEqual(shelf.items.count, 5)
+    }
+
+    func testOneThatWasAlreadyThereGoesFirst() async throws {
+        let shelf = store(), one = try make("a/uno.txt"), two = try make("a/dos.txt")
+        await shelf.add([one])
+        XCTAssertEqual(shelf.repeated, 0)
+        await shelf.add([two])
+        let id = shelf.items[1].id
+        await shelf.add([one])
+        XCTAssertEqual(shelf.items.map(\.name), ["uno.txt", "dos.txt"])
+        XCTAssertEqual(shelf.items[0].id, id)
+        XCTAssertEqual([shelf.repeated, shelf.arrivals], [1, 3])
+    }
+
     func testSelectsLikeFinder() {
         let all = (0..<6).map { _ in UUID() }
         var chosen = ShelfSelection()

@@ -181,6 +181,26 @@
         }
       }
     },
+    "%@, falta 1": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, 1 missing"
+          }
+        }
+      }
+    },
+    "%@, faltan %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@, %lld missing"
+          }
+        }
+      }
+    },
     "%lld archivos con cambios": {
       "localizations": {
         "en": {
@@ -197,6 +217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld unpushed commits"
+          }
+        }
+      }
+    },
+    "%lld copiados: pégalos donde quieras": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld copied: paste them anywhere"
           }
         }
       }
@@ -241,6 +271,16 @@
         }
       }
     },
+    "%lld ya estaban: ahora van primero": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld already here: now they’re first"
+          }
+        }
+      }
+    },
     "1 archivo con cambios": {
       "localizations": {
         "en": {
@@ -277,6 +317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "1 hour"
+          }
+        }
+      }
+    },
+    "1 seleccionado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 selected"
           }
         }
       }
@@ -771,12 +821,12 @@
         }
       }
     },
-    "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue.": {
+    "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag files to the edge and it opens by itself. Files stay where they are, and the pocket follows them when you move them."
+            "value": "Drag files to the edge and it opens by itself. Files stay where they are, and the pocket follows them when you move them. Taking them out to another folder moves them, as in Finder; hold ⌥ to copy."
           }
         }
       }
@@ -801,12 +851,12 @@
         }
       }
     },
-    "Arrástralo para sacarlos todos juntos": {
+    "Arrástralos fuera, o usa ⌘C": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag it to take them all out together"
+            "value": "Drag them out, or use ⌘C"
           }
         }
       }
@@ -1671,6 +1721,26 @@
         }
       }
     },
+    "Copiado: pégalo donde quieras": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied: paste it anywhere"
+          }
+        }
+      }
+    },
+    "Copiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy"
+          }
+        }
+      }
+    },
     "Cursiva": {
       "localizations": {
         "en": {
@@ -1827,6 +1897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Undo"
+          }
+        }
+      }
+    },
+    "Deshacer (⌘Z)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo (⌘Z)"
           }
         }
       }
@@ -3051,6 +3131,16 @@
         }
       }
     },
+    "Los copia, para pegarlos donde quieras": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copies them, to paste anywhere"
+          }
+        }
+      }
+    },
     "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.": {
       "localizations": {
         "en": {
@@ -3807,6 +3897,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Never"
+          }
+        }
+      }
+    },
+    "O llévalos al borde de la pantalla y se abre solo. Siguen en su carpeta hasta que los saques.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Or take them to the edge of the screen and it opens by itself. They stay in their folder until you take them out."
           }
         }
       }
@@ -4757,16 +4857,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Stays in the menu bar without opening the window."
-          }
-        }
-      }
-    },
-    "Se quedan en su sitio. Luego los sacas a donde quieras.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "They stay where they are. Then take them out wherever you like."
           }
         }
       }
@@ -5947,6 +6037,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "And %lld more, in the list"
+          }
+        }
+      }
+    },
+    "Ya estaba: ahora va primero": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Already here: now it’s first"
           }
         }
       }

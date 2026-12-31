@@ -80,6 +80,7 @@ extension Note {
     private var isTakingOut = false
     /// Se está eligiendo con el recuadro: salirse de la tarjeta al hacerlo no la cierra.
     private var isSweeping = false
+    private var isPointed = false
     /// Por dónde están entrando archivos: por el borde, por la tarjeta o, un instante, por los dos.
     private enum Door { case edge, card }
     private var doors: Set<Door> = []
@@ -395,7 +396,13 @@ extension Note {
     private func point(_ isIn: Bool) {
         guard model.isShelfOpen, doors.isEmpty else { return }
         visit?.cancel()
-        if isIn { return isSweeping = false }
+        if isIn {
+            isSweeping = false
+            // Al volver a ella, por si alguno se ha movido o borrado.
+            if !isPointed { Task { await shelf.locate() } }
+            return isPointed = true
+        }
+        isPointed = false
         visit = Task {
             guard (try? await Task.sleep(for: .milliseconds(150))) != nil, !isOverShelf else { return }
             leaveAlone()
@@ -411,6 +418,7 @@ extension Note {
         close()
         if wasOpen { return }
         (model.isShelfOpen, self.isVisiting) = (true, isVisiting)
+        shelf.forgetRemoved()
         Task { await shelf.locate() }
         let host = present(AnyView(ShelfView(store: shelf, model: model, pin: { [weak self] in self?.model.isPinned.toggle() }, close: { [weak self] in self?.close() },
                                              dragging: { [weak self] in self?.takeOut($0) },
@@ -457,6 +465,8 @@ extension Note {
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, true)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
         panel.isMovableByWindowBackground = true
+        // Casi siempre hay otra app delante.
+        panel.allowsToolTipsWhenApplicationIsInactive = true
         panel.leave = { [weak self] in if self?.model.isPinned == false, self?.isTakingOut == false { self?.close() } }
         panel.cancel = { [weak self] in self?.close() }
         panel.contentView = host
@@ -485,7 +495,7 @@ extension Note {
         // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
         note.contentView = note.contentView.flatMap(Self.picture)
         let from = model.isShelfOpen ? shelfRow : store.openID.flatMap(row)
-        (model.isShelfOpen, model.isReceiving, isTakingOut, isVisiting, isSweeping) = (false, false, false, false, false)
+        (model.isShelfOpen, model.isReceiving, isTakingOut, isVisiting, isSweeping, isPointed) = (false, false, false, false, false, false)
         doors = []
         if store.openID != nil { store.closed() }
         place()
@@ -645,6 +655,7 @@ extension Note {
             var view = hitTest(superview.convert(place, from: nil))
             while let now = view, now !== self {
                 if let editor = now as? NoteEditor.Editor { return editor.isOnBox(place) ? .pointingHand : .iBeam }
+                if let source = now as? DragArea.Source { return source.actions?.isHandle == true ? .openHand : .arrow }
                 if let field = now as? NSTextField { return field.isEditable ? .iBeam : .arrow }
                 view = now.superview
             }

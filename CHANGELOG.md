@@ -8,11 +8,17 @@ The file shelf is now called Pocket. It opens by itself, and you select several 
 
 ### Added
 - Select several files in the pocket as in Finder: draw a box from any gap, or click with ⌘ or ⇧. Drag one of them to take them all, or use the “Take out” button. ⌘A selects all, Esc clears the selection and Delete removes them from the pocket, never from your Mac.
+- Undo what you remove from the pocket, with ⌘Z or the “Undo” button, while it’s open.
+- Copy files from the pocket with ⌘C to paste them in a folder, an email or a chat, without dragging. Also with VoiceOver.
+- Hold the pointer over a file to read its full name and folder.
 
 ### Changed
 - The shelf is now called Pocket. Your files are still in it.
 - Drag files to the edge where your notes are and the pocket opens by itself: drop them anywhere on it, without aiming for its tab. It doesn’t take the keyboard from the app you’re dragging from.
 - The pocket closes as soon as the pointer leaves it. Pin it to keep it open.
+- “Take out” takes only what you’ve selected, even if it’s a single file, and says how many when one is missing.
+- A file you drop again moves to the front, and the pocket tells you it was already there.
+- Files deleted while the pocket is open are marked when you come back to it.
 - If you have a pinned note, the note stays, and you can drop files on the “Pocket” tab.
 
 ## [2.2.0]

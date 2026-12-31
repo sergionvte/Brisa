@@ -65,6 +65,11 @@ struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
     static let shared = ShelfStore(file: .applicationSupportDirectory.appending(path: "Brisa/estante.json"))
 
     private(set) var items: [ShelfItem] = []
+    /// Lo último que se quitó y dónde estaba, para deshacerlo mientras la tarjeta siga abierta.
+    private(set) var removed: [(index: Int, item: ShelfItem)] = []
+    /// Cuántos de los últimos en llegar ya estaban; cambia `arrivals` con cada llegada.
+    private(set) var repeated = 0
+    private(set) var arrivals = 0
     @ObservationIgnored private let file: URL
     @ObservationIgnored private var isLoaded = false
     @ObservationIgnored private var checking: Task<Void, Never>?
@@ -88,20 +93,33 @@ struct ShelfItem: Codable, Equatable, Identifiable, Sendable {
         try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
     }
 
-    /// Los nuevos van delante. Uno que ya estaba no se repite.
+    /// Los que llegan van delante. Uno que ya estaba no se repite: pasa al principio.
     func add(_ urls: [URL]) async {
         let new = await inBackground(.userInitiated) { urls.compactMap(ShelfItem.init) }
         await locate()
-        var paths = Set(items.map(\.path))
-        let added = new.filter { paths.insert($0.path).inserted }
-        guard !added.isEmpty else { return }
-        items = added + items
+        guard !new.isEmpty else { return }
+        let old = Dictionary(items.map { ($0.path, $0) }) { first, _ in first }
+        var paths: Set<String> = []
+        let came = new.filter { paths.insert($0.path).inserted }.map { old[$0.path] ?? $0 }
+        repeated = came.count { old[$0.path] != nil }
+        items = came + items.filter { !paths.contains($0.path) }
+        arrivals += 1
         save()
     }
     func remove(_ ids: Set<ShelfItem.ID>) {
+        let gone = items.enumerated().filter { ids.contains($1.id) }
+        guard !gone.isEmpty else { return }
+        removed = gone.map { ($0, $1) }
         items.removeAll { ids.contains($0.id) }
         save()
     }
+    func undo() {
+        let paths = Set(items.map(\.path))
+        for (index, item) in removed where !paths.contains(item.path) { items.insert(item, at: min(index, items.count)) }
+        removed = []
+        save()
+    }
+    func forgetRemoved() { if !removed.isEmpty { removed = [] } }
 
     /// Vuelve a buscar cada archivo.
     func locate() async {
