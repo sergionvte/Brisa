@@ -2,6 +2,14 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.3.0]
+
+The file shelf now opens by itself.
+
+### Changed
+- Drag files to the edge where your notes are and the shelf opens by itself: drop them anywhere on it, without aiming for its tab. It closes if you leave without dropping them, and a moment after you do. Click it or pin it to keep it open.
+- It doesn’t take the keyboard from the app you’re dragging from. If you have a pinned note, the note stays, and you can still drop files on the “Shelf” tab.
+
 ## [2.2.0]
 
 Edge notes now show and keep the formatting of the Notes app, and have a shelf next to them to keep files at hand while you move them around.

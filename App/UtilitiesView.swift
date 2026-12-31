@@ -224,7 +224,7 @@ private struct UtilityOptions: View {
             note(String(localized: "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota."))
             Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
             Toggle("Estante de archivos", isOn: $utilities.edgeShelf)
-            note(String(localized: "Arrastra archivos hasta el borde para tenerlos a mano. Se quedan en su sitio, y al moverlos el estante los sigue."))
+            note(String(localized: "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el estante los sigue."))
             if utilities.edgeShelf {
                 Toggle("Quitar del estante lo que saques", isOn: $utilities.shelfForgets)
                 note(String(localized: "Al soltarlo en otro sitio deja de estar en el estante. El archivo no se borra."))

@@ -78,6 +78,13 @@ extension Note {
     }
     /// Se está sacando algo del estante: la tarjeta espera aunque se pulse en otra ventana.
     private var isTakingOut = false
+    /// Por dónde están entrando archivos: por el borde, por la tarjeta o, un instante, por los dos.
+    private enum Door { case edge, card }
+    private var doors: Set<Door> = []
+    /// El estante se ha abierto solo, al acercar archivos: se recoge solo también.
+    private var isVisiting = false
+    /// Aparte de `waiting`: pasar el puntero por las pestañas no debe dejarlo abierto.
+    private var visit: Task<Void, Never>?
 
     private func remake(_ change: () -> Void) {
         let isShown = tabs != nil
@@ -122,6 +129,7 @@ extension Note {
         guard let tabs, goes != isAway else { return }
         isAway = goes
         if goes {
+            visit?.cancel()
             waiting?.cancel()
             waiting = nil
             // Una nota fijada vuelve donde estaba; las demás ya se cierran al irse a otra cosa.
@@ -148,7 +156,7 @@ extension Note {
         view.isOnLeft = isOnLeft
         view.pointer = { [weak self] in self?.pointer($0) }
         view.isRevealed = { [weak self] in self.map { $0.model.isRevealed || $0.isLeaving } ?? false }
-        if hasShelf { view.drops = drops { [weak self] in self?.receive($0) } }
+        if hasShelf { view.drops = drops(at: .edge) }
         panel.contentView = view
         tabs = panel
         place()
@@ -164,7 +172,7 @@ extension Note {
         tabs?.contentView = nil
         tabs = nil
         settle()
-        (model.isRevealed, model.hovered, model.isReceiving) = (false, nil, false)
+        (model.isRevealed, model.hovered, model.isReceiving, doors) = (false, nil, false, [])
     }
 
     func stop() {
@@ -321,45 +329,85 @@ extension Note {
 
     // MARK: Estante
 
-    private func drops(_ entered: @escaping (Bool) -> Void) -> Drops {
-        Drops(entered: entered) { [weak self] urls in
+    private func drops(at door: Door) -> Drops {
+        Drops(entered: { [weak self] in self?.receive($0, at: door) }) { [weak self] urls in
             guard let self else { return }
-            entered(false)
+            receive(false, at: door)
             Task {
                 await self.shelf.add(urls)
-                // Que se vea que han llegado; si el puntero se queda cerca, siguen fuera.
+                // Que se vea que han llegado.
+                if self.note == nil { self.openShelf(isVisiting: true) }
+                if self.isVisiting { return self.linger() }
                 guard self.model.isRevealed else { return }
                 (self.tabs?.contentView as? EdgeView)?.look()
+                self.visit?.cancel()
                 self.peek(for: 2)
             }
         }
     }
 
-    /// Al llegar con archivos salen al momento, para que haya dónde soltarlos.
-    private func receive(_ isIn: Bool) {
-        waiting?.cancel()
-        waiting = nil
-        (model.isReceiving, model.hovered) = (isIn, isIn ? shelfRow : model.hovered)
-        if isIn { return reveal(true) }
-        waiting = Task {
-            guard (try? await Task.sleep(for: .milliseconds(250))) != nil else { return }
-            waiting = nil
-            reveal(false)
+    /// Al llegar con archivos el estante se abre solo, y si se van sin soltarlos se recoge.
+    private func receive(_ isIn: Bool, at door: Door) {
+        guard isIn != doors.contains(door) else { return }
+        if isIn { doors.insert(door) } else { doors.remove(door) }
+        model.isReceiving = !doors.isEmpty
+        if isIn {
+            visit?.cancel()
+            if model.isShelfOpen { return }
+            // Una nota fijada se queda donde está: salen las pestañas, con el estante para soltarlos.
+            if note != nil {
+                waiting?.cancel()
+                waiting = nil
+                model.hovered = shelfRow
+                return reveal(true)
+            }
+            // Un instante de calma, por si solo se pasa por el borde.
+            visit = Task {
+                guard (try? await Task.sleep(for: .milliseconds(120))) != nil else { return }
+                openShelf(isVisiting: true)
+            }
+        } else if doors.isEmpty {
+            visit?.cancel()
+            // Entre el borde y la tarjeta hay un hueco: da tiempo a cruzarlo.
+            visit = Task {
+                guard (try? await Task.sleep(for: .milliseconds(isVisiting ? 450 : 250))) != nil else { return }
+                leaveAlone()
+                reveal(false)
+            }
         }
     }
 
-    private func openShelf() {
+    /// Después de soltar, el estante sigue abierto mientras el puntero ande por él.
+    private func linger() {
+        visit?.cancel()
+        visit = Task {
+            var pause = 1.6
+            repeat {
+                guard (try? await Task.sleep(for: .seconds(pause), tolerance: .milliseconds(100))) != nil else { return }
+                pause = 0.5
+            } while isVisiting && !isInUse && note.map { $0.frame.insetBy(dx: -24, dy: -8).contains(NSEvent.mouseLocation) } == true
+            if !Task.isCancelled { leaveAlone() }
+        }
+    }
+    /// Con un clic, o fijado, ya es como si lo hubiera abierto la persona.
+    private var isInUse: Bool { model.isPinned || isTakingOut || note?.isKeyWindow == true }
+    private func leaveAlone() {
+        guard isVisiting else { return }
+        if isInUse { isVisiting = false } else { close() }
+    }
+
+    private func openShelf(isVisiting: Bool = false) {
         waiting?.cancel()
         waiting = nil
         let row = shelfRow, wasOpen = model.isShelfOpen
         reveal(false)
         close()
         if wasOpen { return }
-        model.isShelfOpen = true
+        (model.isShelfOpen, self.isVisiting) = (true, isVisiting)
         Task { await shelf.locate() }
         let host = present(AnyView(ShelfView(store: shelf, model: model, pin: { [weak self] in self?.model.isPinned.toggle() }, close: { [weak self] in self?.close() },
-                                             dragging: { [weak self] in self?.takeOut($0) }).themed()), size: ShelfView.size, row: row) {}
-        host?.drops = drops { [weak self] in self?.model.isReceiving = $0 }
+                                             dragging: { [weak self] in self?.takeOut($0) }).themed()), size: ShelfView.size, row: row, takesKeyboard: !isVisiting) {}
+        host?.drops = drops(at: .card)
     }
 
     private func takeOut(_ isStarting: Bool) {
@@ -392,7 +440,7 @@ extension Note {
     }
 
     /// La tarjeta sale de su pestaña y se queda junto al borde.
-    @discardableResult private func present(_ view: AnyView, size: CGSize, row: Int?, approached: @escaping () -> Void) -> NoteHost? {
+    @discardableResult private func present(_ view: AnyView, size: CGSize, row: Int?, takesKeyboard: Bool = true, approached: @escaping () -> Void) -> NoteHost? {
         guard let area = screen?.visibleFrame else { return nil }
         let host = NoteHost(rootView: view, approached: approached), panel = NotePanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
         panel.level = .floating
@@ -410,7 +458,8 @@ extension Note {
         panel.contentView?.layoutSubtreeIfNeeded()
         panel.displayIfNeeded()
         note = panel
-        panel.makeKeyAndOrderFront(nil)
+        // Quien arrastra desde otra app sigue en ella.
+        if takesKeyboard { panel.makeKeyAndOrderFront(nil) } else { panel.orderFrontRegardless() }
         panel.motion = NoteMotion(panel, from: away(from: place, row: row), isOnLeft: isOnLeft)
         panel.motion?.run(to: 1)
         return host
@@ -418,6 +467,7 @@ extension Note {
 
     private func close() {
         guard let note else { return }
+        visit?.cancel()
         // Primero se olvida: al ocultarse deja de ser la ventana activa y volvería a pasar por aquí.
         self.note = nil
         model.isPinned = false
@@ -426,7 +476,8 @@ extension Note {
         // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
         note.contentView = note.contentView.flatMap(Self.picture)
         let from = model.isShelfOpen ? shelfRow : store.openID.flatMap(row)
-        (model.isShelfOpen, model.isReceiving, isTakingOut) = (false, false, false)
+        (model.isShelfOpen, model.isReceiving, isTakingOut, isVisiting) = (false, false, false, false)
+        doors = []
         if store.openID != nil { store.closed() }
         place()
         note.motion?.leave(to: away(from: note.frame, row: from)) {
@@ -477,6 +528,8 @@ extension Note {
         }
         override func draggingUpdated(_ info: NSDraggingInfo) -> NSDragOperation { answer(info) }
         override func draggingExited(_ info: NSDraggingInfo?) { if info?.draggingSource == nil { drops?.entered(false) } }
+        /// Soltados o cancelados: sin esto, con Esc podría quedarse esperándolos.
+        override func draggingEnded(_ info: NSDraggingInfo) { if info.draggingSource == nil { drops?.entered(false) } }
         override func prepareForDragOperation(_ info: NSDraggingInfo) -> Bool { answer(info) != [] }
         override func performDragOperation(_ info: NSDraggingInfo) -> Bool {
             let urls = info.draggingPasteboard.readObjects(forClasses: [NSURL.self], options: [.urlReadingFileURLsOnly: true]) as? [URL] ?? []

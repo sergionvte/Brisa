@@ -761,12 +761,12 @@
         }
       }
     },
-    "Arrastra archivos hasta el borde para tenerlos a mano. Se quedan en su sitio, y al moverlos el estante los sigue.": {
+    "Arrastra archivos hasta el borde y se abre solo. Los archivos se quedan en su sitio, y al moverlos el estante los sigue.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Drag files to the edge to keep them at hand. They stay where they are, and the shelf follows them when you move them."
+            "value": "Drag files to the edge and it opens by itself. Files stay where they are, and the shelf follows them when you move them."
           }
         }
       }
