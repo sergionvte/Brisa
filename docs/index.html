@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Brisa: put the edges of your trackpad to work</title>
-<meta name="description" content="A Mac app. Slide a finger along the edge of the trackpad to change the volume, the brightness or the tab. It also cleans, organizes and keeps notes at hand.">
+<title>Brisa: a lighter Mac, with everything at hand</title>
+<meta name="description" content="A Mac app that clears out what you don’t need, organizes your folders and puts the volume, the brightness and your notes at hand from the edges.">
 <link rel="canonical" href="https://sergionvte.github.io/Brisa/">
 <link rel="alternate" hreflang="en" href="https://sergionvte.github.io/Brisa/">
 <link rel="alternate" hreflang="es" href="https://sergionvte.github.io/Brisa/es/">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Brisa: put the edges of your trackpad to work">
-<meta property="og:description" content="A Mac app. Slide a finger along the edge of the trackpad to change the volume, the brightness or the tab. It also cleans, organizes and keeps notes at hand.">
+<meta property="og:title" content="Brisa: a lighter Mac, with everything at hand">
+<meta property="og:description" content="A Mac app that clears out what you don’t need, organizes your folders and puts the volume, the brightness and your notes at hand from the edges.">
 <meta property="og:image" content="https://sergionvte.github.io/Brisa/imagenes/home.png">
 <meta name="theme-color" content="#cde8e3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a2529" media="(prefers-color-scheme: dark)">
@@ -29,36 +29,41 @@
 <main id="main">
   <div class="wrap hero">
     <div>
-      <h1>Turn up the volume from the edge of your trackpad</h1>
-      <p class="lead">Brisa is a Mac app that turns all four edges into controls. It also cleans, organizes your folders and keeps your notes at hand.</p>
+      <h1>A lighter Mac, with everything at hand</h1>
+      <p class="lead">Brisa clears out what you don’t need, organizes your folders and turns the edges of your trackpad and screen into shortcuts for what you use most.</p>
       <div class="actions"><a class="button" href="https://github.com/sergionvte/Brisa/releases/latest">Download Brisa</a><a href="#install">How to install it</a></div>
       <p class="fine">Free for personal use. Requires macOS 26 or later.</p>
     </div>
     <div class="mac">
-      <div class="screen">
-        <div class="view" data-tab="0">
-          <div class="tabs" aria-hidden="true"><span class=on>Brisa</span><span>Lavender</span><span>Sunset</span></div>
-          <svg class="gust" viewBox="60 110 880 880" aria-hidden="true"><path pathLength="1" stroke="var(--one)" stroke-width="86" d="M120 585H660A171 171 0 1 0 499.3 355.5"/><path pathLength="1" stroke="var(--two)" stroke-width="54" d="M120 750H381A82 82 0 1 1 304 860"/></svg>
-          <div class="film" aria-hidden="true"><span>0:00</span><i><b></b></i><span>3:20</span></div>
-          <div class="dim"></div>
-          <div class="hud" aria-hidden="true"><div><span></span><b></b></div><svg viewBox="0 0 230 48"><path d="M10 40H220" fill="none" stroke="#1d4a50" stroke-width="7" stroke-linecap="round"/><path class="level" fill="none" stroke="#5ce6d0" stroke-width="7" stroke-linecap="round"/></svg></div>
+      <div class="screen"><div class="view">
+        <div class="tabs" role="tablist" aria-label="What Brisa does"><button type="button" role="tab" id="tab-clean" aria-controls="panel-clean" aria-selected="true">Clean</button><button type="button" role="tab" id="tab-organize" aria-controls="panel-organize" aria-selected="false" tabindex=-1>Organize</button><button type="button" role="tab" id="tab-edges" aria-controls="panel-edges" aria-selected="false" tabindex=-1>Edges</button><button type="button" role="tab" id="tab-notes" aria-controls="panel-notes" aria-selected="false" tabindex=-1>Notes</button></div>
+        <div class="panel scene" role="tabpanel" id="panel-clean" aria-labelledby="tab-clean" data-theme="brisa"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><rect class="junk" style="--i:0" x="60" y="62" width="120" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:1" x="192" y="62" width="70" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:2" x="274" y="62" width="140" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:3" x="60" y="100" width="80" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:4" x="152" y="100" width="150" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:5" x="314" y="100" width="100" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:6" x="60" y="138" width="170" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:7" x="242" y="138" width="90" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:8" x="344" y="138" width="70" height="26" rx="8" fill="var(--chip)"/><path class="draw" pathLength="1" d="M-500 196H376A52 52 0 1 0 327 126" fill="none" stroke-linecap="round" stroke="var(--a)" stroke-width="30"/><path class="draw late" pathLength="1" d="M-500 240H220A24 24 0 1 1 197 272" fill="none" stroke-linecap="round" stroke="var(--r)" stroke-width="17"/><text class="after" x="56" y="100" font-size="50" font-weight="700" fill="#fff">3.23 GB</text><text class="after" x="58" y="134" font-size="20" fill="#fff" opacity=".8">free again</text></svg></div>
+        <div class="panel scene" role="tabpanel" id="panel-organize" aria-labelledby="tab-organize" data-theme="atardecer" hidden><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><g transform="translate(0 -44)"><path d="M36 186a12 12 0 0 1 12-12h34l12 14h58a12 12 0 0 1 12 12v60h-128z" fill="var(--a)" opacity=".55"/><g class="file" style="--x:150px;--y:-130px;--t:-14deg;--i:0"><g class="" style="--i:0"><path d="M58 172a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="var(--a)"/><path d="M86 166v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><g class="file" style="--x:262px;--y:-66px;--t:12deg;--i:3"><g class="" style="--i:0"><path d="M100 164a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="var(--a)"/><path d="M128 158v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><rect x="36" y="206" width="128" height="64" rx="12" fill="var(--a)"/><text x="100" y="246" text-anchor="middle" font-size="19" font-weight="700" fill="var(--g)">Images</text><path d="M176 186a12 12 0 0 1 12-12h34l12 14h58a12 12 0 0 1 12 12v60h-128z" fill="var(--r)" opacity=".55"/><g class="file" style="--x:-90px;--y:-112px;--t:9deg;--i:1"><g class="" style="--i:0"><path d="M198 172a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="var(--r)"/><path d="M226 166v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><g class="file" style="--x:60px;--y:-60px;--t:-20deg;--i:4"><g class="" style="--i:0"><path d="M240 164a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="var(--r)"/><path d="M268 158v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><rect x="176" y="206" width="128" height="64" rx="12" fill="var(--r)"/><text x="240" y="246" text-anchor="middle" font-size="19" font-weight="700" fill="var(--g)">Audio</text><path d="M316 186a12 12 0 0 1 12-12h34l12 14h58a12 12 0 0 1 12 12v60h-128z" fill="#ffd9a8" opacity=".55"/><g class="file" style="--x:-190px;--y:-138px;--t:20deg;--i:2"><g class="" style="--i:0"><path d="M338 172a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="#ffd9a8"/><path d="M366 166v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><g class="file" style="--x:-120px;--y:-58px;--t:-8deg;--i:5"><g class="" style="--i:0"><path d="M380 164a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="#ffd9a8"/><path d="M408 158v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><rect x="316" y="206" width="128" height="64" rx="12" fill="#ffd9a8"/><text x="380" y="246" text-anchor="middle" font-size="19" font-weight="700" fill="var(--g)">Videos</text></g></svg></div>
+        <div class="panel" role="tabpanel" id="panel-edges" aria-labelledby="tab-edges" hidden>
+          <div class="player" data-song="0">
+            <svg class="gust" viewBox="20 110 880 880" aria-hidden="true"><path pathLength="1" stroke="var(--one)" stroke-width="86" d="M120 585H660A171 171 0 1 0 499.3 355.5"/><path pathLength="1" stroke="var(--two)" stroke-width="54" d="M120 750H381A82 82 0 1 1 304 860"/></svg>
+            <div class="film" aria-hidden="true"><strong></strong><span>0:00</span><i><b></b></i></div>
+            <div class="dim"></div>
+            <div class="hud" aria-hidden="true"><div><span></span><b></b></div><svg viewBox="0 0 230 48"><path d="M10 40H220" fill="none" stroke="#1d4a50" stroke-width="7" stroke-linecap="round"/><path class="level" fill="none" stroke="#5ce6d0" stroke-width="7" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="pad" role="group" aria-label="Demo trackpad" data-songs="Brisa|Lavender|Sunset">
+            <div class="edge h top-e" data-kind="volume" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" aria-orientation="horizontal"><span>Volume</span></div>
+            <div class="edge v left-e" data-kind="brightness" role="slider" tabindex="0" aria-label="Brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-orientation="vertical"><span>Brightness</span></div>
+            <div class="edge v right-e" data-kind="song" role="slider" tabindex="0" aria-label="Song" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" aria-orientation="vertical"><span>Song</span></div>
+            <div class="edge h bottom-e" data-kind="seek" role="slider" tabindex="0" aria-label="Skip" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal"><span>Skip</span></div>
+            <div class="finger"></div>
+          </div>
         </div>
-      </div>
-      <div class="pad" role="group" aria-label="Demo trackpad">
-        <div class="edge h top-e" data-kind="volume" role="slider" tabindex="0" aria-label="Volume" aria-valuemin="0" aria-valuemax="100" aria-valuenow="60" aria-orientation="horizontal"><span>Volume</span></div>
-        <div class="edge v left-e" data-kind="brightness" role="slider" tabindex="0" aria-label="Brightness" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100" aria-orientation="vertical"><span>Brightness</span></div>
-        <div class="edge v right-e" data-kind="tab" role="slider" tabindex="0" aria-label="Tab" aria-valuemin="1" aria-valuemax="3" aria-valuenow="1" aria-orientation="vertical"><span>Tab</span></div>
-        <div class="edge h bottom-e" data-kind="seek" role="slider" tabindex="0" aria-label="Skip forward or back" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-orientation="horizontal"><span>Skip forward or back</span></div>
-        <div class="finger"></div>
-      </div>
-      <p class="hint">Try it: slide along an edge of this trackpad.</p>
+        <div class="panel scene" role="tabpanel" id="panel-notes" aria-labelledby="tab-notes" data-theme="lavanda" hidden><svg viewBox="0 0 480 300" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><rect x="470" y="60" width="14" height="50" rx="7" fill="var(--r)"/><rect x="470" y="190" width="14" height="50" rx="7" fill="#ffd9a8"/><rect x="470" y="125" width="14" height="50" rx="7" fill="var(--a)"/><g class="note"><rect x="170" y="44" width="286" height="212" rx="22" fill="var(--chip)"/><text x="194" y="84" font-size="22" font-weight="700" fill="#fff">Today</text><rect x="196" y="108" width="24" height="24" rx="7" fill="none" stroke="var(--a)" stroke-width="3"/><g class="tick" style="--i:0"><rect x="196" y="108" width="24" height="24" rx="7" fill="var(--a)"/><path d="M202 121l5 5l8-11" fill="none" stroke-linecap="round" stroke="var(--g)" stroke-width="3.5"/></g><text x="234" y="127" font-size="20" fill="#fff">Buy bread</text><rect x="196" y="150" width="24" height="24" rx="7" fill="none" stroke="var(--a)" stroke-width="3"/><g class="tick" style="--i:1"><rect x="196" y="150" width="24" height="24" rx="7" fill="var(--a)"/><path d="M202 163l5 5l8-11" fill="none" stroke-linecap="round" stroke="var(--g)" stroke-width="3.5"/></g><text x="234" y="169" font-size="20" fill="#fff">Call Ana</text><rect x="196" y="192" width="24" height="24" rx="7" fill="none" stroke="var(--a)" stroke-width="3"/><text x="234" y="211" font-size="20" fill="#fff">Water the plants</text></g><g class="near" transform="translate(444 150)"><path d="M0 0V26L7 20L12 31L17 29L12 18H21Z" fill="#fff" stroke="#0a2529" stroke-width="2" stroke-linejoin="round"/></g></svg></div>
+      </div></div>
+      <div class="hints" aria-live="polite"><p data-for="clean">Get space back, and see what goes before it’s deleted.</p><p data-for="organize" hidden>Every file in its folder, and you can undo it.</p><p data-for="edges" hidden>Try it: slide along an edge of this trackpad.</p><p data-for="notes" hidden>Move the pointer to the edge and your notes appear.</p></div>
     </div>
   </div>
 
   <section class="band" id="edges">
     <div class="wrap">
       <h2>You choose what each edge does</h2>
-      <p class="intro">Slide a finger along an edge or tap a corner twice. Click an action to see it.</p>
+      <p class="intro">Slide a finger along an edge or tap a corner twice. Click an action to see it, or try it on the drawing.</p>
       <div class="explorer">
         <div class="stage" data-theme="brisa"><svg viewBox="0 0 600 440" role="img" aria-label="Trackpad showing the chosen gesture and what it does"></svg></div>
         <div class="options">
@@ -77,7 +82,7 @@
   <section class="windy">
     <svg class="breeze" viewBox="0 40 1440 330" preserveAspectRatio="xMaxYMid slice" aria-hidden="true"><path pathLength="1" d="M-900 214H1180A74 74 0 1 0 1110 115" stroke="var(--accent)" stroke-width="44"/><path pathLength="1" d="M-900 284H930A32 32 0 1 1 900 326" stroke="var(--review)" stroke-width="25"/></svg>
     <div class="wrap">
-      <h2>And the rest of Brisa</h2>
+      <h2>Everything else it does</h2>
       <p class="intro">Everything is in the window and in the menu bar. Turn on only what you use.</p>
       <dl class="rest">
         <div class="tool"><dt>Clean</dt><dd>Deletes caches, logs and app leftovers. You see what goes and how much space you get first.</dd><div class="scene" data-theme="brisa" aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet"><rect class="junk" style="--i:0" x="60" y="62" width="120" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:1" x="192" y="62" width="70" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:2" x="274" y="62" width="140" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:3" x="60" y="100" width="80" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:4" x="152" y="100" width="150" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:5" x="314" y="100" width="100" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:6" x="60" y="138" width="170" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:7" x="242" y="138" width="90" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:8" x="344" y="138" width="70" height="26" rx="8" fill="var(--chip)"/><path class="draw" pathLength="1" d="M-500 196H376A52 52 0 1 0 327 126" fill="none" stroke-linecap="round" stroke="var(--a)" stroke-width="30"/><path class="draw late" pathLength="1" d="M-500 240H220A24 24 0 1 1 197 272" fill="none" stroke-linecap="round" stroke="var(--r)" stroke-width="17"/><text class="after" x="56" y="100" font-size="50" font-weight="700" fill="#fff">3.23 GB</text><text class="after" x="58" y="134" font-size="20" fill="#fff" opacity=".8">free again</text></svg></div></div>

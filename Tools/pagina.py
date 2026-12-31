@@ -33,10 +33,14 @@ def scenes(es):
 
 def page(L):
     p,es=L['p'],L['lang']=='es'
-    sl=lambda cls,kind,lab,now,mx,ori:f'<div class="edge {cls}" data-kind="{kind}" role="slider" tabindex="0" aria-label="{lab}" aria-valuemin="{1 if kind=="tab" else 0}" aria-valuemax="{mx}" aria-valuenow="{now}" aria-orientation="{ori}"><span>{lab}</span></div>'
+    sl=lambda cls,kind,lab,now,mx,ori:f'<div class="edge {cls}" data-kind="{kind}" role="slider" tabindex="0" aria-label="{lab}" aria-valuemin="{1 if kind=="song" else 0}" aria-valuemax="{mx}" aria-valuenow="{now}" aria-orientation="{ori}"><span>{lab}</span></div>'
     li=lambda x:''.join(f'<li>{i}</li>' for i in x)
     facts=lambda x:''.join(f'\n        <div><h3>{a}</h3><p>{b}</p></div>' for a,b in x)
     dl=lambda x:''.join(f'\n        <div class="tool"><dt>{a}</dt><dd>{b}</dd><div class="scene" data-theme="{t}" aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet">{d}</svg></div></div>' for (a,b),(t,r,d) in zip(x,scenes(es)))
+    drawn=dict(zip(('clean','organize','notes'),scenes(es)))
+    def panel(k,n):
+        t,r,d=drawn[k]
+        return f'<div class="panel scene" role="tabpanel" id="panel-{k}" aria-labelledby="tab-{k}" data-theme="{t}"{"" if n==0 else " hidden"}><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet" aria-hidden="true">{d}</svg></div>'
     opts=lambda x,k:''.join(f'<li><button type="button" data-{k}="{i}" aria-pressed="false">{t}</button></li>' for i,t in zip(L['ids'][k],x))
     gust='<svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M-80 585H660A171 171 0 1 0 499.3 355.5" stroke="var(--a)" stroke-width="118"/><path d="M-80 750H381A82 82 0 1 1 304 860" stroke="var(--r)" stroke-width="73"/></svg>'
     return f'''<!doctype html>
@@ -76,23 +80,28 @@ def page(L):
       <p class="fine">{L['fine']}</p>
     </div>
     <div class="mac">
-      <div class="screen">
-        <div class="view" data-tab="0">
-          <div class="tabs" aria-hidden="true">{''.join(f'<span{" class=on" if i==0 else ""}>{t}</span>' for i,t in enumerate(L['tabs']))}</div>
-          <svg class="gust" viewBox="60 110 880 880" aria-hidden="true"><path pathLength="1" stroke="var(--one)" stroke-width="86" d="M120 585H660A171 171 0 1 0 499.3 355.5"/><path pathLength="1" stroke="var(--two)" stroke-width="54" d="M120 750H381A82 82 0 1 1 304 860"/></svg>
-          <div class="film" aria-hidden="true"><span>0:00</span><i><b></b></i><span>3:20</span></div>
-          <div class="dim"></div>
-          <div class="hud" aria-hidden="true"><div><span></span><b></b></div><svg viewBox="0 0 230 48"><path d="M10 40H220" fill="none" stroke="#1d4a50" stroke-width="7" stroke-linecap="round"/><path class="level" fill="none" stroke="#5ce6d0" stroke-width="7" stroke-linecap="round"/></svg></div>
+      <div class="screen"><div class="view">
+        <div class="tabs" role="tablist" aria-label="{L['show']}">{''.join(f'<button type="button" role="tab" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if n==0 else "false"}"{"" if n==0 else " tabindex=-1"}>{t}</button>' for n,(k,t) in enumerate(zip(HERO,L['tabs'])))}</div>
+        {panel('clean',0)}
+        {panel('organize',1)}
+        <div class="panel" role="tabpanel" id="panel-edges" aria-labelledby="tab-edges" hidden>
+          <div class="player" data-song="0">
+            <svg class="gust" viewBox="20 110 880 880" aria-hidden="true"><path pathLength="1" stroke="var(--one)" stroke-width="86" d="M120 585H660A171 171 0 1 0 499.3 355.5"/><path pathLength="1" stroke="var(--two)" stroke-width="54" d="M120 750H381A82 82 0 1 1 304 860"/></svg>
+            <div class="film" aria-hidden="true"><strong></strong><span>0:00</span><i><b></b></i></div>
+            <div class="dim"></div>
+            <div class="hud" aria-hidden="true"><div><span></span><b></b></div><svg viewBox="0 0 230 48"><path d="M10 40H220" fill="none" stroke="#1d4a50" stroke-width="7" stroke-linecap="round"/><path class="level" fill="none" stroke="#5ce6d0" stroke-width="7" stroke-linecap="round"/></svg></div>
+          </div>
+          <div class="pad" role="group" aria-label="{L['pad']}" data-songs="{'|'.join(L['songs'])}">
+            {sl('h top-e','volume',L['e'][0],60,100,'horizontal')}
+            {sl('v left-e','brightness',L['e'][1],100,100,'vertical')}
+            {sl('v right-e','song',L['e'][2],1,3,'vertical')}
+            {sl('h bottom-e','seek',L['e'][3],0,100,'horizontal')}
+            <div class="finger"></div>
+          </div>
         </div>
-      </div>
-      <div class="pad" role="group" aria-label="{L['pad']}">
-        {sl('h top-e','volume',L['e'][0],60,100,'horizontal')}
-        {sl('v left-e','brightness',L['e'][1],100,100,'vertical')}
-        {sl('v right-e','tab',L['e'][2],1,3,'vertical')}
-        {sl('h bottom-e','seek',L['e'][3],0,100,'horizontal')}
-        <div class="finger"></div>
-      </div>
-      <p class="hint">{L['hint']}</p>
+        {panel('notes',2)}
+      </div></div>
+      <div class="hints" aria-live="polite">{''.join(f'<p data-for="{k}"{"" if n==0 else " hidden"}>{t}</p>' for n,(k,t) in enumerate(zip(HERO,L['hints'])))}</div>
     </div>
   </div>
 
@@ -149,21 +158,22 @@ def page(L):
 </body>
 </html>
 '''
+HERO=['clean','organize','edges','notes']
 THEMES=['brisa','oceano','lavanda','atardecer','bosque','grafito']
 IDS=dict(slide='volume brightness keys seek track tabs windows desktop scroll undo cursor'.split(),tap='pause next previous mute last mission lock notes'.split())
 B=R+'/blob/main/'
-es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del color que prefieras',it='Brisa tiene seis temas, en claro y en oscuro. Elige uno y esta página cambia con él.',themes=['Brisa','Océano','Lavanda','Atardecer','Bosque','Grafito'],core='Uso del procesador, casi a cero',lang='es',p='../',title='Brisa: los bordes de tu trackpad, a tu servicio',desc='App para Mac. Desliza un dedo por el borde del trackpad para cambiar el volumen, el brillo o la pestaña. También limpia, ordena y guarda notas a mano.',
+es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del color que prefieras',it='Brisa tiene seis temas, en claro y en oscuro. Elige uno y esta página cambia con él.',themes=['Brisa','Océano','Lavanda','Atardecer','Bosque','Grafito'],core='Uso del procesador, casi a cero',lang='es',p='../',title='Brisa: tu Mac, más ligero y más a mano',desc='App para Mac que limpia lo que sobra, ordena tus carpetas y te pone a mano el volumen, el brillo y tus notas desde los bordes.',
  home='inicio.png',bar='barra.png',skip='Ir al contenido',code='Ver el código',other=('English','../','en'),
- h1='Sube el volumen con el borde del trackpad',lead='Brisa es una app para Mac que convierte los cuatro bordes en controles. También limpia, ordena tus carpetas y te deja las notas a mano.',
- get='Descargar Brisa',how='Cómo se instala',fine='Gratis para uso personal. Necesita macOS 26 o posterior.',tabs=['Brisa','Lavanda','Atardecer'],
- pad='Trackpad de demostración',e=['Volumen','Brillo','Pestaña','Adelantar o retroceder'],hint='Pruébalo: desliza por un borde de este trackpad.',
- h2a='Tú eliges qué hace cada borde',ia='Desliza un dedo por un borde o toca dos veces una esquina. Pulsa una acción para verla.',
+ h1='Tu Mac, más ligero y más a mano',lead='Brisa limpia lo que sobra, ordena tus carpetas y convierte los bordes del trackpad y de la pantalla en atajos para lo que más usas.',
+ get='Descargar Brisa',how='Cómo se instala',fine='Gratis para uso personal. Necesita macOS 26 o posterior.',show='Qué hace Brisa',tabs=['Limpiar','Organizar','Bordes','Notas'],songs=['Brisa','Lavanda','Atardecer'],hints=['Recupera espacio y ve antes qué se va a borrar.','Cada archivo a su carpeta, y se puede deshacer.','Pruébalo: desliza por un borde de este trackpad.','Acerca el puntero al borde y tus notas aparecen.'],
+ pad='Trackpad de demostración',e=['Volumen','Brillo','Canción','Adelantar'],
+ h2a='Tú eliges qué hace cada borde',ia='Desliza un dedo por un borde o toca dos veces una esquina. Pulsa una acción para verla o pruébalo en el dibujo.',
  slide='Al deslizar por un borde',slides=['Volumen','Brillo','Luz del teclado','Adelantar o retroceder','Cambiar de canción','Cambiar de pestaña','Cambiar de ventana','Cambiar de escritorio','Recorrer la página','Deshacer y rehacer','Mover el cursor del texto'],
  tap='Con dos toques en una esquina',taps=['Pausar o reanudar','Canción siguiente','Canción anterior','Silenciar','Ventana anterior','Mission Control','Bloquear la pantalla','Ver las notas'],
  facts=[('Distinto en cada app','El borde de abajo puede cambiar de pestaña en Safari y adelantar el vídeo en la app TV. Las demás siguen como siempre.'),
   ('No salta sin querer','Solo cuenta un dedo apoyado en los últimos 4 milímetros. Si acabas de escribir o hay otro dedo en el trackpad, no hace nada.'),
   ('Se nota en el dedo','Cada paso da una vibración corta en los trackpads Force Touch. Si no te gusta, se apaga.')],
- h2b='Y además, el resto de Brisa',ib='Todo está en la ventana y en la barra de menús. Enciendes solo lo que uses.',
+ h2b='Todo lo demás que hace',ib='Todo está en la ventana y en la barra de menús. Enciendes solo lo que uses.',
  alt1='Pantalla de inicio de Brisa, con lo que se puede liberar y lo que va a pasar',alt2='Panel de Brisa en la barra de menús, con las carpetas y las utilidades',
  rest=[('Limpiar','Borra cachés, registros y restos de apps. Antes ves qué se va y cuánto espacio ganas.'),('Organizar','Reparte Descargas, Escritorio o Documentos en carpetas por tipo. Si no te convence, lo deshaces.'),
   ('Notas en el borde','Pestañas en el lado de la pantalla con el formato de la app Notas. Si quieres, también en el iPhone.'),('Bolsillo','Arrastra archivos al borde, sigue con lo tuyo y sácalos donde los necesites.'),
@@ -174,18 +184,18 @@ es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del col
  warn='Apple todavía no ha verificado Brisa, así que macOS puede bloquearla la primera vez. Para abrirla, ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente». Hazlo solo si la has descargado de esta página.',
  h2f='Código disponible',lic=['Puedes leer el código, modificarlo y compartir gratis tu versión, siempre para fines no comerciales.',f'¿La quieres usar en una empresa? <a href="{R}/issues">Pide permiso</a>. Los detalles están en la <a href="{B}LICENSE.md">licencia</a>, en inglés.'],
  changes='Novedades',issues='Avisar de un fallo',tools='Más herramientas')
-en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t='In the color you like',it='Brisa has six themes, in light and dark. Choose one and this page changes with it.',themes=['Brisa','Ocean','Lavender','Sunset','Forest','Graphite'],core='Processor use, close to zero',lang='en',p='',title='Brisa: put the edges of your trackpad to work',desc='A Mac app. Slide a finger along the edge of the trackpad to change the volume, the brightness or the tab. It also cleans, organizes and keeps notes at hand.',
+en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t='In the color you like',it='Brisa has six themes, in light and dark. Choose one and this page changes with it.',themes=['Brisa','Ocean','Lavender','Sunset','Forest','Graphite'],core='Processor use, close to zero',lang='en',p='',title='Brisa: a lighter Mac, with everything at hand',desc='A Mac app that clears out what you don’t need, organizes your folders and puts the volume, the brightness and your notes at hand from the edges.',
  home='home.png',bar='menubar.png',skip='Skip to content',code='View the code',other=('Español','es/','es'),
- h1='Turn up the volume from the edge of your trackpad',lead='Brisa is a Mac app that turns all four edges into controls. It also cleans, organizes your folders and keeps your notes at hand.',
- get='Download Brisa',how='How to install it',fine='Free for personal use. Requires macOS 26 or later.',tabs=['Brisa','Lavender','Sunset'],
- pad='Demo trackpad',e=['Volume','Brightness','Tab','Skip forward or back'],hint='Try it: slide along an edge of this trackpad.',
- h2a='You choose what each edge does',ia='Slide a finger along an edge or tap a corner twice. Click an action to see it.',
+ h1='A lighter Mac, with everything at hand',lead='Brisa clears out what you don’t need, organizes your folders and turns the edges of your trackpad and screen into shortcuts for what you use most.',
+ get='Download Brisa',how='How to install it',fine='Free for personal use. Requires macOS 26 or later.',show='What Brisa does',tabs=['Clean','Organize','Edges','Notes'],songs=['Brisa','Lavender','Sunset'],hints=['Get space back, and see what goes before it’s deleted.','Every file in its folder, and you can undo it.','Try it: slide along an edge of this trackpad.','Move the pointer to the edge and your notes appear.'],
+ pad='Demo trackpad',e=['Volume','Brightness','Song','Skip'],
+ h2a='You choose what each edge does',ia='Slide a finger along an edge or tap a corner twice. Click an action to see it, or try it on the drawing.',
  slide='Sliding along an edge',slides=['Volume','Brightness','Keyboard light','Skip forward or back','Change song','Switch tabs','Switch windows','Switch desktops','Scroll the page','Undo and redo','Move the text cursor'],
  tap='Tapping a corner twice',taps=['Pause or resume','Next song','Previous song','Mute','Previous window','Mission Control','Lock the screen','Show your notes'],
  facts=[('Different in each app','The bottom edge can switch tabs in Safari and skip through a video in the TV app. The rest stay as they were.'),
   ('It doesn’t go off by accident','Only one finger resting on the outer 4 millimeters counts. If you’ve just been typing or there’s another finger on the trackpad, nothing happens.'),
   ('You feel it in your finger','Each step gives a short vibration on Force Touch trackpads. If you don’t like it, turn it off.')],
- h2b='And the rest of Brisa',ib='Everything is in the window and in the menu bar. Turn on only what you use.',
+ h2b='Everything else it does',ib='Everything is in the window and in the menu bar. Turn on only what you use.',
  alt1='Brisa’s home screen, with what can be freed up and what will happen',alt2='Brisa’s menu bar panel, with the folders and the utilities',
  rest=[('Clean','Deletes caches, logs and app leftovers. You see what goes and how much space you get first.'),('Organize','Sorts Downloads, Desktop or Documents into folders by type. If you don’t like the result, undo it.'),
   ('Edge notes','Tabs at the side of the screen with the formatting of the Notes app. On your iPhone too, if you like.'),('Pocket','Drag files to the edge, carry on with what you were doing and take them out where you need them.'),

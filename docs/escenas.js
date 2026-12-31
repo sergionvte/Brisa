@@ -47,8 +47,9 @@ const taps = {
 const svg = document.querySelector('.stage svg'), options = [...document.querySelectorAll('.options button')];
 const bars = { top: 'M110 46H490', bottom: 'M110 394H490', left: 'M46 110V330', right: 'M554 110V330' };
 const corners = { topLeft: [62, 62], topRight: [538, 62], bottomLeft: [62, 378], bottomRight: [538, 378] };
-let frame;
-function paint(name, isTap, t) {
+let frame, current = 'volume';
+/// `isHand`: el dedo lo mueve quien visita la página, así que va justo donde está el puntero.
+function paint(name, isTap, t, isHand) {
   const [place, scene] = (isTap ? taps : slides)[name];
   let marks = '', finger = '';
   if (isTap) {
@@ -56,18 +57,22 @@ function paint(name, isTap, t) {
     marks = `<circle cx="${x}" cy="${y}" r="17" fill="${A}"/>` + [0, .2].map(from => { const go = part(t, from, from + .3); return go > 0 && go < 1 ? `<circle cx="${x}" cy="${y}" r="${17 + go * 36}" fill="none" stroke="${A}" stroke-width="5" opacity="${1 - go}"/>` : ''; }).join('');
     t = smooth(part(t, .4, .85));
   } else {
-    const isWide = place === 'top' || place === 'bottom', go = smooth(part(t, .08, .86));
+    const isWide = place === 'top' || place === 'bottom', go = isHand ? t : smooth(part(t, .08, .86));
     const x = isWide ? 120 + 360 * go : place === 'left' ? 48 : 552, y = isWide ? (place === 'top' ? 48 : 392) : 320 - 200 * go;
     marks = line(bars[place], A, 14);
-    if (t < 1) finger = `<circle cx="${x}" cy="${y}" r="25" fill="${INK}" opacity="${.85 * part(t, 0, .08) * (1 - part(t, .9, 1))}"/>`;
+    if (isHand || t < 1) finger = `<circle cx="${x}" cy="${y}" r="25" fill="${INK}" opacity="${isHand ? .85 : .85 * part(t, 0, .08) * (1 - part(t, .9, 1))}"/>`;
     t = go;
   }
   svg.innerHTML = box(28, 28, 544, 384, 38, 'var(--card)') + Object.values(bars).map(d => line(d, CHIP, 14)).join('') + marks + scene(t) + finger;
 }
-function show(button) {
-  const isTap = 'tap' in button.dataset, name = isTap ? button.dataset.tap : button.dataset.slide;
+function choose(button) {
+  current = button.dataset.slide;
   for (const other of options) other.setAttribute('aria-pressed', other === button);
   cancelAnimationFrame(frame);
+}
+function show(button) {
+  const isTap = 'tap' in button.dataset, name = isTap ? button.dataset.tap : button.dataset.slide;
+  choose(button);
   if (calm) return paint(name, isTap, 1);
   let start;
   const step = now => {
@@ -80,6 +85,26 @@ function show(button) {
   frame = requestAnimationFrame(step);
 }
 for (const button of options) button.addEventListener('click', () => show(button));
+// El dibujo también se puede usar: deslizar por un borde o tocar dos veces una esquina.
+const usual = { top: 'volume', left: 'brightness', right: 'keys', bottom: 'seek' };
+const usualTap = { topLeft: 'pause', topRight: 'next', bottomLeft: 'last', bottomRight: 'mute' };
+const spot = event => { const area = svg.getBoundingClientRect(); return [(event.clientX - area.left) / area.width * 600, (event.clientY - area.top) / area.height * 440]; };
+let isSliding = false;
+svg.addEventListener('pointermove', event => {
+  const [x, y] = spot(event), isAcross = x > 95 && x < 505, isAlong = y > 95 && y < 345;
+  const place = isAcross && y < 84 ? 'top' : isAcross && y > 356 ? 'bottom' : isAlong && x < 84 ? 'left' : isAlong && x > 516 ? 'right' : null;
+  if (!place) { if (isSliding) rest(); return; }
+  if (slides[current]?.[0] !== place) choose(options.find(option => option.dataset.slide === usual[place])); else cancelAnimationFrame(frame);
+  isSliding = true;
+  paint(current, false, place === 'top' || place === 'bottom' ? clamp((x - 120) / 360) : clamp((320 - y) / 200), true);
+});
+function rest() { isSliding = false; svg.lastElementChild.remove(); }
+svg.addEventListener('pointerleave', () => { if (isSliding) rest(); });
+svg.addEventListener('dblclick', event => {
+  const [x, y] = spot(event), corner = Object.keys(corners).find(name => Math.hypot(x - corners[name][0], y - corners[name][1]) < 50);
+  if (corner) show(options.find(option => option.dataset.tap === usualTap[corner]));
+});
+
 paint('volume', false, 1);
 options[0].setAttribute('aria-pressed', true);
 
@@ -94,10 +119,35 @@ const seen = new IntersectionObserver(entries => {
   }
 }, { threshold: .55 });
 for (const item of [...scenes, svg.parentElement]) seen.observe(item);
+function replay(scene) { for (const move of scene.getAnimations({ subtree: true })) { move.currentTime = 0; move.play(); } }
 for (const scene of scenes) scene.addEventListener('pointerenter', () => {
   const moves = scene.getAnimations({ subtree: true });
-  if (moves.length && moves.every(move => move.playState === 'finished')) for (const move of moves) { move.currentTime = 0; move.play(); }
+  if (moves.length && moves.every(move => move.playState === 'finished')) replay(scene);
 });
+
+const tabs = [...document.querySelectorAll('[role=tab]')];
+function open(tab) {
+  for (const other of tabs) {
+    const isOpen = other === tab, name = other.id.slice(4);
+    other.setAttribute('aria-selected', isOpen);
+    other.tabIndex = isOpen ? 0 : -1;
+    document.getElementById(`panel-${name}`).hidden = !isOpen;
+    document.querySelector(`[data-for=${name}]`).hidden = !isOpen;
+  }
+  const panel = document.getElementById(tab.getAttribute('aria-controls'));
+  if (panel.classList.contains('scene')) { panel.classList.add('play'); replay(panel); }
+}
+for (const [index, tab] of tabs.entries()) {
+  tab.addEventListener('click', () => open(tab));
+  tab.addEventListener('keydown', event => {
+    const way = { ArrowRight: 1, ArrowLeft: -1 }[event.key];
+    if (!way) return;
+    event.preventDefault();
+    const next = tabs[(index + way + tabs.length) % tabs.length];
+    next.focus();
+    open(next);
+  });
+}
 
 const themes = [...document.querySelectorAll('[data-pick]')];
 for (const button of themes) button.addEventListener('click', () => {
