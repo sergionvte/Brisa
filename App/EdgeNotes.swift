@@ -88,11 +88,13 @@ extension Note {
     /// Se está eligiendo con el recuadro: salirse de la tarjeta al hacerlo no la cierra.
     private var isSweeping = false
     private var isPointed = false
-    /// Por dónde están entrando archivos: por el borde, por la tarjeta o, un instante, por los dos.
-    private enum Door { case edge, card }
+    /// Por dónde están entrando archivos: por el borde, por la tarjeta o, un instante, por los dos. `near` es que se acercan.
+    private enum Door { case near, edge, card }
     private var doors: Set<Door> = []
     /// El bolsillo se ha abierto solo, al acercar archivos: se recoge solo también.
     private var isVisiting = false
+    private var approach: DragApproach?
+    private var dragWatch: Any?
     /// Aparte de `waiting`: pasar el puntero por las pestañas no debe dejarlo abierto.
     private var visit: Task<Void, Never>?
 
@@ -172,10 +174,13 @@ extension Note {
         place()
         isAway = hidesInFullScreen && Spaces.isFullScreen()
         if !isAway { panel.orderFrontRegardless() }
+        if hasShelf { watchDrags() }
     }
 
     private func removeTabs() {
         releaseKeys()
+        dragWatch.map(NSEvent.removeMonitor)
+        (dragWatch, approach) = (nil, nil)
         waiting?.cancel()
         shrinking?.cancel()
         (waiting, shrinking, isLeaving) = (nil, nil, false)
@@ -448,6 +453,27 @@ extension Note {
 
     // MARK: Bolsillo
 
+    /// macOS solo avisa a una ventana cuando los archivos ya están encima. Para verlos venir se escuchan los arrastres, y solo eso:
+    /// una ventana invisible más ancha se quedaría con los clics de lo que hay debajo. Los de la propia Brisa no llegan aquí.
+    private func watchDrags() {
+        approach = DragApproach(seen: NSPasteboard(name: .drag).changeCount)
+        dragWatch = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDragged, .leftMouseUp]) { [weak self] event in
+            MainActor.assumeIsolated { self?.follow(event) }
+        }
+    }
+    private func follow(_ event: NSEvent) {
+        guard let tabs else { return }
+        let count = { NSPasteboard(name: .drag).changeCount }
+        // Soltar cuenta también a pantalla completa, para no confundir después ese arrastre con uno nuevo.
+        if event.type == .leftMouseUp { approach?.released(count: count) } else if !isAway {
+            approach?.moved(to: NSEvent.mouseLocation, in: DragApproach.zone(around: tabs.frame, isOnLeft: isOnLeft), gesture: event.eventNumber, count: count) {
+                NSPasteboard(name: .drag).availableType(from: [.fileURL]) != nil
+            }
+        }
+        // Al llegar a la pestaña o a la tarjeta ya avisan ellas.
+        receive(approach?.isNear == true && doors.subtracting([.near]).isEmpty, at: .near)
+    }
+
     private func drops(at door: Door) -> Drops {
         Drops(entered: { [weak self] in self?.receive($0, at: door) }) { [weak self] urls in
             guard let self else { return }
@@ -471,6 +497,7 @@ extension Note {
         if isIn { doors.insert(door) } else { doors.remove(door) }
         model.isReceiving = !doors.isEmpty
         if isIn {
+            if door != .near { doors.remove(.near) }
             visit?.cancel()
             if model.isShelfOpen { return }
             // Una nota fijada se queda donde está: salen las pestañas, con el bolsillo para soltarlos.
@@ -480,9 +507,9 @@ extension Note {
                 model.hovered = shelfRow
                 return reveal(true)
             }
-            // Un instante de calma, por si solo se pasa por el borde.
+            // Un instante de calma, por si solo se pasa por ahí.
             visit = Task {
-                guard (try? await Task.sleep(for: .milliseconds(120))) != nil else { return }
+                guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
                 openShelf(isVisiting: true)
             }
         } else if doors.isEmpty {
@@ -823,10 +850,11 @@ extension Note {
     private unowned let panel: NSPanel
     private let isOnLeft: Bool
     private var away: NSRect, home: NSRect
-    private var value = 0.0, speed = 0.0, goal = 1.0, response = 0.34
+    private var value = 0.0, speed = 0.0, goal = 1.0, response = 0.26
     /// Al irse encoge un poco, desde el valor en que empezó.
     private var shrinksFrom: Double?
     private var link: CADisplayLink?
+    private var last: CFTimeInterval?
     private var done: (() -> Void)?
 
     init(_ panel: NSPanel, from away: NSRect, isOnLeft: Bool) {
@@ -846,22 +874,24 @@ extension Note {
     func leave(to away: NSRect, then done: @escaping () -> Void) {
         // Pudo moverse a mano: se recoge desde donde la dejaron.
         if link == nil { (home, self.away) = (panel.frame, away) }
-        (shrinksFrom, response, self.done) = (panel.frame.origin == away.origin ? nil : max(value, 0.01), 0.26, done)
+        (shrinksFrom, response, self.done) = (panel.frame.origin == away.origin ? nil : max(value, 0.01), 0.22, done)
         run(to: 0)
     }
 
     @objc private func step(_ link: CADisplayLink) {
         // Muelle sin rebote, resuelto de forma exacta: va igual a 60 que a 120 Hz.
-        let time = min(link.targetTimestamp - link.timestamp, 1 / 30), pull = 2 * Double.pi / response
+        // Cuenta el tiempo que ha pasado, no los fotogramas: con el Mac cargado se salta alguno en vez de ir a cámara lenta.
+        let time = min(link.targetTimestamp - (last ?? link.timestamp), 0.1), pull = 2 * Double.pi / response
         let gap = value - goal, push = speed + pull * gap, fade = exp(-pull * time)
         value = goal + (gap + push * time) * fade
         speed = (push - pull * (gap + push * time)) * fade
+        last = link.targetTimestamp
         if abs(value - goal) < 0.004, abs(speed) < 0.1 { finish() } else { draw() }
     }
 
     private func finish() {
         link?.invalidate()
-        link = nil
+        (link, last) = (nil, nil)
         (value, speed) = (goal, 0)
         draw()
         let done = done

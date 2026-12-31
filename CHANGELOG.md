@@ -4,6 +4,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Changed
+- The pocket opens as you bring files close to it, without having to aim for its tab. Dragging anything else, or a file picked up right next to the edge, doesn’t open it.
+- Notes and the pocket open and close faster.
+
+### Fixed
+- Notes and the pocket no longer open in slow motion when the Mac is busy.
+
 ### Added
 - A license: [PolyForm Noncommercial 1.0.0](LICENSE.md). Brisa is free for personal use, and its code can be read, modified and shared, but not used commercially. The name and the icon aren’t included.
 

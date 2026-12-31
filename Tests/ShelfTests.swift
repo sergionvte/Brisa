@@ -178,4 +178,47 @@ import XCTest
         let mode = try files.attributesOfItem(atPath: folder.appending(path: "estante.json").path)[.posixPermissions] as? Int
         XCTAssertEqual(mode, 0o600)
     }
+
+    // MARK: Acercarse con archivos
+
+    private let zone = DragApproach.zone(around: CGRect(x: 993, y: 300, width: 7, height: 200), isOnLeft: false)
+    private func near(_ approach: inout DragApproach, _ places: [(Double, Double)], gesture: Int = 1, count: Int, files: Bool = true) -> [Bool] {
+        places.map { x, y in
+            approach.moved(to: CGPoint(x: x, y: y), in: zone, gesture: gesture, count: { count }, hasFiles: { files })
+            return approach.isNear
+        }
+    }
+
+    func testFilesAreNoticedBeforeTheyReachTheTab() {
+        XCTAssertEqual(zone, CGRect(x: 920, y: 250, width: 80, height: 300))
+        XCTAssertEqual(DragApproach.zone(around: CGRect(x: 0, y: 300, width: 7, height: 200), isOnLeft: true), CGRect(x: 0, y: 250, width: 80, height: 300))
+        var approach = DragApproach(seen: 4)
+        XCTAssertEqual(near(&approach, [(600, 400), (930, 400), (1000, 400), (900, 400), (950, 260), (950, 240)], count: 5), [false, true, true, false, true, false])
+    }
+    func testOtherDragsAreIgnored() {
+        var approach = DragApproach(seen: 4)
+        XCTAssertEqual(near(&approach, [(600, 400), (950, 400)], count: 5, files: false), [false, false], "texto o imágenes")
+        approach.released { 5 }
+        XCTAssertEqual(near(&approach, [(600, 400), (950, 400)], gesture: 2, count: 5), [false, false], "mover una ventana después de haber arrastrado archivos")
+    }
+    func testAFileDraggedFarAwayDoesNotCountLater() {
+        var approach = DragApproach(seen: 4)
+        XCTAssertEqual(near(&approach, [(300, 400), (500, 400)], count: 5), [false, false])
+        approach.released { 5 }
+        XCTAssertEqual(near(&approach, [(600, 400), (950, 400)], gesture: 2, count: 5), [false, false])
+        approach.released { 5 }
+        XCTAssertEqual(near(&approach, [(600, 400), (950, 400)], gesture: 3, count: 6), [false, true])
+    }
+    func testAnIconPickedUpInsideWaitsUntilItLeaves() {
+        var approach = DragApproach(seen: 4)
+        XCTAssertEqual(near(&approach, [(950, 400), (940, 420), (800, 400), (950, 400)], count: 5), [false, false, false, true])
+    }
+    func testThePasteboardIsReadOnlyOnTheWayIn() {
+        var approach = DragApproach(seen: 4), reads = 0
+        for x in stride(from: 500.0, through: 1000, by: 5) { approach.moved(to: CGPoint(x: x, y: 400), in: zone, gesture: 1, count: { reads += 1; return 5 }, hasFiles: { true }) }
+        XCTAssertEqual(reads, 1)
+        approach.released { reads += 1; return 5 }
+        approach.released { reads += 1; return 5 }
+        XCTAssertEqual(reads, 2, "un clic suelto no mira nada")
+    }
 }
