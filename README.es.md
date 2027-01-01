@@ -276,6 +276,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **2.6.2** | macOS 26 o posterior | El historial del portapapeles no guarda nada de cuando estaba apagado: [ver cambios](CHANGELOG.md#262) |
 | **2.6.1** | macOS 26 o posterior | Cambiar de ventana sale en la mitad de tiempo: [ver cambios](CHANGELOG.md#261) |
 | **2.6.0** | macOS 26 o posterior | Historial del portapapeles, el Bolsillo por su cuenta y un menú con las utilidades que elijas: [ver cambios](CHANGELOG.md#260) |
 | **2.5.0** | macOS 26 o posterior | Animaciones que enseñan cada gesto, y Proyectos mucho más rápido: [ver cambios](CHANGELOG.md#250) |

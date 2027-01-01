@@ -130,6 +130,8 @@ enum ClipBoard {
     func start() {
         guard !isOn else { return }
         isOn = true
+        // Cuenta desde ahora: lo que se copió con el historial apagado no es suyo.
+        seen = board.changeCount
         // Lo de la última vez, si Brisa no pudo despedirse.
         try? FileManager.default.removeItem(at: images)
         refreshPermission()

@@ -2,6 +2,13 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.6.2]
+
+The clipboard history starts from zero.
+
+### Fixed
+- When you turned on the clipboard history, it also kept the last thing you’d copied while it was off. Now it only keeps what you copy from then on.
+
 ## [2.6.1]
 
 Switching windows, without the wait.

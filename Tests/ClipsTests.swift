@@ -95,9 +95,10 @@ final class ClipsTests: XCTestCase {
     }
 
     @MainActor func testWatchesUsesAndForgets() async throws {
-        copy("uno")
         let store = ClipStore(board: board, images: folder)
         store.start()
+        copy("uno")
+        store.look()
         await store.settle()
         XCTAssertEqual(store.items.map(\.key), ["uno"])
         board.clearContents()
@@ -125,6 +126,37 @@ final class ClipsTests: XCTestCase {
         copy("cuatro")
         store.look()
         XCTAssertTrue(store.items.isEmpty)
+    }
+
+    /// Lo copiado con el historial apagado no entra, tampoco al encenderlo después.
+    @MainActor func testKeepsNothingWhileOff() async throws {
+        let store = ClipStore(board: board, images: folder)
+        func settled() async throws { try await Task.sleep(for: .milliseconds(1200)); await store.settle() }
+        copy("antes")
+        store.look()
+        store.refreshPermission()
+        try await settled()
+        XCTAssertTrue(store.items.isEmpty)
+        store.start()
+        try await settled()
+        XCTAssertTrue(store.items.isEmpty, "lo de antes de encenderlo")
+        copy("encendido")
+        try await settled()
+        XCTAssertEqual(store.items.map(\.content), [.text("encendido")])
+        // Se apaga con una copia recién hecha, a medio leer.
+        copy("justo antes")
+        store.look()
+        store.stop()
+        copy("apagado")
+        store.look()
+        store.refreshPermission()
+        try await settled()
+        XCTAssertTrue(store.items.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
+        store.start()
+        try await settled()
+        XCTAssertTrue(store.items.isEmpty, "lo copiado apagado")
+        store.stop()
     }
 
     func testMenuToolsKeepOrderAndLimit() {
