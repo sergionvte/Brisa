@@ -17,26 +17,61 @@ enum WindowServer {
         /// Las que están a la vista, de delante atrás.
         var visible: [WindowItem] = []
         var others: [WindowItem] = []
+        /// Falta alguna app por contestar: puede haber ventanas minimizadas que aún no se sepan.
+        var isPartial = false
     }
+    /// Una app que tarda más no retrasa a las demás: la lista sale sin ella y se completa cuando contesta.
+    private static let patience = 0.03
 
     /// `apps` son las que salen en el Dock. Las propias minimizadas las da la interfaz: Brisa no puede preguntarse a sí misma.
-    static func windows(of apps: [pid_t: String], ownMinimized: [WindowItem]) -> Listing {
-        let described = describe(apps), spaces = spaces(), own = getpid()
-        let current = inSpaces(spaces.current), elsewhere = inSpaces(spaces.others).subtracting(current)
-        let answers = Mutex<[pid_t: [CGWindowID: WindowItem]]>([:])
-        let pids = apps.keys.filter { $0 != own }
-        DispatchQueue.concurrentPerform(iterations: pids.count) { index in
-            let pid = pids[index]
-            guard let elements = windowElements(of: pid) else { return }
-            var found: [CGWindowID: WindowItem] = [:]
-            for element in elements {
-                guard let id = identifier(of: element), let size = described[id]?.size else { continue }
-                found[id] = WindowItem(id: id, pid: pid, title: value(element, kAXTitleAttribute) as? String ?? "", size: size,
-                                       isMinimized: value(element, kAXMinimizedAttribute) as? Bool ?? false)
+    /// Una lista, o dos si alguna app se hace esperar.
+    static func windows(of apps: [pid_t: String], ownMinimized: [WindowItem]) -> AsyncStream<Listing> {
+        AsyncStream { stream in
+            DispatchQueue.global(qos: .userInitiated).async {
+                let described = describe(apps), spaces = spaces(), own = getpid()
+                let current = inSpaces(spaces.current), elsewhere = inSpaces(spaces.others).subtracting(current), order = onScreen()
+                let answers = Answers(), group = DispatchGroup()
+                for pid in apps.keys where pid != own {
+                    DispatchQueue.global(qos: .userInitiated).async(group: group) {
+                        if let found = ask(pid, described) { answers.byApp.withLock { $0[pid] = found } }
+                    }
+                }
+                func listing() -> Listing {
+                    arrange(described, known: answers.byApp.withLock { $0 }, order: order, current: current, elsewhere: elsewhere, ownMinimized: ownMinimized, apps: apps)
+                }
+                if group.wait(timeout: .now() + patience) == .timedOut {
+                    var early = listing()
+                    early.isPartial = true
+                    stream.yield(early)
+                    group.wait()
+                }
+                stream.yield(listing())
+                stream.finish()
             }
-            answers.withLock { $0[pid] = found }
         }
-        let known = answers.withLock { $0 }
+    }
+
+    private final class Answers: Sendable { let byApp = Mutex<[pid_t: [CGWindowID: WindowItem]]>([:]) }
+
+    /// Las ventanas que la app cuenta como suyas. Nulo si no contesta a tiempo.
+    private static func ask(_ pid: pid_t, _ described: [CGWindowID: WindowItem]) -> [CGWindowID: WindowItem]? {
+        guard let elements = windowElements(of: pid) else { return nil }
+        var found: [CGWindowID: WindowItem] = [:]
+        for element in elements {
+            guard let id = identifier(of: element), let size = described[id]?.size else { continue }
+            // Las dos cosas en una sola pregunta.
+            var values: CFArray?
+            AXUIElementSetMessagingTimeout(element, 0.2)
+            let result = AXUIElementCopyMultipleAttributeValues(element, [kAXTitleAttribute, kAXMinimizedAttribute] as CFArray, [], &values)
+            if result == .cannotComplete { return nil }
+            let pair = values as? [Any] ?? []
+            found[id] = WindowItem(id: id, pid: pid, title: pair.first as? String ?? "", size: size, isMinimized: pair.last as? Bool ?? false)
+        }
+        return found
+    }
+
+    private static func arrange(_ described: [CGWindowID: WindowItem], known: [pid_t: [CGWindowID: WindowItem]], order: [CGWindowID], current: Set<CGWindowID>,
+                                elsewhere: Set<CGWindowID>, ownMinimized: [WindowItem], apps: [pid_t: String]) -> Listing {
         func item(_ id: CGWindowID) -> WindowItem? {
             guard var item = described[id] else { return nil }
             if item.title.isEmpty { item.title = known[item.pid]?[id]?.title ?? "" }
@@ -44,7 +79,7 @@ enum WindowServer {
         }
 
         var result = Listing()
-        for id in onScreen() where current.contains(id) {
+        for id in order where current.contains(id) {
             // Las hojas y los globos también son ventanas, pero la app no las cuenta entre las suyas.
             guard let item = item(id), known[item.pid].map({ $0[id] != nil }) ?? true else { continue }
             result.visible.append(item)

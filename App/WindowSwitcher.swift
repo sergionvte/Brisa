@@ -3,7 +3,7 @@ import Carbon.HIToolbox
 import SwiftUI
 
 /// Cambiar de ventana manteniendo una tecla, como Alt + Tab en Windows. macOS solo avisa cuando se pulsa el atajo: Brisa no
-/// recibe ninguna otra tecla, salvo las que se pulsen con el panel abierto.
+/// recibe ninguna otra tecla, salvo las que se pulsen con el panel abierto. Mientras dura el gesto también avisa de ⌘, ⌥, ⌃ y Mayúsculas.
 @MainActor final class WindowSwitcher {
     @MainActor @Observable final class Model {
         fileprivate(set) var items: [WindowItem] = []
@@ -30,7 +30,7 @@ import SwiftUI
 
     private enum HotKey: UInt32 { case forward = 1, backward }
     /// Un toque rápido cambia a la anterior sin que llegue a verse el panel.
-    private static let showDelay = 0.12
+    private static let showDelay = 0.05
 
     let model = Model()
     private var shortcut: SwitchShortcut?
@@ -40,6 +40,9 @@ import SwiftUI
     private var recent = RecentWindows()
     private var panel: NSPanel?
     private var watch: Timer?
+    private var releaseMonitors: [Any] = []
+    private var warming: Task<Void, Never>?
+    private var isWarm = false
     private var repeating: Timer?
     private var keyMonitor: Any?
     private var observers: [NSObjectProtocol] = []
@@ -65,6 +68,7 @@ import SwiftUI
             observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in MainActor.assumeIsolated { self?.noteFront() } })
         }
         noteFront()
+        warmUp()
         return true
     }
 
@@ -76,6 +80,7 @@ import SwiftUI
         observers.forEach(NSWorkspace.shared.notificationCenter.removeObserver)
         observers = []
         noting?.cancel()
+        warming?.cancel()
         if shortcut?.replacesSystem == true { SystemSwitcher.setEnabled(true) }
         shortcut = nil
     }
@@ -148,23 +153,48 @@ import SwiftUI
     private func begin(isSlide: Bool = false) {
         let new = Session(pending: 0, isSlide: isSlide)
         session = new
-        // Solo se mira si la tecla sigue pulsada, y solo mientras dura el gesto.
-        if !isSlide { watch = timer(every: 1 / 60) { [weak self] in self?.checkRelease() } }
+        if !isSlide { watchRelease() }
         let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         let apps = Dictionary(running.map { ($0.processIdentifier, $0.localizedName ?? "") }) { first, _ in first }
         let own = NSApp.windows.filter { $0.canBecomeMain && $0.isMiniaturized }
             .map { WindowItem(id: CGWindowID($0.windowNumber), pid: getpid(), title: $0.title, size: $0.frame.size, isMinimized: true) }
         let front = NSWorkspace.shared.frontmostApplication?.processIdentifier
         Task {
-            let list = await Task.detached(priority: .userInitiated) { WindowServer.windows(of: apps, ownMinimized: own) }.value
-            guard session?.id == new.id else { return }
-            loaded(list, front: front)
+            for await list in WindowServer.windows(of: apps, ownMinimized: own) {
+                guard session?.id == new.id else { return }
+                if session?.isLoaded == true { completed(list) } else { loaded(list, front: front) }
+            }
         }
     }
 
-    private func loaded(_ list: WindowServer.Listing, front: pid_t?) {
+    private func ordered(_ list: WindowServer.Listing) -> [WindowItem] {
         let byID = Dictionary((list.visible + list.others).map { ($0.id, $0) }) { first, _ in first }
-        model.items = recent.order(visible: list.visible.map(\.id), others: list.others.map(\.id)).compactMap { byID[$0] }
+        return recent.order(visible: list.visible.map(\.id), others: list.others.map(\.id), isPartial: list.isPartial).compactMap { byID[$0] }
+    }
+
+    /// Ya ha contestado la app que faltaba. Con el panel a la vista, nada cambia de sitio bajo la mano.
+    private func completed(_ list: WindowServer.Listing) {
+        var items = ordered(list)
+        let old = model.items.map(\.id), chosen = model.items.indices.contains(model.index) ? old[model.index] : nil
+        if panel != nil {
+            let byID = Dictionary(uniqueKeysWithValues: items.map { ($0.id, $0) })
+            items = RecentWindows.completed(old, with: items.map(\.id)).compactMap { byID[$0] }
+        }
+        guard !items.isEmpty else { return end() }
+        let index = panel == nil ? model.index : items.firstIndex { $0.id == chosen } ?? model.index
+        guard items.map(\.id) != old else { return }
+        (model.items, model.index) = (items, min(index, items.count - 1))
+        guard let screen = panel?.screen else { return }
+        loadIcons()
+        arrange(on: screen)
+        place(on: screen)
+        loadPictures(of: items.map(\.id).filter { !old.contains($0) }, scale: screen.backingScaleFactor)
+    }
+
+    private func loaded(_ list: WindowServer.Listing, front: pid_t?) {
+        model.items = ordered(list)
+        // A medias y vacía: las que falten pueden ser las únicas.
+        if model.items.isEmpty && list.isPartial { return }
         guard let first = model.items.first, let session else { return end() }
         self.session?.isLoaded = true
         // Si la app de delante no tiene ventanas, la primera de la lista ya es otra: se empieza en ella.
@@ -189,6 +219,15 @@ import SwiftUI
         guard model.items.indices.contains(index), index != model.index else { return }
         model.index = index
         announce()
+    }
+
+    /// macOS avisa al soltar la tecla: con el panel delante, a Brisa; antes, a la app que lo esté.
+    private func watchRelease() {
+        let changed: @Sendable () -> Void = { [weak self] in MainActor.assumeIsolated { self?.checkRelease() } }
+        releaseMonitors = [NSEvent.addGlobalMonitorForEvents(matching: .flagsChanged) { _ in changed() },
+                           NSEvent.addLocalMonitorForEvents(matching: .flagsChanged) { changed(); return $0 }].compactMap { $0 }
+        // Al escribir una contraseña macOS no avisa, y se pudo soltar antes de llegar aquí.
+        watch = timer(every: 0.1, after: 0.02) { [weak self] in self?.checkRelease() }
     }
 
     private func checkRelease() {
@@ -236,6 +275,8 @@ import SwiftUI
         session = nil
         watch?.invalidate()
         watch = nil
+        releaseMonitors.forEach(NSEvent.removeMonitor)
+        releaseMonitors = []
         stopRepeating()
         if let keyMonitor { NSEvent.removeMonitor(keyMonitor) }
         keyMonitor = nil
@@ -255,10 +296,9 @@ import SwiftUI
         guard let screen = NSScreen.screens.first(where: { $0.frame.contains(NSEvent.mouseLocation) }) ?? NSScreen.main else { return }
         let panel = makePanel()
         self.panel = panel
-        for pid in Set(model.items.map(\.pid)) { model.icons[pid] = NSRunningApplication(processIdentifier: pid)?.icon }
+        loadIcons()
         arrange(on: screen)
-        panel.contentView = NSHostingView(rootView: SwitcherView(model: model, hover: { [weak self] in self?.hovered($0) },
-                                                                 choose: { [weak self] in self?.chosen($0) }, close: { [weak self] in self?.close($0) }).themed())
+        panel.contentView = content(model)
         place(on: screen)
         panel.makeKeyAndOrderFront(nil)
         keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
@@ -268,7 +308,34 @@ import SwiftUI
             return nil
         }
         announce()
-        loadPictures(scale: screen.backingScaleFactor)
+        loadPictures(of: model.items.map(\.id), scale: screen.backingScaleFactor)
+    }
+
+    private func content(_ model: Model) -> NSView {
+        NSHostingView(rootView: SwitcherView(model: model, hover: { [weak self] in self?.hovered($0) },
+                                             choose: { [weak self] in self?.chosen($0) }, close: { [weak self] in self?.close($0) }).themed())
+    }
+
+    private func loadIcons() {
+        for pid in Set(model.items.map(\.pid)) where model.icons[pid] == nil { model.icons[pid] = NSRunningApplication(processIdentifier: pid)?.icon }
+    }
+
+    /// El primer panel tarda mucho más que los demás: se dibuja uno de muestra, que no llega a verse, al poco de encenderlo.
+    private func warmUp() {
+        guard !isWarm else { return }
+        warming = Task { [weak self] in
+            guard (try? await Task.sleep(for: .seconds(2))) != nil, let self, session == nil else { return }
+            isWarm = true
+            let sample = Model(), panel = makePanel()
+            sample.items = [WindowItem(id: 0, pid: getpid(), title: "Brisa", size: CGSize(width: 800, height: 600))]
+            sample.icons[getpid()] = NSRunningApplication.current.icon
+            sample.grid = SwitcherGrid(shapes: [4 / 3], width: 800, height: 600)
+            let view = content(sample)
+            panel.contentView = view
+            panel.setContentSize(view.fittingSize)
+            if let image = view.bitmapImageRepForCachingDisplay(in: view.bounds) { view.cacheDisplay(in: view.bounds, to: image) }
+            panel.contentView = nil
+        }
     }
 
     private func makePanel() -> NSPanel {
@@ -292,10 +359,10 @@ import SwiftUI
     }
 
     /// El panel sale con las imágenes de la última vez, o con el icono si no hay, y aquí se piden las de ahora.
-    private func loadPictures(scale: Double) {
+    private func loadPictures(of windows: [CGWindowID], scale: Double) {
         guard CGPreflightScreenCaptureAccess(), let id = session?.id else { return model.pictures = [:] }
         let height = model.grid.height * scale
-        var waiting = SavedPictures.loadOrder(model.items.map(\.id), saved: Set(model.pictures.keys)).makeIterator()
+        var waiting = SavedPictures.loadOrder(windows, saved: Set(model.pictures.keys)).makeIterator()
         Task {
             await withTaskGroup(of: (CGWindowID, CGImage?).self) { group in
                 func next() {

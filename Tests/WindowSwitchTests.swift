@@ -77,6 +77,21 @@ final class WindowSwitchTests: XCTestCase {
         XCTAssertEqual(recent.history, [3, 8, 1])
     }
 
+    /// Una app tarda en contestar: su ventana minimizada no pierde el sitio.
+    func testPartialListForgetsNothing() {
+        var recent = RecentWindows()
+        for id: CGWindowID in [1, 9, 2] { recent.used(id) }
+        XCTAssertEqual(recent.order(visible: [2, 1], others: [], isPartial: true), [2, 1])
+        XCTAssertEqual(recent.order(visible: [2, 1], others: [9]), [2, 9, 1])
+        XCTAssertEqual(recent.order(visible: [2, 1], others: []), [2, 1])
+        XCTAssertEqual(recent.history, [2, 1])
+    }
+
+    func testLateWindowsGoLastWithoutMovingTheRest() {
+        XCTAssertEqual(RecentWindows.completed([2, 1, 7], with: [2, 9, 1]), [2, 1, 9])
+        XCTAssertEqual(RecentWindows.completed([2, 1], with: [2, 1]), [2, 1])
+    }
+
     func testSavedPicturesAreTheMostRecent() {
         XCTAssertEqual(SavedPictures.kept(of: [3, 1, 2]), [1, 2, 3])
         XCTAssertEqual(SavedPictures.kept(of: Array(1...40)), Set(1...16))
@@ -110,10 +125,16 @@ final class WindowSwitchTests: XCTestCase {
     }
 
     /// Con las ventanas que haya abiertas: ninguna repetida ni propia de un proceso sin icono en el Dock.
-    func testListsRealWindowsOnce() {
+    func testListsRealWindowsOnce() async {
         let apps = Dictionary(uniqueKeysWithValues: NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }.map { ($0.processIdentifier, $0.localizedName ?? "") })
-        let list = WindowServer.windows(of: apps, ownMinimized: []), all = list.visible + list.others
-        XCTAssertEqual(Set(all.map(\.id)).count, all.count)
-        XCTAssertTrue(all.allSatisfy { apps[$0.pid] != nil && $0.size.height > 0 })
+        var partial: [Bool] = []
+        for await list in WindowServer.windows(of: apps, ownMinimized: []) {
+            let all = list.visible + list.others
+            XCTAssertEqual(Set(all.map(\.id)).count, all.count)
+            XCTAssertTrue(all.allSatisfy { apps[$0.pid] != nil && $0.size.height > 0 })
+            partial.append(list.isPartial)
+        }
+        // Una completa y, como mucho, otra a medias antes.
+        XCTAssertTrue([[false], [true, false]].contains(partial), "\(partial)")
     }
 }

@@ -2,6 +2,17 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.6.1]
+
+Switching windows, without the wait.
+
+### Changed
+- The window switcher appears in about half the time, and the first time is as quick as the rest.
+- It jumps as soon as you let go of the key: macOS tells Brisa, instead of Brisa checking 60 times a second.
+
+### Fixed
+- An app that isn’t responding no longer holds up the window switcher. If it answers late, its windows are added at the end.
+
 ## [2.6.0]
 
 The last things you copied, at the edge of the screen, and a menu with the utilities you choose.

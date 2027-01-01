@@ -100,19 +100,22 @@ struct RecentWindows {
     }
 
     /// `visible` va de delante atrás. Entre las que están a la vista manda ese orden, que es exacto; el historial decide
-    /// dónde encajan las de otros escritorios y las minimizadas. Olvida las que ya no existen.
-    mutating func order(visible: [CGWindowID], others: [CGWindowID]) -> [CGWindowID] {
+    /// dónde encajan las de otros escritorios y las minimizadas. Olvida las que ya no existen, salvo que la lista esté a medias.
+    mutating func order(visible: [CGWindowID], others: [CGWindowID], isPartial: Bool = false) -> [CGWindowID] {
         // Una repetida haría buscar más ventanas de las que hay.
         var seen: Set<CGWindowID> = []
         let visible = visible.filter { seen.insert($0).inserted }, others = others.filter { seen.insert($0).inserted }
         let onScreen = Set(visible), all = seen
-        history.removeAll { !all.contains($0) }
+        if !isPartial { history.removeAll { !all.contains($0) } }
         let known = Set(history)
         let slots = history + visible.filter { !known.contains($0) } + others.filter { !known.contains($0) }
         var next = visible.makeIterator()
         history = slots.map { onScreen.contains($0) ? next.next() ?? $0 : $0 }
-        return history
+        return history.filter(all.contains)
     }
+
+    /// La lista completa llega con el panel ya a la vista: las que estaban no se mueven y las nuevas van al final.
+    static func completed(_ shown: [CGWindowID], with full: [CGWindowID]) -> [CGWindowID] { shown.filter(full.contains) + full.filter { !shown.contains($0) } }
 }
 
 /// Qué miniaturas se conservan al cerrar el panel y en qué orden se renuevan al abrirlo.
