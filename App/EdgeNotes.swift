@@ -264,7 +264,7 @@ enum EdgePart { case notes, shelf, clips }
             waiting = nil
         } else if waiting == nil {
             // Un instante de calma: ir a la barra de desplazamiento de una ventana no debe sacarlas. Si se estaban yendo, vuelven ya.
-            let delay = y == nil ? 60 : isLeaving ? 0 : 100
+            let delay = y != nil && isLeaving ? 0 : 60
             waiting = Task {
                 try? await Task.sleep(for: .milliseconds(delay))
                 guard !Task.isCancelled else { return }
@@ -523,7 +523,7 @@ enum EdgePart { case notes, shelf, clips }
             }
             // Un instante de calma, por si solo se pasa por ahí.
             visit = Task {
-                guard (try? await Task.sleep(for: .milliseconds(100))) != nil else { return }
+                guard (try? await Task.sleep(for: .milliseconds(60))) != nil else { return }
                 openShelf(isVisiting: true)
             }
         } else if doors.isEmpty {

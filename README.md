@@ -330,7 +330,7 @@ The script runs the tests, builds, verifies the signature and creates `Brisa.dmg
 | Started with the Mac, nothing opened yet | No noticeable activity | about 19 MB |
 | Window closed after using it | No noticeable activity | between 45 and 66 MB, depending on what you opened |
 | Window open in Home or in Apps → Open | between 0.5% and 1.1% of one core | between 45 and 57 MB |
-| Window open in Utilities or Settings | up to 0.1% of one core; around 20% while a gesture animation is in view | between 45 and 77 MB |
+| Window open in Utilities or Settings | up to 0.1% of one core; around 10% while a gesture animation is in view | between 45 and 77 MB |
 | “Edge notes” on, without opening them | No noticeable activity | included in “Window closed” |
 | “Clipboard history” on | less than 0.05% of one core | less than 1 MB more, plus what you copy: up to 3 MB of text |
 | Writing in a note | less than 0.01 s of one core per letter, even in 400-line notes | 1 to 15 MB more while you write, depending on how long it is |

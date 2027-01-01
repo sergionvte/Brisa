@@ -2,6 +2,14 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.6.3]
+
+Gesture drawings that use about half the power, and quicker edge tabs.
+
+### Changed
+- The drawings that show each gesture do between 40% and 70% less work and look the same: what doesn’t change is painted once instead of 60 times a second.
+- Edge tabs and the file pocket come out 40 ms sooner when you reach the edge.
+
 ## [2.6.2]
 
 The clipboard history starts from zero, and Esc always cancels.

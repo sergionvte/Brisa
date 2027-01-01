@@ -131,7 +131,8 @@ final class ClipsTests: XCTestCase {
     /// Lo copiado con el historial apagado no entra, tampoco al encenderlo después.
     @MainActor func testKeepsNothingWhileOff() async throws {
         let store = ClipStore(board: board, images: folder)
-        func settled() async throws { try await Task.sleep(for: .milliseconds(1200)); await store.settle() }
+        // Se mira a mano: sin nadie usando el Mac, el reloj tarda varios segundos.
+        func settled() async throws { store.look(); try await Task.sleep(for: .milliseconds(200)); await store.settle() }
         copy("antes")
         store.look()
         store.refreshPermission()

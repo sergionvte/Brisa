@@ -276,6 +276,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **2.6.3** | macOS 26 o posterior | Los dibujos de los gestos gastan la mitad y las pestañas del borde salen antes: [ver cambios](CHANGELOG.md#263) |
 | **2.6.2** | macOS 26 o posterior | El historial del portapapeles no guarda nada de cuando estaba apagado: [ver cambios](CHANGELOG.md#262) |
 | **2.6.1** | macOS 26 o posterior | Cambiar de ventana sale en la mitad de tiempo: [ver cambios](CHANGELOG.md#261) |
 | **2.6.0** | macOS 26 o posterior | Historial del portapapeles, el Bolsillo por su cuenta y un menú con las utilidades que elijas: [ver cambios](CHANGELOG.md#260) |
@@ -371,7 +372,7 @@ El script pasa los tests, compila, verifica la firma y crea `Brisa.dmg` para ins
 | Arrancada con el Mac, sin haber abierto nada | Sin actividad apreciable | unos 19 MB |
 | Ventana cerrada después de usarla | Sin actividad apreciable | entre 45 y 66 MB, según lo que hayas abierto |
 | Ventana abierta en Inicio o en Apps → Abiertas | entre el 0,5 y el 1,1 % de un núcleo | entre 45 y 57 MB |
-| Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo; alrededor del 20 % mientras se ve la animación de un gesto | entre 45 y 77 MB |
+| Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo; alrededor del 10 % mientras se ve la animación de un gesto | entre 45 y 77 MB |
 | «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en «Ventana cerrada» |
 | «Historial del portapapeles» encendido | menos del 0,05 % de un núcleo | menos de 1 MB más, y lo que copies: hasta 3 MB de texto |
 | Escribir en una nota | menos de 0,01 s de un núcleo por letra, también en notas de 400 líneas | entre 1 y 15 MB más mientras escribes, según lo larga que sea |

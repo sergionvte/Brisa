@@ -22,6 +22,10 @@ enum GestureScene: Hashable, Sendable {
     var hasDevice: Bool { switch self { case .notes, .pocket, .clipboard, .menuBar: false; default: true } }
     /// El instante que mejor lo cuenta sin moverse: a mitad de camino si hay recorrido; si no, el final.
     var still: Double { switch self { case .trackpad(_, .slide), .scroll: 0.55; case .trackpad, .middleClick: 0.8; default: 1 } }
+    /// Las teclas solo cambian al pulsarlas: con 50 instantes sobra, y entre uno y otro no se pinta nada.
+    func shown(_ part: ScenePicture.Part, at progress: Double) -> Double {
+        if case .windows = self, part == .device { (progress * 50).rounded(.down) / 50 } else { progress }
+    }
     /// Lo que lee VoiceOver, si no lo cuenta ya el texto de al lado.
     var text: String? {
         switch self {
@@ -81,6 +85,7 @@ private struct ScenePlayer: ViewModifier {
 
     func body(content: Content) -> some View {
         content.onScrollVisibilityChange(threshold: 0.3) { isVisible = $0 }
+            .onAppear { ScenePictures.shared.enter() }.onDisappear { ScenePictures.shared.leave() }
             .task(id: Turn(scene: scene, loops: isVisible && appearsActive && !reduceMotion)) { await clock.play(scene, loops: isVisible && appearsActive && !reduceMotion) }
     }
 }
@@ -112,7 +117,7 @@ struct ScenePicture: View {
         // A 60 imágenes por segundo: a 120 gasta el doble y se ve igual.
         TimelineView(.animation(minimumInterval: 1 / 60, paused: !clock.isPlaying)) { timeline in
             let echo = part == .screen ? clock.echo(at: timeline.date) : 0
-            SceneCanvas(scene: scene, part: part, progress: clock.progress(of: scene, at: timeline.date))
+            SceneCanvas(scene: scene, part: part, progress: scene.shown(part, at: clock.progress(of: scene, at: timeline.date)))
                 .overlay { if echo > 0 { SceneCanvas(scene: scene, part: part, progress: 1).opacity(echo) } }
         }
         .background { if part == .screen { SceneCanvas() } }
@@ -125,14 +130,42 @@ struct SceneCanvas: View {
     @Environment(\.theme) private var theme
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.displayScale) private var displayScale
     var scene: GestureScene?, part = ScenePicture.Part.screen, progress = 1.0
     var body: some View {
         let colors = SceneColors.of(theme, isDark: scheme == .dark, isContrasted: contrast == .increased)
         Canvas { context, size in
             context.scaleBy(x: size.width / 240, y: size.width / 240)
-            let stage = Stage(context: context, theme: colors, time: progress)
+            let stage = Stage(context: context, theme: colors, time: progress, scale: size.width / 240 * displayScale)
             if let scene { if part == .screen { stage.screen(scene) } else { stage.device(scene) } } else { stage.desk() }
         }
+    }
+}
+
+/// Lo ya pintado de las escenas que se están viendo. Se suelta al dejar de verlas.
+@MainActor final class ScenePictures {
+    static let shared = ScenePictures()
+    private struct Key: Hashable { let name: String, scale: Double }
+    private var pictures: [Key: Image] = [:]
+    private var viewers = 0
+
+    func picture(_ name: String, size: CGSize, scale: Double, _ draw: @escaping (inout GraphicsContext) -> Void) -> Image? {
+        // Sin nadie mirando, como al hacer una captura, no se guarda nada.
+        guard viewers > 0 else { return nil }
+        let key = Key(name: name, scale: scale)
+        if let picture = pictures[key] { return picture }
+        let renderer = ImageRenderer(content: Canvas { context, _ in draw(&context) }.frame(width: size.width, height: size.height))
+        renderer.scale = scale
+        guard let image = renderer.cgImage else { return nil }
+        let picture = Image(decorative: image, scale: scale)
+        pictures[key] = picture
+        return picture
+    }
+    func clear() { pictures = [:] }
+    func enter() { viewers += 1 }
+    func leave() {
+        viewers -= 1
+        if viewers == 0 { clear() }
     }
 }
 
@@ -160,6 +193,7 @@ struct SceneCanvas: View {
                                  pane: fixed(theme.pane), bar: fixed(theme.bar), well: fixed(theme.well), line: fixed(theme.line),
                                  tints: Dictionary(uniqueKeysWithValues: [Note.Tint.amber, .blue, .green].map { ($0, fixed($0.color)) }))
         last = (key, colors)
+        ScenePictures.shared.clear()
         return colors
     }
 }

@@ -4,8 +4,21 @@ import SwiftUI
 /// a un lado lo que se toca, con trazo grueso; al otro, un Mac en pequeño donde pasa. Cada mitad mide 240 × 150.
 @MainActor struct Stage {
     let context: GraphicsContext, theme: SceneColors, time: Double
+    /// Píxeles por punto del dibujo.
+    var scale = 2.0
 
     // MARK: Piezas
+
+    /// Lo que se repite igual en cada imagen se pinta una vez y luego solo se coloca: gasta mucho menos que volver a pintarlo.
+    private func still(_ name: String, _ frame: CGRect, _ draw: @escaping (Stage) -> Void) {
+        let picture = ScenePictures.shared.picture(name, size: frame.size, scale: scale) { context in
+            context.translateBy(x: -frame.minX, y: -frame.minY)
+            draw(Stage(context: context, theme: theme, time: 0, scale: scale))
+        }
+        guard let picture else { return draw(self) }
+        context.draw(picture, in: frame)
+    }
+
 
     /// Qué parte de `from`…`to` ha pasado, con salida y llegada suaves.
     private func eased(_ from: Double, _ to: Double, at moment: Double? = nil) -> Double {
@@ -25,7 +38,10 @@ import SwiftUI
         context.stroke(path(x, y, width, height, radius), with: .color(color), lineWidth: line)
     }
     private func symbol(_ name: String, _ x: Double, _ y: Double, size: Double, _ color: Color, opacity: Double = 1) {
-        context.draw(Text(Image(systemName: name)).font(.system(size: size, weight: .semibold)).foregroundStyle(color.opacity(opacity)), at: CGPoint(x: x, y: y))
+        guard opacity > 0 else { return }
+        moved(x, y, opacity: opacity).still("\(name) \(size) \(color)", CGRect(x: -size, y: -size, width: size * 2, height: size * 2)) {
+            $0.context.draw(Text(Image(systemName: name)).font(.system(size: size, weight: .semibold)).foregroundStyle(color), at: .zero)
+        }
     }
     private func lines(_ x: Double, _ y: Double, _ widths: [Double], step: Double = 6, height: Double = 2.6, opacity: Double = 0.75) {
         // Todas de una vez: son lo que más se repite.
@@ -39,7 +55,7 @@ import SwiftUI
         context.translateBy(x: x, y: y)
         context.scaleBy(x: scale, y: scale)
         context.opacity *= opacity
-        return Stage(context: context, theme: theme, time: time)
+        return Stage(context: context, theme: theme, time: time, scale: scale)
     }
 
     /// Lo que llena los documentos: se reconoce al moverse mucho mejor que el texto.
@@ -140,7 +156,10 @@ import SwiftUI
         let inset = isDown ? 2.0 : 0
         if isDown { box(x + inset, 51 + inset, width - inset * 2, 48 - inset * 2, 12, theme.accent) }
         ring(x + inset, 51 + inset, width - inset * 2, 48 - inset * 2, 12, isDown ? theme.accent : theme.ink, line: 3)
-        context.draw(Text(verbatim: title).font(.system(size: 18, weight: .semibold)).foregroundStyle(isDown ? theme.onAccent : theme.ink), at: CGPoint(x: x + width / 2, y: 75))
+        let color = isDown ? theme.onAccent : theme.ink
+        moved(x + width / 2, 75).still("\(title) \(color)", CGRect(x: -width / 2, y: -16, width: width, height: 32)) {
+            $0.context.draw(Text(verbatim: title).font(.system(size: 18, weight: .semibold)).foregroundStyle(color), at: .zero)
+        }
     }
     /// Con los dos botones, que es como se usa en Brisa.
     private func mouse(at center: CGPoint, isDown: Bool) {
@@ -220,7 +239,8 @@ import SwiftUI
 
     /// Una página de 112 de ancho que se repite cada 216: hay por dónde seguir hacia los dos lados.
     private static let pageHeight = 216.0
-    private func article() {
+    private func article() { still("article", CGRect(x: 0, y: 0, width: 112, height: 216)) { $0.drawArticle() } }
+    private func drawArticle() {
         lines(0, 0, [82, 66], step: 6, height: 3.4, opacity: 1)
         lines(0, 16, [53, 53, 40]); lines(59, 16, [53, 53, 46])
         for (index, kind) in [Figure.circle, .square, .triangle].enumerated() { card(kind, Double(index) * 39.5, 38, 33) }
@@ -253,6 +273,10 @@ import SwiftUI
     }
     /// Ventanas pequeñas y distintas entre sí, para saber cuál es cuál.
     private func small(_ index: Int, _ x: Double, _ y: Double, _ width: Double, _ height: Double) {
+        let margin = 2.0
+        moved(x, y).still("window \(index) \(width)×\(height)", CGRect(x: -margin, y: 0, width: width + margin * 2, height: height + 4)) { $0.drawSmall(index, 0, 0, width, height) }
+    }
+    private func drawSmall(_ index: Int, _ x: Double, _ y: Double, _ width: Double, _ height: Double) {
         window(x, y, width, height) { inside in
             switch index {
             case 0: inside.moved(width / 2 - 40 * height / 74, 12, scale: 80.0 / 112 * height / 74).article()
@@ -437,7 +461,8 @@ import SwiftUI
                       (CGPoint(x: 42, y: 50), CGPoint(x: 24, y: 74)), (CGPoint(x: 84, y: 40), CGPoint(x: 128, y: 74))]
         for (index, (from, to)) in places.enumerated() {
             let place = mix(from, to, amount)
-            small(index, place.x, place.y, mix(116, 88, amount), mix(76, 54, amount))
+            // Cambian de tamaño a cada paso: no hay nada que guardar.
+            drawSmall(index, place.x, place.y, mix(116, 88, amount), mix(76, 54, amount))
         }
     }
     private func switcher(at place: Double) {
