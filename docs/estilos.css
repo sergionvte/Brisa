@@ -48,7 +48,7 @@ img { display: block; max-width: 100%; height: auto; }
 .mac { display: grid; gap: 1.1rem; }
 /* La vista va fuera del flujo: con height: 100%, en Safari el dibujo agrandaba la pantalla con cada toque. */
 .screen { --bezel: 12px; position: relative; aspect-ratio: 16 / 11.4; background: var(--frame); border-radius: 26px; }
-.view { position: absolute; inset: var(--bezel); border-radius: 15px; overflow: hidden; background: #0a2529; display: flex; flex-direction: column; color: #f0f7f5; }
+.view { position: absolute; inset: var(--bezel); border-radius: 15px; overflow: hidden; background: var(--frame); display: flex; flex-direction: column; color: #f0f7f5; }
 .tabs { display: flex; gap: 6px; padding: 8px; background: color-mix(in srgb, var(--frame) 70%, #000); }
 .tabs button { flex: 1; min-width: 0; border: 0; border-radius: 9px; padding: .6rem .3rem; background: none; color: rgb(255 255 255 / .78); font: 600 1rem/1.2 system-ui, sans-serif; cursor: pointer; }
 .tabs button:hover { background: rgb(255 255 255 / .08); }
@@ -56,13 +56,14 @@ img { display: block; max-width: 100%; height: auto; }
 .tabs button:focus-visible { outline-color: #c0b0ff; outline-offset: -3px; }
 .panel { flex: 1; min-height: 0; }
 .panel[hidden] { display: none; }
+#panel-edges { background: var(--g); }
 .scene.panel { margin: 0; height: auto; border-radius: 0; }
 #panel-edges { display: flex; align-items: center; gap: 1.25rem; padding: 1.25rem; user-select: none; -webkit-user-select: none; }
 #panel-edges[hidden] { display: none; }
 .player { position: relative; flex: 5; align-self: stretch; border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; background: var(--scene); transition: background-color .25s; }
-.player[data-song="0"] { --scene: #12363b; --one: #5ce6d0; --two: #c0b0ff; }
-.player[data-song="1"] { --scene: #2a2149; --one: #b9a8ff; --two: #f5a6d6; }
-.player[data-song="2"] { --scene: #40231c; --one: #ff9e6e; --two: #d3b8ff; }
+.player[data-song="0"] { --scene: var(--card); --one: var(--a); --two: var(--r); }
+.player[data-song="1"] { --scene: color-mix(in srgb, var(--r) 22%, var(--g)); --one: var(--r); --two: var(--a); }
+.player[data-song="2"] { --scene: color-mix(in srgb, #ffd9a8 20%, var(--g)); --one: #ffd9a8; --two: var(--a); }
 .gust { flex: 1; min-height: 0; width: 100%; }
 .gust path { fill: none; stroke-linecap: round; stroke-dasharray: 1 2; transition: stroke .25s; }
 .film { display: flex; align-items: center; gap: .7rem; padding: 0 1rem .9rem; font-size: .875rem; font-variant-numeric: tabular-nums; }
@@ -75,7 +76,7 @@ img { display: block; max-width: 100%; height: auto; }
 .hud div { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; }
 .hud svg { display: block; width: 100%; margin-top: .1rem; overflow: visible; }
 
-.pad { --pad-edge: #3a7076; --accent: #5ce6d0; --review: #c0b0ff; --soft: #d5e4e2; position: relative; flex: 6; aspect-ratio: 1.4; border-radius: 20px; background: #1d4a50; }
+.pad { --pad-edge: color-mix(in srgb, var(--a) 28%, var(--chip)); --accent: var(--a); --review: var(--r); --soft: #e4ebea; position: relative; flex: 6; aspect-ratio: 1.4; border-radius: 20px; background: var(--chip); }
 .edge { position: absolute; touch-action: none; cursor: grab; border-radius: 20px; }
 .edge::before { content: ""; position: absolute; border-radius: 5px; background: var(--pad-edge); transition: background-color .15s; }
 .edge:hover::before, .edge.live::before { background: var(--accent); }
@@ -168,6 +169,11 @@ footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: fl
 .every dd { margin: .3rem 0 0 2.4rem; color: var(--soft); font-size: 1rem; text-wrap: pretty; }
 .every svg { flex: none; width: 1.75rem; height: 1.75rem; fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
 @media (min-width: 58rem) { .every { grid-template-columns: repeat(3, 1fr); } }
+/* Al repetirse, el final se funde con el principio. Con plus-lighter los dos suman siempre uno: lo que no cambia no parpadea. */
+.loop { position: relative; height: 100%; isolation: isolate; }
+.loop > svg { position: absolute; inset: 0; mix-blend-mode: plus-lighter; }
+.stage .loop { height: auto; } .stage .loop > svg:first-child { position: relative; }
+.js .scene .still, .js .scene .still * { animation: none !important; }
 .draw { stroke-dasharray: 1 2; }
 .junk { opacity: 0; }
 .scene * { transform-box: fill-box; }

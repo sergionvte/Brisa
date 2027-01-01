@@ -69,6 +69,13 @@ function choose(button) {
   current = button.dataset.slide;
   for (const other of options) other.setAttribute('aria-pressed', other === button);
   cancelAnimationFrame(frame);
+  clearTimeout(pause);
+}
+/// Lo elegido se repite mientras se ve. Con la mano encima, no.
+let pause, isStageSeen = false;
+function again(button, wait = 1700) {
+  clearTimeout(pause);
+  pause = setTimeout(() => { if (!isStageSeen || isSliding || document.hidden) return; const old = svg.cloneNode(true); show(button); blend(svg, old); }, wait);
 }
 function show(button) {
   const isTap = 'tap' in button.dataset, name = isTap ? button.dataset.tap : button.dataset.slide;
@@ -79,7 +86,7 @@ function show(button) {
     start ??= now;
     const t = clamp((now - start) / 1700);
     paint(name, isTap, t);
-    if (t < 1) frame = requestAnimationFrame(step);
+    if (t < 1) frame = requestAnimationFrame(step); else again(button);
   };
   paint(name, isTap, 0);
   frame = requestAnimationFrame(step);
@@ -98,7 +105,11 @@ svg.addEventListener('pointermove', event => {
   isSliding = true;
   paint(current, false, place === 'top' || place === 'bottom' ? clamp((x - 120) / 360) : clamp((320 - y) / 200), true);
 });
-function rest() { isSliding = false; svg.lastElementChild.remove(); }
+function rest() {
+  isSliding = false;
+  svg.lastElementChild.remove();
+  if (!calm) again(options.find(option => option.dataset.slide === current), 3000);
+}
 svg.addEventListener('pointerleave', () => { if (isSliding) rest(); });
 svg.addEventListener('dblclick', event => {
   const [x, y] = spot(event), corner = Object.keys(corners).find(name => Math.hypot(x - corners[name][0], y - corners[name][1]) < 50);
@@ -108,21 +119,54 @@ svg.addEventListener('dblclick', event => {
 paint('volume', false, 1);
 options[0].setAttribute('aria-pressed', true);
 
-// Cada dibujo se anima una vez al verse, y otra si se pasa el ratón por encima cuando ha terminado.
-const scenes = [...document.querySelectorAll('.scene')];
+// Cada dibujo se repite mientras se ve: enseña el final un momento y se funde con el principio. Fuera de la vista, todo se para.
 document.documentElement.classList.add('js');
+const scenes = [...document.querySelectorAll('.scene')], timers = new Map(), visible = new Set();
+for (const drawing of [svg, ...scenes.map(scene => scene.querySelector('svg'))]) {
+  const loop = document.createElement('div');
+  loop.className = 'loop';
+  drawing.replaceWith(loop);
+  loop.append(drawing);
+}
+/// El dibujo `old`, quieto, se va a la vez que entra `now`.
+function blend(now, old) {
+  for (const copy of now.parentElement.querySelectorAll('.still')) copy.remove();
+  old.classList.add('still');
+  now.after(old);
+  const how = { duration: 650, easing: 'ease-in-out' };
+  now.animate({ opacity: [0, 1] }, how);
+  old.animate({ opacity: [1, 0] }, { ...how, fill: 'forwards' }).finished.then(() => old.remove(), () => old.remove());
+}
+const moves = scene => scene.getAnimations({ subtree: true }).filter(move => move instanceof CSSAnimation);
+function rewind(scene) { for (const move of moves(scene)) { move.currentTime = 0; move.play(); } }
+function play(scene, order = scenes.indexOf(scene)) {
+  clearTimeout(timers.get(scene));
+  scene.classList.add('play');
+  const left = Math.max(0, ...moves(scene).map(move => move.effect.getComputedTiming().endTime - (move.currentTime ?? 0)));
+  // No todas a la vez: cada una espera algo distinto.
+  timers.set(scene, setTimeout(() => {
+    if (!visible.has(scene) || document.hidden) return;
+    const drawing = scene.querySelector('svg'), old = drawing.cloneNode(true);
+    rewind(scene);
+    blend(drawing, old);
+    play(scene, order);
+  }, left + 2200 + order % 3 * 600));
+}
+function stop(scene) { clearTimeout(timers.get(scene)); scene.classList.remove('play'); }
+const breeze = document.querySelector('.breeze');
 const seen = new IntersectionObserver(entries => {
   for (const { isIntersecting, target } of entries) {
-    if (!isIntersecting) continue;
-    seen.unobserve(target);
-    if (target.classList.contains('stage')) { if (!calm) show(options[0]); } else target.classList.add('play');
+    if (target === breeze) { if (isIntersecting) { breeze.classList.add('play'); seen.unobserve(breeze); } continue; }
+    if (target === stage) { isStageSeen = isIntersecting; if (calm) continue; if (isIntersecting) { if (!isSliding) show(pressed()); } else { cancelAnimationFrame(frame); clearTimeout(pause); } continue; }
+    if (isIntersecting) { visible.add(target); if (!calm) play(target); } else { visible.delete(target); stop(target); }
   }
-}, { threshold: .55 });
-for (const item of [...scenes, svg.parentElement, document.querySelector('.breeze')]) seen.observe(item);
-function replay(scene) { for (const move of scene.getAnimations({ subtree: true })) { move.currentTime = 0; move.play(); } }
-for (const scene of scenes) scene.addEventListener('pointerenter', () => {
-  const moves = scene.getAnimations({ subtree: true });
-  if (moves.length && moves.every(move => move.playState === 'finished')) replay(scene);
+}, { threshold: .4 });
+const stage = document.querySelector('.stage'), pressed = () => options.find(option => option.getAttribute('aria-pressed') === 'true') ?? options[0];
+for (const item of [...scenes, stage, breeze]) seen.observe(item);
+document.addEventListener('visibilitychange', () => {
+  if (calm || document.hidden) return;
+  for (const scene of visible) play(scene);
+  if (isStageSeen && !isSliding) again(pressed(), 400);
 });
 
 const tabs = [...document.querySelectorAll('[role=tab]')];
@@ -135,7 +179,7 @@ function open(tab) {
     document.querySelector(`[data-for=${name}]`).hidden = !isOpen;
   }
   const panel = document.getElementById(tab.getAttribute('aria-controls'));
-  if (panel.classList.contains('scene')) { panel.classList.add('play'); replay(panel); }
+  if (panel.classList.contains('scene') && !calm) { rewind(panel); visible.add(panel); play(panel); }
 }
 for (const [index, tab] of tabs.entries()) {
   tab.addEventListener('click', () => open(tab));
@@ -149,8 +193,28 @@ for (const [index, tab] of tabs.entries()) {
   });
 }
 
-const themes = [...document.querySelectorAll('[data-pick]')];
-for (const button of themes) button.addEventListener('click', () => {
-  document.documentElement.dataset.theme = button.dataset.pick;
-  for (const other of themes) other.setAttribute('aria-pressed', other === button);
+const themes = [...document.querySelectorAll('[data-pick]')], shots = [...document.querySelectorAll('.shots source, .shots img')];
+/// Las capturas de ese tema, ya cargadas: así no se ve un hueco al cambiarlas.
+async function ready(theme) {
+  const isLight = matchMedia('(prefers-color-scheme: light)').matches;
+  await Promise.all([...document.querySelectorAll('.shots picture')].map(picture => {
+    const image = new Image();
+    image.src = other(isLight ? picture.firstElementChild.srcset : picture.lastElementChild.getAttribute('src'), theme);
+    return image.decode().catch(() => {});
+  }));
+}
+const other = (path, theme) => path.replace(/-[a-z]+-(light|dark)\.webp$/, `-${theme}-$1.webp`);
+let chosen = 'brisa';
+function wear(theme) {
+  document.documentElement.dataset.theme = theme;
+  for (const item of document.querySelectorAll('[data-follows]')) item.dataset.theme = theme;
+  for (const shot of shots) { const kind = shot.localName === 'img' ? 'src' : 'srcset'; shot.setAttribute(kind, other(shot.getAttribute(kind), theme)); }
+}
+for (const button of themes) button.addEventListener('click', async () => {
+  const theme = chosen = button.dataset.pick;
+  for (const one of themes) one.setAttribute('aria-pressed', one === button);
+  await Promise.race([ready(theme), new Promise(done => setTimeout(done, 700))]);
+  // Si mientras cargaban se ha elegido otro, vale el último.
+  if (theme !== chosen) return;
+  if (calm || !document.startViewTransition) wear(theme); else document.startViewTransition(() => wear(theme));
 });

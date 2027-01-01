@@ -57,7 +57,7 @@ def scenes(es):
     for i,icon in reversed(list(enumerate(icons))):
         was=7 if i==0 else i-1; dx,dy=(was%4-i%4)*92,(was//4-i//4)*100; on=i in (0,2,3,6)
         menu+=f'<g class="file" style="--x:{dx}px;--y:{dy}px;--t:0deg;--i:{0 if i==0 else 2};--ic:{"var(--g)" if on else "#fff"}"><g transform="translate({66+i%4*92} {58+i//4*100}) scale(1.5)"><rect width="48" height="48" rx="13" fill="{"var(--a)" if on else "var(--chip)"}"/>{icon}</g>{hand if i==0 else ""}</g>'
-    return [('brisa','xMidYMid',clean),('atardecer','xMidYMid','<g transform="translate(0 -44)">'+fold+'</g>'),('lavanda','xMaxYMid',notes),('oceano','xMaxYMid',pocket),('atardecer','xMaxYMid',clips),('bosque','xMidYMid',windows),('brisa','xMidYMid',menu),('grafito','xMidYMid',lock)]
+    return [('xMidYMid',clean),('xMidYMid','<g transform="translate(0 -44)">'+fold+'</g>'),('xMaxYMid',notes),('xMaxYMid',pocket),('xMaxYMid',clips),('xMidYMid',windows),('xMidYMid',menu),('xMidYMid',lock)]
 
 def mouse():
     # Con la mano: el ratón va a la derecha y entra el escritorio de la izquierda. En reposo se ve el final.
@@ -69,13 +69,15 @@ def page(L):
     sl=lambda cls,kind,lab,now,mx,ori:f'<div class="edge {cls}" data-kind="{kind}" role="slider" tabindex="0" aria-label="{lab}" aria-valuemin="{1 if kind=="song" else 0}" aria-valuemax="{mx}" aria-valuenow="{now}" aria-orientation="{ori}"><span>{lab}</span></div>'
     li=lambda x:''.join(f'<li>{i}</li>' for i in x)
     facts=lambda x:''.join(f'\n        <div><h3>{a}</h3><p>{b}</p></div>' for a,b in x)
-    dl=lambda x:''.join(f'\n        <div class="tool"><dt>{a}</dt><dd>{b}</dd><div class="scene" data-theme="{t}" aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet">{d}</svg></div></div>' for (a,b),(t,r,d) in zip(x,scenes(es)))
+    dl=lambda x:''.join(f'\n        <div class="tool"><dt>{a}</dt><dd>{b}</dd><div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet">{d}</svg></div></div>' for (a,b),(r,d) in zip(x,scenes(es)))
     every=''.join(f'\n        <div><h3>{t}</h3><dl>'+''.join(f'<div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="{ICONS[k]}"/></svg>{a}</dt><dd>{b}</dd></div>' for k,a,b in x)+'</dl></div>' for t,x in L['every'])
     drawn=dict(zip(('clean','organize','notes'),scenes(es)))
     def panel(k,n):
-        t,r,d=drawn[k]
-        return f'<div class="panel scene" role="tabpanel" id="panel-{k}" aria-labelledby="tab-{k}" data-theme="{t}"{"" if n==0 else " hidden"}><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet" aria-hidden="true">{d}</svg></div>'
+        r,d=drawn[k]
+        return f'<div class="panel scene" role="tabpanel" id="panel-{k}" aria-labelledby="tab-{k}" data-theme="brisa" data-follows{"" if n==0 else " hidden"}><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet" aria-hidden="true">{d}</svg></div>'
     opts=lambda x,k:''.join(f'<li><button type="button" data-{k}="{i}" aria-pressed="false">{t}</button></li>' for i,t in zip(L['ids'][k],x))
+    # Las capturas, en claro u oscuro según el Mac; escenas.js cambia el tema en la dirección.
+    shot=lambda k,w,h,alt:f'<picture><source srcset="{p}imagenes/temas/{k}-{L["lang"]}-brisa-light.webp" media="(prefers-color-scheme: light)"><img src="{p}imagenes/temas/{k}-{L["lang"]}-brisa-dark.webp" width="{w}" height="{h}" loading="lazy" alt="{alt}"></picture>'
     gust='<svg viewBox="0 0 1024 1024" aria-hidden="true"><path d="M-80 585H660A171 171 0 1 0 499.3 355.5" stroke="var(--a)" stroke-width="118"/><path d="M-80 750H381A82 82 0 1 1 304 860" stroke="var(--r)" stroke-width="73"/></svg>'
     return f'''<!doctype html>
 <html lang="{L['lang']}">
@@ -118,12 +120,12 @@ def page(L):
         <div class="tabs" role="tablist" aria-label="{L['show']}">{''.join(f'<button type="button" role="tab" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if n==0 else "false"}"{"" if n==0 else " tabindex=-1"}>{t}</button>' for n,(k,t) in enumerate(zip(HERO,L['tabs'])))}</div>
         {panel('clean',0)}
         {panel('organize',1)}
-        <div class="panel" role="tabpanel" id="panel-edges" aria-labelledby="tab-edges" hidden>
+        <div class="panel" data-theme="brisa" data-follows role="tabpanel" id="panel-edges" aria-labelledby="tab-edges" hidden>
           <div class="player" data-song="0">
             <svg class="gust" viewBox="20 110 880 880" aria-hidden="true"><path pathLength="1" stroke="var(--one)" stroke-width="86" d="M120 585H660A171 171 0 1 0 499.3 355.5"/><path pathLength="1" stroke="var(--two)" stroke-width="54" d="M120 750H381A82 82 0 1 1 304 860"/></svg>
             <div class="film" aria-hidden="true"><strong></strong><span>0:00</span><i><b></b></i></div>
             <div class="dim"></div>
-            <div class="hud" aria-hidden="true"><div><span></span><b></b></div><svg viewBox="0 0 230 48"><path d="M10 40H220" fill="none" stroke="#1d4a50" stroke-width="7" stroke-linecap="round"/><path class="level" fill="none" stroke="#5ce6d0" stroke-width="7" stroke-linecap="round"/></svg></div>
+            <div class="hud" aria-hidden="true"><div><span></span><b></b></div><svg viewBox="0 0 230 48"><path d="M10 40H220" fill="none" stroke="var(--chip)" stroke-width="7" stroke-linecap="round"/><path class="level" fill="none" stroke="var(--a)" stroke-width="7" stroke-linecap="round"/></svg></div>
           </div>
           <div class="pad" role="group" aria-label="{L['pad']}" data-songs="{'|'.join(L['songs'])}">
             {sl('h top-e','volume',L['e'][0],60,100,'horizontal')}
@@ -144,7 +146,7 @@ def page(L):
       <h2>{L['h2a']}</h2>
       <p class="intro">{L['ia']}</p>
       <div class="explorer">
-        <div class="stage" data-theme="brisa"><svg viewBox="0 0 600 440" role="img" aria-label="{L['stage']}"></svg></div>
+        <div class="stage" data-theme="brisa" data-follows><svg viewBox="0 0 600 440" role="img" aria-label="{L['stage']}"></svg></div>
         <div class="options">
           <h3>{L['slide']}</h3><ul>{opts(L['slides'],'slide')}</ul>
           <h3>{L['tap']}</h3><ul>{opts(L['taps'],'tap')}</ul>
@@ -153,7 +155,7 @@ def page(L):
       <div class="facts">{facts(L['facts'])}
       </div>
       <div class="mouse">
-        <div class="scene" data-theme="lavanda" aria-hidden="true"><svg viewBox="0 0 480 300">{mouse()}</svg></div>
+        <div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300">{mouse()}</svg></div>
         <div><h3>{L['h3m']}</h3><p>{L['im']}</p><ul>{li(L['ways'])}</ul></div>
       </div>
     </div>
@@ -183,7 +185,7 @@ def page(L):
       <h2>{L['h2t']}</h2>
       <p class="intro">{L['it']}</p>
       <div class="themes" role="group" aria-label="{L['h2t']}">{''.join(f'<button type="button" data-theme="{i}" data-pick="{i}" aria-pressed="{"true" if i=="brisa" else "false"}"><span>{gust}</span>{t}</button>' for i,t in zip(THEMES,L['themes']))}</div>
-      <div class="shots"><img src="{p}imagenes/{L['home']}" width="2000" height="1440" loading="lazy" alt="{L['alt1']}"><img src="{p}imagenes/{L['bar']}" width="680" height="1048" loading="lazy" alt="{L['alt2']}"></div>
+      <div class="shots">{shot('home',2000,1440,L['alt1'])}{shot('menu',680,1048,L['alt2'])}</div>
     </div>
   </section>
 
