@@ -12,7 +12,7 @@ Paste something you copied and set a timer from a trackpad edge, and gestures th
 - To change your mind in either, slide all the way back, move your finger away from the edge or press Esc.
 
 ### Changed
-- Moving in from an edge (experimental) tells the gesture from moving the pointer by how your finger lifts: still moving, or after slowing down. It accepts a less straight line, lets your finger rest on the edge for a moment first, and puts the pointer back where it was.
+- Moving in from an edge (experimental) tells the gesture from moving the pointer by how your finger lifts: still moving, or after slowing down. It accepts a less straight line, lets your finger rest on the edge for a moment first, and the pointer no longer travels with your finger: it’s hidden for that instant and comes back where it was.
 - Sliding along an edge no longer stops halfway if your finger drifts in a little.
 - While you slide, Brisa only puts the pointer back when it’s needed instead of at every movement, which was the most expensive part of the gesture.
 

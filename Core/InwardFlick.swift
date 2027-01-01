@@ -12,6 +12,8 @@ struct InwardFlick {
         var drift = 0.025, driftRatio = 0.35
         /// Parte de su mayor velocidad que conserva al levantarse. Al llevar el puntero a un sitio, el dedo frena antes.
         var liftSpeed = 0.5
+        /// Más despacio, en altos por segundo, ni se parece.
+        var likelySpeed = 1.5
     }
     private static let width = 1.6
 
@@ -30,6 +32,12 @@ struct InwardFlick {
     private let edges: [EdgeSlide.Edge], limits: Limits
 
     init(edges: some Sequence<EdgeSlide.Edge>, limits: Limits = .init()) { (self.edges, self.limits) = (EdgeSlide.Edge.allCases.filter(Set(edges).contains), limits) }
+
+    /// Por ahora va como el gesto: entra deprisa y sin frenar.
+    var isLikely: Bool {
+        guard case .moving(let path) = state else { return false }
+        return path.isMoving && path.speed >= max(limits.likelySpeed, path.topSpeed * limits.liftSpeed)
+    }
 
     /// Devuelve el borde al levantar el dedo. `canStart` solo se consulta cuando un dedo se apoya en uno.
     mutating func update(_ touches: [EdgeSlide.Touch], at time: TimeInterval, canStart: () -> Bool) -> EdgeSlide.Edge? {

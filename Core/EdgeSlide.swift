@@ -137,6 +137,8 @@ final class EdgeControl: Sendable {
         /// Dónde estaba al apoyar el dedo que puede ir hacia dentro.
         var flickStart = CGPoint.zero
         var heldAt = -TimeInterval.infinity
+        enum Cover { case ready, on, spent }
+        var cover = Cover.ready
         /// Lo que va una vez por gesto ya se ha hecho.
         var isSpent = false
         var picksWindow = false
@@ -158,6 +160,8 @@ final class EdgeControl: Sendable {
     private let isNatural: @Sendable () -> Bool
     /// Con `nil`, vuelve a soltarlo.
     private let hold: @Sendable (CGPoint?) -> Void
+    /// Esconde el puntero o lo vuelve a enseñar.
+    private let cover: @Sendable (Bool) -> Void
     enum Vibration { case step, end }
     /// Se nota en el dedo a cada paso; nulo si no se quiere.
     private let vibrate: (@Sendable (Vibration) -> Void)?
@@ -165,11 +169,12 @@ final class EdgeControl: Sendable {
     init(_ actions: EdgeActions = .sides, canStart: @escaping @Sendable () -> Bool = EdgeControl.isFree, press: @escaping @Sendable (Key) -> Void = { EdgeControl.post($0) },
          pressFine: @escaping @Sendable (Key) -> Void = { EdgeControl.post($0, isFine: true) }, isFine: @escaping @Sendable () -> Bool = EdgeControl.isOptionDown,
          perform: @escaping @Sendable (Command) -> Void = { _ in }, hold: @escaping @Sendable (CGPoint?) -> Void = EdgeControl.holdPointer,
-         isNatural: @escaping @Sendable () -> Bool = { EdgeControl.isNatural() }, pointer: @escaping @Sendable () -> CGPoint = { CGEvent(source: nil)?.location ?? .zero }, vibrate: (@Sendable (Vibration) -> Void)? = nil) {
+         isNatural: @escaping @Sendable () -> Bool = { EdgeControl.isNatural() }, pointer: @escaping @Sendable () -> CGPoint = { CGEvent(source: nil)?.location ?? .zero },
+         cover: @escaping @Sendable (Bool) -> Void = PointerCover.set, vibrate: (@Sendable (Vibration) -> Void)? = nil) {
         let first = actions.resolved(for: nil)
         state = Mutex(State(actions: first, slide: EdgeSlide(edges: first.edges.keys, steps: first.steps), flick: InwardFlick(edges: actions.flicks.keys)))
         corners = CornerWatch(active: Set(first.corners.keys))
-        (self.pressFine, self.isFine, self.isNatural, self.pointer) = (pressFine, isFine, isNatural, pointer)
+        (self.pressFine, self.isFine, self.isNatural, self.pointer, self.cover) = (pressFine, isFine, isNatural, pointer, cover)
         (self.all, self.canStart, self.press, self.perform, self.hold, self.vibrate) = (actions, canStart, press, perform, hold, vibrate)
     }
 
@@ -213,11 +218,19 @@ final class EdgeControl: Sendable {
                 return !(touches.first.map(corners.contains) ?? false) && isFree()
             }
             state.flickStart = start
+            // Una vez por gesto: que no parpadee. Si no era, reaparece donde lo haya llevado el dedo.
+            if touches.isEmpty {
+                if state.cover == .on, edge == nil { cover(false) }
+                state.cover = .ready
+            }
+            else if state.cover == .ready, state.flick.isLikely { state.cover = .on; cover(true) }
+            else if state.cover == .on, !state.flick.isLikely { state.cover = .spent; cover(false) }
             return edge.map { ($0, start) }
         }), let action = actions.flicks[edge] {
             // El puntero se ha ido con el dedo: vuelve a donde estaba.
             hold(start)
             hold(nil)
+            cover(false)
             tapped(action)
             vibrate?(.step)
             vibrate?(.end)

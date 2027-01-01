@@ -863,6 +863,24 @@ final class UtilitiesTests: XCTestCase {
         control.touchesChanged([], at: 1)
     }
 
+    /// No se ve al puntero ir y volver, y nunca se queda escondido.
+    func testThePointerIsHiddenOnlyWhileItLooksLikeAFlick() {
+        let seen = Mutex<[String]>([])
+        let control = EdgeControl(.init(flicks: [.left: .notes]), canStart: { true }, press: { _ in }, isFine: { false }, perform: { _ in seen.withLock { $0.append("notas") } },
+                                  hold: { point in if point != nil { seen.withLock { $0.append("vuelve") } } }, pointer: { .zero }, cover: { hides in seen.withLock { $0.append(hides ? "esconde" : "enseña") } })
+        func run(_ xs: [Double], every: Double) -> [String] {
+            seen.withLock { $0 = [] }
+            for (index, x) in xs.enumerated() { control.touchesChanged([.init(id: 1, x: x, y: 0.5)], at: Double(index) * every) }
+            control.touchesChanged([], at: Double(xs.count) * every)
+            return seen.withLock { $0 }
+        }
+        let steady = [0.01, 0.06, 0.14, 0.22, 0.3]
+        XCTAssertEqual(run(steady, every: 0.02), ["esconde", "vuelve", "enseña", "notas"], "Reaparece ya en su sitio")
+        XCTAssertEqual(run(steady + [0.302, 0.303, 0.303, 0.303, 0.303], every: 0.02), ["esconde", "enseña"], "Frena: era el puntero")
+        XCTAssertEqual(run(Array(steady.prefix(2)), every: 0.02), ["esconde", "enseña"], "Se queda corto")
+        XCTAssertEqual(run((0..<40).map { 0.01 + Double($0) * 0.005 }, every: 0.02), [], "Despacio ni se esconde")
+    }
+
     func testAnInwardFlickPutsThePointerBackAndAsksOnce() {
         let held = Mutex<[CGPoint?]>([]), asked = Mutex(0)
         let control = EdgeControl(.init(edges: [.left: .volume], corners: [.topRight: .mute], flicks: [.left: .notes]), canStart: { asked.withLock { $0 += 1 }; return true }, press: { _ in },
