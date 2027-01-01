@@ -28,13 +28,15 @@ import SwiftUI
         let pointer = NSEvent.mouseLocation
     }
 
-    private enum HotKey: UInt32 { case forward = 1, backward }
+    private enum HotKey: UInt32 { case forward = 1, backward, cancel }
     /// Un toque rápido cambia a la anterior sin que llegue a verse el panel.
     private static let showDelay = 0.05
 
     let model = Model()
     private var shortcut: SwitchShortcut?
     private var hotKeys: [EventHotKeyRef] = []
+    /// Esc, solo mientras dura el gesto: cancela también antes de que salga el panel.
+    private var cancelKeys: [EventHotKeyRef] = []
     private var handler: EventHandlerRef?
     private var session: Session?
     private var recent = RecentWindows()
@@ -86,12 +88,14 @@ import SwiftUI
     }
 
     private func register(_ shortcut: SwitchShortcut, _ key: HotKey) -> Bool {
-        var reference: EventHotKeyRef?
-        let modifiers = shortcut.carbonModifiers | (key == .backward ? shiftKey : 0)
-        let id = EventHotKeyID(signature: 0x4252_5341, id: key.rawValue)
-        guard RegisterEventHotKey(UInt32(shortcut.keyCode), UInt32(modifiers), id, GetEventDispatcherTarget(), 0, &reference) == noErr, let reference else { return false }
+        guard let reference = hotKey(shortcut.keyCode, shortcut.carbonModifiers | (key == .backward ? shiftKey : 0), key) else { return false }
         hotKeys.append(reference)
         return true
+    }
+    private func hotKey(_ code: UInt16, _ modifiers: Int, _ key: HotKey) -> EventHotKeyRef? {
+        var reference: EventHotKeyRef?
+        let id = EventHotKeyID(signature: 0x4252_5341, id: key.rawValue)
+        return RegisterEventHotKey(UInt32(code), UInt32(modifiers), id, GetEventDispatcherTarget(), 0, &reference) == noErr ? reference : nil
     }
 
     private func installHandler() {
@@ -105,7 +109,10 @@ import SwiftUI
             let isDown = GetEventKind(event) == UInt32(kEventHotKeyPressed), address = UInt(bitPattern: info)
             MainActor.assumeIsolated {
                 let switcher = Unmanaged<WindowSwitcher>.fromOpaque(UnsafeRawPointer(bitPattern: address)!).takeUnretainedValue()
-                if isDown { switcher.pressed(key == .forward ? 1 : -1) } else { switcher.stopRepeating() }
+                switch key {
+                case .cancel: if isDown { switcher.end() }
+                case .forward, .backward: if isDown { switcher.pressed(key == .forward ? 1 : -1) } else { switcher.stopRepeating() }
+                }
             }
             return noErr
         }, types.count, types, Unmanaged.passUnretained(self).toOpaque(), &handler)
@@ -153,7 +160,11 @@ import SwiftUI
     private func begin(isSlide: Bool = false) {
         let new = Session(pending: 0, isSlide: isSlide)
         session = new
-        if !isSlide { watchRelease() }
+        if !isSlide {
+            watchRelease()
+            // Con Mayúsculas, si se iba hacia atrás.
+            if let held = shortcut?.carbonModifiers { cancelKeys = [held, held | shiftKey].compactMap { hotKey(UInt16(kVK_Escape), $0, .cancel) } }
+        }
         let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         let apps = Dictionary(running.map { ($0.processIdentifier, $0.localizedName ?? "") }) { first, _ in first }
         let own = NSApp.windows.filter { $0.canBecomeMain && $0.isMiniaturized }
@@ -273,6 +284,8 @@ import SwiftUI
     /// Cierra el panel sin cambiar de ventana y lo suelta. Solo quedan las imágenes de las ventanas más recientes.
     private func end() {
         session = nil
+        cancelKeys.forEach { UnregisterEventHotKey($0) }
+        cancelKeys = []
         watch?.invalidate()
         watch = nil
         releaseMonitors.forEach(NSEvent.removeMonitor)
