@@ -2,14 +2,15 @@ import Foundation
 
 /// Lo que hace cada borde y cada esquina del trackpad. Lo que no está, está apagado.
 struct EdgeActions: Equatable, Sendable {
-    /// Al deslizar. Cambiar de canción y de escritorio van una vez por gesto; con las ventanas se elige al levantar el dedo; las demás avanzan con él.
+    /// Al deslizar. Cambiar de canción y de escritorio van una vez por gesto; con las ventanas, lo copiado y el temporizador se elige al levantar el dedo; las demás avanzan con él.
     enum Slide: String, CaseIterable, Sendable {
-        case volume, brightness, keyboardLight, seek, track, tabs, windows, desktop, scroll, undo, cursor
+        case volume, brightness, keyboardLight, seek, track, tabs, windows, desktop, scroll, undo, cursor, clips, timer
         /// Lo que hay que deslizar para cada paso, de 0 a 1. Pasarse de pestaña molesta más que pasarse de volumen.
         fileprivate var step: Double {
             switch self {
             case .tabs, .undo: 0.08
-            case .cursor: 0.03
+            // Lo copiado, las 30 cosas en un borde.
+            case .cursor, .clips: 0.03
             default: EdgeSlide.step
             }
         }

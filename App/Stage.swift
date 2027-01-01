@@ -342,6 +342,24 @@ import SwiftUI
                     inside.figure(piece.0, piece.1, piece.2, piece.3 * mix(0.7, 1, shown), opacity: shown)
                 }
             } }
+        case .clips:
+            let place = (slide * 5).rounded(), pasted = eased(0.9, 0.97)
+            main { inside in
+                inside.moved(31, 14).article()
+                inside.box(31, 14, 112 * pasted, 15, 3, theme.accent, opacity: 0.4)
+            }
+            moved(0, opacity: 1 - eased(0.88, 0.93)).clipStrip(at: place)
+        case .timer:
+            documentWindow()
+            box(72, 46, 96, 54, 12, theme.bar)
+            ring(72, 46, 96, 54, 12, theme.line.opacity(0.3), line: 0.8)
+            context.stroke(Path { $0.addArc(center: CGPoint(x: 99, y: 73), radius: 15, startAngle: .zero, endAngle: .degrees(360), clockwise: false) }, with: .color(theme.line.opacity(0.25)), lineWidth: 5)
+            context.stroke(Path { $0.addArc(center: CGPoint(x: 99, y: 73), radius: 15, startAngle: .degrees(-90), endAngle: .degrees(-90 + 300 * slide), clockwise: false) },
+                           with: .color(theme.accent), style: StrokeStyle(lineWidth: 5, lineCap: .round))
+            symbol("timer", 99, 73, size: 11, theme.line)
+            // Como si subieran los minutos: la barra crece con el dedo.
+            box(123, 64, mix(8, 34, slide), 8, 3, theme.line)
+            box(123, 77, 26, 4, 2, theme.line, opacity: 0.5)
         case .cursor:
             main { inside in
                 inside.lines(20, 22, [90, 70], height: 4, opacity: 1)
@@ -350,6 +368,20 @@ import SwiftUI
                 for letter in 0..<columns { inside.lines(20 + Double(letter) * 15, 41, Array(repeating: 11, count: rows), step: 13, height: 5, opacity: 0.7) }
                 inside.box(17 + column * 15, 37.5 + row * 13, 2.4, 12, 1, theme.accent)
             }
+        }
+    }
+
+    /// Lo copiado: una ficha grande entre las demás, que son tiras.
+    private func clipStrip(at place: Double) {
+        box(30, 42, 180, 66, 10, theme.bar)
+        ring(30, 42, 180, 66, 10, theme.line.opacity(0.3), line: 0.8)
+        let tints: [Note.Tint] = [.blue, .amber, .green, .blue, .amber, .green]
+        var x = 42.0
+        for (index, tint) in tints.enumerated() {
+            let isChosen = Double(index) == place, width = isChosen ? 76.0 : 11
+            box(x, isChosen ? 51 : 56, width, isChosen ? 48 : 38, isChosen ? 6 : 3, theme.color(tint))
+            if isChosen { for (row, length) in [48.0, 56, 34].enumerated() { box(x + 10, 62 + Double(row) * 10, length, 4.5, 2, .white, opacity: 0.85) } }
+            x += width + 5
         }
     }
 

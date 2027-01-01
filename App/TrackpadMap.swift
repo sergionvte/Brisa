@@ -40,6 +40,8 @@ extension EdgeActions.Slide: TrackpadAction {
         case .scroll: String(localized: "Recorrer la página")
         case .undo: String(localized: "Deshacer y rehacer")
         case .cursor: String(localized: "Mover el cursor del texto")
+        case .clips: String(localized: "Pegar algo copiado")
+        case .timer: String(localized: "Poner un temporizador")
         }
     }
     var symbol: String {
@@ -55,6 +57,8 @@ extension EdgeActions.Slide: TrackpadAction {
         case .scroll: "arrow.up.and.down.text.horizontal"
         case .undo: "arrow.uturn.backward"
         case .cursor: "character.cursor.ibeam"
+        case .clips: "clipboard"
+        case .timer: "timer"
         }
     }
 }

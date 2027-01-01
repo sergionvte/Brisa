@@ -248,6 +248,10 @@ private struct UtilityOptions: View {
             if edges.contains(.keyboardLight) { note(String(localized: "Con mucha luz en la habitación, macOS apaga la del teclado y no deja cambiarla.")) }
             if edges.contains(.seek) { note(String(localized: "Adelantar va de 5 en 5 segundos y mueve lo que salga en «Ahora suena». Con Música o Spotify, macOS puede pedir permiso la primera vez. Otras apps pueden no permitirlo.")) }
             if edges.contains(.windows) { note(String(localized: "Al deslizar recorres las ventanas; al levantar el dedo vas a la elegida.")) }
+            if edges.contains(.clips) { note(String(localized: "Desliza para recorrer lo que has copiado; al levantar el dedo se pega donde estés escribiendo.")) }
+            if edges.contains(.clips) && !utilities.clipboard { note(String(localized: "Para pegar algo copiado, enciende también Historial del portapapeles.")) }
+            if edges.contains(.timer) { note(String(localized: "El temporizador empieza al levantar el dedo. Lo que queda se ve en la barra de menús, y se pierde si sales de Brisa.")) }
+            if !edges.isDisjoint(with: [.clips, .timer]) { note(String(localized: "Si te arrepientes, vuelve atrás del todo, aparta el dedo del borde o pulsa Esc.")) }
             if !utilities.edgeNotes && !utilities.edgeActions.taps.union(utilities.edgeActions.flicks.values).isDisjoint(with: [.notes]) { note(String(localized: "Para ver las notas, enciende también Notas.")) }
             if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Para deslizar por el borde, empieza fuera de la esquina.")) }
             if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.")) }

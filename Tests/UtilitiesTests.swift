@@ -512,6 +512,9 @@ final class UtilitiesTests: XCTestCase {
         func top(_ action: EdgeActions.Slide) -> ([EdgeControl.Command], [EdgeControl.Key]) { run(.init(edges: [.top: action]), long[0], long[1], long[2], long[3]) }
         XCTAssertEqual(top(.seek).0, [.seek(1), .seek(2), .seek(-2)])
         XCTAssertEqual(top(.windows).0, [.windows(1), .windows(2), .windows(-2), .windowsEnd])
+        XCTAssertEqual(top(.timer).0, [.timer(1), .timer(2), .timer(-2), .pickEnd(isLifted: true)])
+        XCTAssertEqual(top(.clips).0, [.clips(1), .clips(3), .clips(-3), .pickEnd(isLifted: true)])
+        XCTAssertEqual(run(.init(edges: [.top: .clips]), (0.2, 0.99), (0.3, 0.99), (0.3, 0.7)).0, [.clips(1), .pickEnd(isLifted: false)], "Apartarse del borde es arrepentirse")
         XCTAssertEqual(top(.desktop).0, [.desktop(1)], "Una vez por gesto")
         XCTAssertEqual(top(.track).1, [.next], "Una vez por gesto")
         XCTAssertEqual(run(.init(edges: [.left: .track]), (0.01, 0.6), (0.01, 0.4)).1, [.previous])
@@ -540,6 +543,50 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(points(run(.scroll, isNatural: true, path)), -1800, accuracy: 1)
         XCTAssertEqual(points(run(.scroll, speed: .fast, path)), -2880, accuracy: 1)
         XCTAssertTrue(run(.scroll, on: .right, [0.2, 0.22]).isEmpty, "Un roce no desplaza")
+    }
+
+    /// Hacia donde se empieza es avanzar; volver del todo es no elegir.
+    func testPickingWorksFromEitherEndAndCanBeUndone() {
+        for way in [1, -1] {
+            var pick = EdgePick(count: 5)
+            XCTAssertEqual(pick.way, 0)
+            pick.move(way)
+            XCTAssertEqual(pick.chosen, 0, "El primer paso enseña lo primero")
+            pick.move(3 * way)
+            XCTAssertEqual(pick.chosen, 3)
+            pick.move(9 * way)
+            XCTAssertEqual(pick.chosen, 4, "No se sale por el final")
+            pick.move(-way)
+            XCTAssertEqual(pick.chosen, 3, "Al volver responde enseguida")
+            pick.move(-9 * way)
+            XCTAssertNil(pick.chosen)
+            pick.move(way)
+            XCTAssertEqual(pick.chosen, 0)
+        }
+        var none = EdgePick(count: 0)
+        none.move(4)
+        XCTAssertNil(none.chosen)
+    }
+
+    @MainActor func testCountdownCountsMinutesAndEndsOnce() async throws {
+        let now = Date.now
+        XCTAssertEqual([0.0, 1, 60, 61, 480].map { Countdown.minutes(until: now + $0, from: now) }, [0, 1, 1, 2, 8])
+        XCTAssertEqual(Countdown.choices, Countdown.choices.sorted())
+        XCTAssertTrue(Countdown.text(90, locale: Locale(identifier: "es_ES")).contains("30"))
+        let countdown = Countdown()
+        var ended: [Int] = []
+        countdown.finished = { ended.append($0) }
+        countdown.start(seconds: 0.2, minutes: 1)
+        XCTAssertEqual(countdown.minutesLeft, 1)
+        // Uno nuevo sustituye al anterior, y quitado no suena.
+        countdown.start(seconds: 0.3, minutes: 2)
+        try await Task.sleep(for: .seconds(0.8))
+        XCTAssertEqual(ended, [2])
+        XCTAssertNil(countdown.end)
+        countdown.start(seconds: 0.2, minutes: 3)
+        countdown.stop()
+        try await Task.sleep(for: .seconds(0.5))
+        XCTAssertEqual(ended, [2])
     }
 
     func testSpeedChangesTheStepAndOptionMakesItFine() {
@@ -589,6 +636,8 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual(keys { Shortcuts.cursor(1, byLines: false, post: post); Shortcuts.cursor(-1, byLines: false, post: post) }, [124, 123])
         XCTAssertEqual(keys { Shortcuts.cursor(1, byLines: true, post: post); Shortcuts.cursor(-1, byLines: true, post: post) }, [126, 125])
         XCTAssertEqual(sent.last?.flags, [])
+        XCTAssertEqual(keys { Shortcuts.paste(post: post) }, [Int64(Shortcuts.key(for: "v") ?? 9)])
+        XCTAssertEqual(sent.last?.flags, .maskCommand)
         var points: [Int64] = []
         Shortcuts.scroll(-12) { points.append($0.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)) }
         Shortcuts.scroll(0) { points.append($0.getIntegerValueField(.scrollWheelEventPointDeltaAxis1)) }

@@ -59,6 +59,8 @@ struct EdgeSlide {
     private let edges: [Edge], steps: [Edge: Double]
     /// Lo recorrido en el último movimiento, sin esperar a completar un paso.
     private(set) var advance = 0.0
+    /// Si lo último acabó al levantar el dedo, y no por apartarse o apoyar otro.
+    private(set) var isLifted = false
     private var last = 0.0
 
     /// `steps` cambia lo que mide el paso en algún borde.
@@ -99,7 +101,10 @@ struct EdgeSlide {
 
     private mutating func finish(_ next: State) -> Output {
         defer { state = next }
-        if case .sliding = state { return .end }
+        if case .sliding = state {
+            if case .idle = next { isLifted = true } else { isLifted = false }
+            return .end
+        }
         return .none
     }
 }
@@ -113,6 +118,7 @@ final class EdgeControl: Sendable {
     enum Command: Equatable, Sendable {
         case seek(Int), desktop(Int), windows(Int), windowsEnd, lastWindow, missionControl, lockScreen, notes
         case tabs(Int), undo(Int), cursor(Int, byLines: Bool)
+        case clips(Int), timer(Int), pickEnd(isLifted: Bool)
         /// En puntos; positivo sube.
         case scroll(Int)
     }
@@ -129,6 +135,8 @@ final class EdgeControl: Sendable {
         /// Lo que va una vez por gesto ya se ha hecho.
         var isSpent = false
         var picksWindow = false
+        /// Algo que se hace al levantar el dedo, y solo entonces.
+        var picks = false
         /// Lo que queda por desplazar y no llega a un punto.
         var scrollRest = 0.0
     }
@@ -207,7 +215,8 @@ final class EdgeControl: Sendable {
             case .end:
                 hold(nil)
                 if state.picksWindow { perform(.windowsEnd) }
-                (state.isSpent, state.picksWindow, state.scrollRest) = (false, false, 0)
+                if state.picks { perform(.pickEnd(isLifted: state.slide.isLifted)) }
+                (state.isSpent, state.picksWindow, state.picks, state.scrollRest) = (false, false, false, 0)
                 vibrate?(.end)
             case .slide(let edge, let steps):
                 hold(pointer)
@@ -244,6 +253,9 @@ final class EdgeControl: Sendable {
         case .windows:
             state.picksWindow = true
             perform(.windows(steps))
+        case .clips, .timer:
+            state.picks = true
+            perform(action == .clips ? .clips(steps) : .timer(steps))
         case .track, .desktop:
             guard !state.isSpent else { return false }
             state.isSpent = true

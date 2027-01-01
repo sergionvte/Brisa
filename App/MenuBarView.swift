@@ -19,6 +19,8 @@ struct MenuBarIcon: View {
     @Environment(Utilities.self) private var utilities
     @Environment(\.openWindow) private var openWindow
 
+    private let countdown = Countdown.shared
+
     /// Si el icono avisa de la memoria o se queda siempre igual. Se elige en Ajustes.
     static let warnsKey = "menuBarIconWarns"
     @AppStorage(warnsKey) private var warns = true
@@ -33,7 +35,10 @@ struct MenuBarIcon: View {
     }
 
     var body: some View {
-        (symbol.map { Image(systemName: $0) } ?? Image(nsImage: Self.gust))
+        HStack(spacing: 4) {
+            symbol.map { Image(systemName: $0) } ?? Image(nsImage: Self.gust)
+            if countdown.end != nil { Text(Countdown.text(countdown.minutesLeft)) }
+        }
             .accessibilityLabel("Brisa. " + monitor.pressure.headline + (utilities.isAwake ? ". " + String(localized: "Manteniendo el Mac despierto") : "") + (utilities.isKeyboardLocked ? ". " + String(localized: "Teclado bloqueado") : ""))
             .task {
                 AppDelegate.openMainWindow = {
@@ -127,6 +132,7 @@ private struct Status: View {
                         open(.settings)
                         Updates.shared.check()
                     }
+                    if Countdown.shared.end != nil { Button("Quitar el temporizador") { Countdown.shared.stop() } }
                     Button("Salir de Brisa") { NSApp.terminate(nil) }
                 }
                 .menuStyle(.button).buttonStyle(IconStyle()).menuIndicator(.hidden).fixedSize().help("Más opciones").offset(y: -5)

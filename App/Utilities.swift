@@ -172,6 +172,7 @@ final class Utilities {
     /// Con un dedo en un borde, si ya se están eligiendo ventanas.
     @ObservationIgnored private var isPickingWindow = false
     @ObservationIgnored private let switcher = WindowSwitcher()
+    @ObservationIgnored private let picker = EdgePicker()
     /// Por lado: verdadero es el izquierdo. Solo existen los que tienen algo.
     @ObservationIgnored private var edges: [Bool: EdgeNotes] = [:]
     @ObservationIgnored private lazy var notesKey = GlobalShortcut(.notes) { [weak self] in self.map { $0.edges[$0.notesOnLeft]?.summon() } }
@@ -226,6 +227,7 @@ final class Utilities {
         if clipboard { ClipStore.shared.start() }
         applyEdges()
         applyShortcuts()
+        Countdown.shared.finished = { CountdownAlert.shared.show(minutes: $0) }
         MenuBarIcons.shared.launch()
     }
 
@@ -318,6 +320,7 @@ final class Utilities {
         tapOptions = .init()
         // Un deslizamiento a medias ya no tendrá final.
         perform(.windowsEnd)
+        perform(.pickEnd(isLifted: false))
         var failed = false
         if !wanted.isEmpty {
             let isReversed = wanted.reversesTrackpad
@@ -372,6 +375,10 @@ final class Utilities {
             guard isPickingWindow else { return }
             isPickingWindow = false
             switcher.endSlide()
+        case .clips(let steps): picker.slide(.clips, steps)
+        case .timer(let steps): picker.slide(.timer, steps)
+        // Con el teclado bloqueado se copia, pero no se pega.
+        case .pickEnd(let isLifted): picker.end(isLifted: isLifted, pastes: !isKeyboardLocked)
         case .lastWindow:
             switcher.slide(1, isFirst: true)
             switcher.endSlide()
@@ -399,6 +406,8 @@ final class Utilities {
         tap?.stop(waits: true)
         tap = nil
         switcher.stop()
+        picker.end(isLifted: false)
+        Countdown.shared.stop()
         SystemSwitcher.recover()
         _ = notesKey.set(nil)
         _ = clipboardKey.set(nil)

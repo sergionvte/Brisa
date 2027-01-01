@@ -7420,6 +7420,196 @@
           }
         }
       }
+    },
+    "Pegar algo copiado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste something you copied"
+          }
+        }
+      }
+    },
+    "Poner un temporizador": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Set a timer"
+          }
+        }
+      }
+    },
+    "Levanta el dedo para no pegar nada": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your finger to paste nothing"
+          }
+        }
+      }
+    },
+    "Levanta el dedo para pegar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your finger to paste"
+          }
+        }
+      }
+    },
+    "Texto": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Text"
+          }
+        }
+      }
+    },
+    "Sin temporizador": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No timer"
+          }
+        }
+      }
+    },
+    "En marcha, hasta las %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Running until %@"
+          }
+        }
+      }
+    },
+    "Levanta el dedo para empezar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your finger to start"
+          }
+        }
+      }
+    },
+    "Levanta el dedo para quitarlo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your finger to remove it"
+          }
+        }
+      }
+    },
+    "Levanta el dedo para dejarlo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lift your finger to skip it"
+          }
+        }
+      }
+    },
+    "Enciende «Historial del portapapeles» en Brisa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on “Clipboard history” in Brisa"
+          }
+        }
+      }
+    },
+    "Se acabó el tiempo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Time’s up"
+          }
+        }
+      }
+    },
+    "Temporizador de %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ timer"
+          }
+        }
+      }
+    },
+    "5 min más": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 more min"
+          }
+        }
+      }
+    },
+    "Quitar el temporizador": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove the timer"
+          }
+        }
+      }
+    },
+    "Desliza para recorrer lo que has copiado; al levantar el dedo se pega donde estés escribiendo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slide to go through what you’ve copied; lift your finger to paste it where you’re typing."
+          }
+        }
+      }
+    },
+    "Para pegar algo copiado, enciende también Historial del portapapeles.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To paste something you copied, also turn on Clipboard history."
+          }
+        }
+      }
+    },
+    "El temporizador empieza al levantar el dedo. Lo que queda se ve en la barra de menús, y se pierde si sales de Brisa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The timer starts when you lift your finger. The time left shows in the menu bar, and it’s lost if you quit Brisa."
+          }
+        }
+      }
+    },
+    "Si te arrepientes, vuelve atrás del todo, aparta el dedo del borde o pulsa Esc.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "If you change your mind, slide all the way back, move your finger away from the edge or press Esc."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

@@ -131,8 +131,8 @@ private struct ClipRow: View {
                 HStack(spacing: 10) {
                     ClipPicture(clip: clip).frame(width: 34, height: 34)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(verbatim: title).lineLimit(detail == nil ? 2 : 1).truncationMode(isLink ? .middle : .tail)
-                        if let detail { Text(detail).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1) }
+                        Text(verbatim: title).lineLimit(clip.detail == nil ? 2 : 1).truncationMode(clip.isLink ? .middle : .tail)
+                        if let detail = clip.detail { Text(detail).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1) }
                     }
                     .multilineTextAlignment(.leading)
                     Spacer(minLength: 0)
@@ -151,10 +151,13 @@ private struct ClipRow: View {
         .background(isChosen || isUsed ? theme.chip : .clear, in: .rect(cornerRadius: 10, style: .continuous))
     }
 
-    private var isLink: Bool { if case .link = clip.content { true } else { false } }
     private var title: String { if case .image = clip.content { String(localized: "Imagen") } else { clip.preview } }
-    private var detail: String? {
-        switch clip.content {
+}
+extension Clip {
+    var isLink: Bool { if case .link = content { true } else { false } }
+    /// Qué es; nulo si es texto, que ya se ve.
+    var detail: String? {
+        switch content {
         case .text: nil
         case .link: String(localized: "Enlace")
         case .files(let paths): paths.count == 1 ? String(localized: "Archivo") : String(localized: "\(paths.count) archivos")
@@ -163,9 +166,10 @@ private struct ClipRow: View {
     }
 }
 
-private struct ClipPicture: View {
-    @Environment(\.theme) private var theme
+struct ClipPicture: View {
     let clip: Clip
+    /// En puntos.
+    var side = 34
     @State private var picture: NSImage?
 
     var body: some View {
@@ -178,7 +182,7 @@ private struct ClipPicture: View {
         .task {
             switch clip.content {
             case .files(let paths): picture = paths.first.map { NSWorkspace.shared.icon(forFile: $0) }
-            case .image(let file, _, _): picture = await inBackground(.userInitiated) { ClipBoard.thumbnail(file, side: 68) }.map { NSImage(cgImage: $0, size: .init(width: $0.width / 2, height: $0.height / 2)) }
+            case .image(let file, _, _): picture = await inBackground(.userInitiated) { ClipBoard.thumbnail(file, side: side * 2) }.map { NSImage(cgImage: $0, size: .init(width: $0.width / 2, height: $0.height / 2)) }
             default: break
             }
         }

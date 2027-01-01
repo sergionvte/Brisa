@@ -27,6 +27,8 @@ enum Shortcuts {
         press(CGKeyCode(key), [.maskNumericPad, .maskSecondaryFn], times: abs(steps), post: post)
     }
 
+    static func paste(post: Post = post) { press(key(for: "v") ?? CGKeyCode(kVK_ANSI_V), .maskCommand, times: 1, post: post) }
+
     /// En puntos; positivo sube.
     static func scroll(_ points: Int, post: Post = post) {
         guard points != 0, let event = CGEvent(scrollWheelEvent2Source: nil, units: .pixel, wheelCount: 1, wheel1: Int32(clamping: points), wheel2: 0, wheel3: 0) else { return }
