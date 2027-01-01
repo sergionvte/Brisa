@@ -512,6 +512,11 @@ import SwiftUI
             for index in [0, 1, 2, 5] { inside.moved(0, opacity: 0.45).card(Figure.allCases[index % 4], 12 + Double(index % 3) * 32, 16 + Double(index / 3) * 42, 25) }
         }
         let carry = eased(0.1, 0.56), out = eased(0.34, 0.52), drop = eased(0.62, 0.7), leave = eased(0.74, 0.92)
+        // La pestaña con su costura: en reposo, rayas; al acercarse, sale, y se recoge cuando llega la tarjeta.
+        let peek = eased(0.2, 0.34), edge = mix(mix(236, 212, peek), 242, eased(0.4, 0.48)), tab = side(edge, 60, onLeft)
+        box(tab, 61, 60, 18, 5, theme.pane)
+        for index in 0..<4 { box(side(edge, 4, onLeft), 61 + Double(index) * 4.9, 4, 3.3, 0.5, theme.ink, opacity: 1 - peek) }
+        context.stroke(path(tab + 2.4, 63.4, 55.2, 13.2, 3), with: .color(theme.ink.opacity(0.75 * peek)), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2.6, 3]))
         let x = side(mix(242, 148, out), 86, onLeft)
         box(x, 18, 86, 104, 12, theme.pane)
         lines(x + 12, 29, [32], height: 4)

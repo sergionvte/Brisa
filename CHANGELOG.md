@@ -2,6 +2,11 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.5.1]
+
+### Changed
+- The pocket’s tab has stitching, like the pocket of a pair of trousers, so you don’t mistake it for a note. At rest, what shows at the edge is striped. Before, it used the theme’s color, which could be almost the same as a note’s.
+
 ## [2.5.0]
 
 Every gesture shows you how it’s done.

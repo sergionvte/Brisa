@@ -973,7 +973,7 @@ struct EdgeTabs: View {
             if model.hasShelf {
                 let count = shelf.items.count
                 Button(action: openShelf) {
-                    label(theme.accent) {
+                    label(.clear) {
                         HStack(spacing: 6) {
                             Image(systemName: count == 0 ? "tray" : "tray.full")
                             Text(model.isReceiving ? "Suelta aquí" : "Bolsillo").lineLimit(1)
@@ -982,6 +982,7 @@ struct EdgeTabs: View {
                         // De golpe: mezclar las letras las redibuja en cada fotograma y frena la tarjeta, que se abre a la vez.
                         .contentTransition(.identity).animation(nil, value: model.isReceiving)
                     }
+                    .overlay { Seam(isOut: model.isRevealed, isOnLeft: model.isOnLeft) }
                 }
                 .accessibilityLabel(count == 0 ? String(localized: "Bolsillo, vacío") : String(localized: "Bolsillo, \(count)"))
                 .accessibilityAddTraits(model.isShelfOpen ? .isSelected : [])
@@ -1060,6 +1061,26 @@ struct EdgeTabs: View {
                 // Una tras otra al salir; al recogerse, todas a una.
                 .animation(reduceMotion ? nil : isOut ? .snappy(duration: 0.32, extraBounce: 0.04).delay(delay) : .smooth(duration: 0.36), value: isOut)
                 .frame(width: EdgeTabs.hovered, alignment: isOnLeft ? .trailing : .leading)
+        }
+    }
+
+    /// La costura del bolsillo, para no confundirlo con una nota: fuera, un pespunte; en reposo, rayas en lo que asoma.
+    /// Sin color propio: el del tema puede ser casi igual al de una nota.
+    private struct Seam: View {
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        let isOut: Bool, isOnLeft: Bool
+
+        var body: some View {
+            let inner = isOnLeft ? 0.0 : 5, outer = isOnLeft ? 5.0 : 0
+            ZStack(alignment: isOnLeft ? .trailing : .leading) {
+                // Por fuera sigue más allá del borde de la pantalla: allí no se cierra.
+                UnevenRoundedRectangle(topLeadingRadius: inner, bottomLeadingRadius: inner, bottomTrailingRadius: outer, topTrailingRadius: outer, style: .continuous)
+                    .strokeBorder(Palette.ink.opacity(0.75), style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [4, 4.5]))
+                    .padding(.vertical, 4).padding(isOnLeft ? .trailing : .leading, 4).opacity(isOut ? 1 : 0)
+                VStack(spacing: 4) { ForEach(0..<4, id: \.self) { _ in Palette.ink.frame(height: 5.5) } }
+                    .frame(width: EdgeTabs.mark).opacity(isOut ? 0 : 1)
+            }
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: isOut).allowsHitTesting(false).accessibilityHidden(true)
         }
     }
 
