@@ -2581,16 +2581,6 @@
         }
       }
     },
-    "Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo. Se parece a mover el puntero: si salta sin querer, apágalo.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move one finger in from the edge towards the center, quickly and in a straight line, then lift it. It’s similar to moving the pointer: if it goes off by accident, turn it off."
-          }
-        }
-      }
-    },
     "Entra rápido desde el borde de abajo hacia el centro.": {
       "localizations": {
         "en": {
@@ -2957,16 +2947,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "It has changed since the search."
-          }
-        }
-      }
-    },
-    "Hacia dentro (en pruebas)": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Inwards (experimental)"
           }
         }
       }
@@ -7607,6 +7587,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "If you change your mind, slide all the way back, move your finger away from the edge or press Esc."
+          }
+        }
+      }
+    },
+    "Hacia el centro: entra rápido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Towards the center: flick in"
+          }
+        }
+      }
+    },
+    "Radar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radar"
+          }
+        }
+      }
+    },
+    "Campanillas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chimes"
+          }
+        }
+      }
+    },
+    "Cristales": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Crystals"
+          }
+        }
+      }
+    },
+    "Arpa": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Harp"
+          }
+        }
+      }
+    },
+    "Marimba": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marimba"
+          }
+        }
+      }
+    },
+    "Teléfono antiguo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Old phone"
+          }
+        }
+      }
+    },
+    "Ondas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ripples"
+          }
+        }
+      }
+    },
+    "Junto al mar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By the seaside"
+          }
+        }
+      }
+    },
+    "Seda": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Silk"
+          }
+        }
+      }
+    },
+    "Poco a poco": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Slow rise"
+          }
+        }
+      }
+    },
+    "Xilófono": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xylophone"
+          }
+        }
+      }
+    },
+    "Sin sonido": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No sound"
+          }
+        }
+      }
+    },
+    "Sonido del temporizador": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer sound"
+          }
+        }
+      }
+    },
+    "Escuchar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Listen"
+          }
+        }
+      }
+    },
+    "Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo sin frenar. El puntero vuelve a donde estaba.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move one finger in from the edge towards the center, quickly and in a straight line, and lift it without slowing down. The pointer goes back to where it was."
           }
         }
       }

@@ -8,11 +8,11 @@ Paste something you copied and set a timer from a trackpad edge, and gestures th
 
 ### Added
 - **Paste something you copied**, from a trackpad edge: slide to go through your clipboard history and lift your finger to paste the one you chose where you’re typing. It needs Clipboard history on.
-- **Set a timer**, from a trackpad edge: slide to choose from 1 minute to an hour and a half, and lift your finger to start. The time left shows in the menu bar. When it ends, it sounds three times and a card stays on screen until you close it or add 5 minutes.
+- **Set a timer**, from a trackpad edge: slide to choose from 1 minute to an hour and a half, and lift your finger to start. The time left shows in the menu bar. When it ends, a card stays on screen until you close it or add 5 minutes, and it rings for up to a minute. Choose from eleven tones of the macOS Clock, or no sound.
 - To change your mind in either, slide all the way back, move your finger away from the edge or press Esc.
 
 ### Changed
-- Moving in from an edge (experimental) tells the gesture from moving the pointer by how your finger lifts: still moving, or after slowing down. It accepts a less straight line, lets your finger rest on the edge for a moment first, and the pointer no longer travels with your finger: it’s hidden for that instant and comes back where it was.
+- Moving a finger in from an edge towards the center is no longer experimental. It tells the gesture from moving the pointer by how your finger lifts: still moving, or after slowing down. It accepts a less straight line, lets your finger rest on the edge for a moment first, and the pointer no longer travels with your finger: it’s hidden for that instant and comes back where it was.
 - Sliding along an edge no longer stops halfway if your finger drifts in a little.
 - While you slide, Brisa only puts the pointer back when it’s needed instead of at every movement, which was the most expensive part of the gesture.
 

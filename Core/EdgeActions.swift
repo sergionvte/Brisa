@@ -39,7 +39,7 @@ struct EdgeActions: Equatable, Sendable {
 
     var edges: [EdgeSlide.Edge: Slide] = [:]
     var corners: [CornerTap.Corner: Tap] = [:]
-    /// Al entrar rápido desde el borde hacia el centro. En pruebas: igual en todas las apps.
+    /// Al entrar rápido desde el borde hacia el centro. Igual en todas las apps.
     var flicks: [EdgeSlide.Edge: Tap] = [:]
     var speed = Speed.normal
     /// En el orden en que se añadieron.

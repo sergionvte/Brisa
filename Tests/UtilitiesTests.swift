@@ -568,6 +568,11 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertNil(none.chosen)
     }
 
+    @MainActor func testEveryTimerSoundHasItsOwnNameAndAlwaysSoundsSomething() {
+        XCTAssertEqual(Set(TimerSound.allCases.map(\.name)).count, TimerSound.allCases.count)
+        for sound in TimerSound.allCases { XCTAssertEqual(sound.load() == nil, sound == .none, sound.rawValue) }
+    }
+
     @MainActor func testCountdownCountsMinutesAndEndsOnce() async throws {
         let now = Date.now
         XCTAssertEqual([0.0, 1, 60, 61, 480].map { Countdown.minutes(until: now + $0, from: now) }, [0, 1, 1, 2, 8])

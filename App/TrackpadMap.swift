@@ -196,7 +196,7 @@ struct TrackpadMap: View {
                     .buttonStyle(.pill)
                 }
             } else if !actions.flicks.isEmpty {
-                Text("Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo. Se parece a mover el puntero: si salta sin querer, apágalo.")
+                Text("Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo sin frenar. El puntero vuelve a donde estaba.")
                     .foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -238,7 +238,7 @@ struct TrackpadMap: View {
             }
             if app == nil {
                 let top = TrackpadZone.flick(.top).frame(in: size), last = TrackpadZone.flick(.bottom).frame(in: size)
-                Text("Hacia dentro (en pruebas)").lettering(.caption).foregroundStyle(Palette.muted)
+                Text("Hacia el centro: entra rápido").lettering(.caption).foregroundStyle(Palette.muted)
                     .frame(width: last.maxX - top.minX, height: TrackpadZone.caption).offset(x: top.minX, y: top.minY - TrackpadZone.caption)
                     .accessibilityHidden(true)
             }
@@ -305,7 +305,7 @@ private extension TrackpadZone {
         switch self {
         case .edge(let edge): "\(String(localized: "Bordes: desliza un dedo")). \(edge.name)"
         case .corner(let corner): "\(String(localized: "Esquinas: toca dos veces")). \(corner.name)"
-        case .flick(let edge): "\(String(localized: "Hacia dentro (en pruebas)")). \(edge.name)"
+        case .flick(let edge): "\(String(localized: "Hacia el centro: entra rápido")). \(edge.name)"
         }
     }
     /// Hacia dónde va el dedo al entrar.

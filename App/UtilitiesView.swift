@@ -240,6 +240,7 @@ private struct UtilityOptions: View {
                 .padding(.trailing, 12)
                 Toggle("Vibrar un poco a cada paso", isOn: $utilities.edgesVibrate).frame(minHeight: 28)
             }
+            if utilities.edgeActions.slides.contains(.timer) { TimerSoundRow() }
             note(String(localized: "Desliza justo por el borde. El puntero no se mueve mientras tanto."))
             let edges = utilities.edgeActions.slides
             if !edges.isDisjoint(with: [.volume, .brightness]) { note(String(localized: "Mantén ⌥ para afinar el volumen y el brillo.")) }
@@ -496,5 +497,27 @@ struct PermissionNotice: View {
                 openPrivacySettings("Privacy_Accessibility")
             }
         }
+    }
+}
+
+/// Al elegir uno se oye un momento.
+private struct TimerSoundRow: View {
+    @AppStorage(TimerSound.key) private var sound = TimerSound.radar
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text("Sonido del temporizador").accessibilityHidden(true)
+            PillMenu(name: sound.name, symbol: sound == .none ? "speaker.slash" : "speaker.wave.2", label: String(localized: "Sonido del temporizador") + ": " + sound.name) {
+                Picker("Sonido del temporizador", selection: Binding { sound } set: { choose($0) }) { ForEach(TimerSound.allCases, id: \.self) { Text($0.name) } }
+                    .pickerStyle(.inline).labelsHidden()
+            }
+            if sound != .none { Button("Escuchar") { choose(sound) }.buttonStyle(.pill) }
+        }
+        .onDisappear { Ringer.stop() }
+    }
+
+    private func choose(_ new: TimerSound) {
+        sound = new
+        Ringer.play(new, for: 5)
     }
 }

@@ -251,7 +251,6 @@ struct EdgePickerView: View {
 @MainActor final class CountdownAlert {
     static let shared = CountdownAlert()
     private var panel: NSPanel?
-    private var ringing: Task<Void, Never>?
 
     func show(minutes: Int) {
         close()
@@ -271,16 +270,11 @@ struct EdgePickerView: View {
         panel.orderFrontRegardless()
         self.panel = panel
         NSAccessibility.post(element: panel, notification: .announcementRequested, userInfo: [.announcement: String(localized: "Se acabó el tiempo"), .priority: NSAccessibilityPriorityLevel.high.rawValue])
-        // Tres veces, y ya: nada que siga sonando si no hay nadie.
-        ringing = Task {
-            for _ in 0..<3 {
-                NSSound(named: "Glass")?.play()
-                guard (try? await Task.sleep(for: .seconds(1.4))) != nil else { return }
-            }
-        }
+        // Como el Reloj, hasta que se cierra; si no hay nadie, un minuto.
+        Ringer.play(.current, for: 60)
     }
     func close() {
-        ringing?.cancel()
+        Ringer.stop()
         panel?.orderOut(nil)
         panel?.contentView = nil
         panel = nil

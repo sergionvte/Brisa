@@ -430,17 +430,24 @@ extension View {
 struct FolderMenu<Items: View>: View {
     let name: String
     @ViewBuilder let items: Items
+    var body: some View { PillMenu(name: name, symbol: "folder", label: String(localized: "Carpeta: \(name)")) { items } }
+}
+
+/// Botón que enseña lo elegido y abre un menú para cambiarlo.
+struct PillMenu<Items: View>: View {
+    let name: String, symbol: String, label: String
+    @ViewBuilder let items: Items
 
     var body: some View {
         Menu { items } label: {
             HStack(spacing: 6) {
-                Image(systemName: "folder")
+                Image(systemName: symbol)
                 Text(name).lineLimit(1).truncationMode(.middle).frame(maxWidth: 200)
                 Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
             }
         }
         .menuStyle(.button).buttonStyle(.pill).menuIndicator(.hidden).fixedSize()
-        .accessibilityLabel("Carpeta: \(name)")
+        .accessibilityLabel(label)
     }
 }
 
