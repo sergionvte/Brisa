@@ -114,8 +114,8 @@ struct ScenePicture: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
-        // A 60 imágenes por segundo: a 120 gasta el doble y se ve igual.
-        TimelineView(.animation(minimumInterval: 1 / 60, paused: !clock.isPlaying)) { timeline in
+        // A 30 imágenes por segundo: con cada una macOS repasa la ventana entera, y a 60 gasta el doble.
+        TimelineView(.animation(minimumInterval: 1 / 30, paused: !clock.isPlaying)) { timeline in
             let echo = part == .screen ? clock.echo(at: timeline.date) : 0
             SceneCanvas(scene: scene, part: part, progress: scene.shown(part, at: clock.progress(of: scene, at: timeline.date)))
                 .overlay { if echo > 0 { SceneCanvas(scene: scene, part: part, progress: 1).opacity(echo) } }
