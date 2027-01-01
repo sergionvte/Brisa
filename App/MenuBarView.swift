@@ -196,10 +196,10 @@ private struct CleanRow: View {
     }
 }
 
-/// Los interruptores, en dos filas de cuatro: el panel no crece, y una tercera taparía lo de abajo.
+/// Los interruptores elegidos en Utilidades, en dos filas de cuatro como mucho.
 private struct UtilityGrid: View {
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 4), spacing: 12) { ForEach(Utility.quick) { UtilityCell(utility: $0) } }
+        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 4), spacing: 12) { ForEach(ToolsMenu.shared.utilities) { UtilityCell(utility: $0) } }
     }
 }
 
@@ -222,7 +222,7 @@ private struct UtilityCell: View {
         let status = isBlocked ? String(localized: "Falta permiso") : isOn ? status : nil
         Button {
             // Sin permiso no hace nada: pulsar lleva a darlo, no a apagarla.
-            if isBlocked { openPrivacySettings("Privacy_Accessibility") } else { utility.isOn.toggle() }
+            if isBlocked { openPrivacySettings(utility.permissionPane) } else { utility.isOn.toggle() }
         } label: {
             VStack(spacing: 5) {
                 Glyph(icon: utility.icon, size: 44, fill: isBlocked ? .caution : isOn ? .on : .neutral, isWindy: true)
@@ -242,8 +242,10 @@ private struct UtilityCell: View {
             if isBlocked { Button("Apagar") { utility.isOn = false } }
             if utility == .awake { AwakeDurations() }
             Button("Opciones…") { open(.tools, utility) }
+            Divider()
+            Button("Elegir las del menú…") { open(.tools) }
         }
-        .help(isBlocked ? String(localized: "Activa Brisa en Ajustes del Sistema, Accesibilidad") : name)
+        .help(!isBlocked ? name : utility == .clipboard ? String(localized: "Da permiso a Brisa en Ajustes del Sistema, en Pegar desde otras apps.") : String(localized: "Activa Brisa en Ajustes del Sistema, Accesibilidad"))
         .accessibilityLabel(name).accessibilityValue(status ?? (isOn ? String(localized: "Encendido") : String(localized: "Apagado")))
     }
 }

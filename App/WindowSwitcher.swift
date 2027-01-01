@@ -451,8 +451,8 @@ struct ShortcutField: View {
     @Binding var shortcut: SwitchShortcut?
     /// Al que se vuelve; nulo si se puede quedar sin ninguno.
     var usual: SwitchShortcut?
-    /// El que ya usa Brisa para otra cosa.
-    let other: SwitchShortcut?
+    /// Los que ya usa Brisa para otra cosa.
+    let others: [SwitchShortcut?]
 
     private var isHeld: Bool { usual != nil }
 
@@ -487,7 +487,7 @@ struct ShortcutField: View {
     private func pressed(_ code: UInt16, _ flags: NSEvent.ModifierFlags, _ character: String) {
         if Int(code) == kVK_Escape && flags.isDisjoint(with: SwitchShortcut.holdable) { return finish() }
         let new = SwitchShortcut(keyCode: code, modifiers: flags, character: character)
-        problem = SwitchShortcut.problem(modifiers: flags, character: character, isHeld: isHeld, isTaken: new == other || new.isTakenBySystem || !isHeld && new.replacesSystem)
+        problem = SwitchShortcut.problem(modifiers: flags, character: character, isHeld: isHeld, isTaken: others.contains(new) || new.isTakenBySystem || !isHeld && new.replacesSystem)
         guard problem == nil else { return }
         shortcut = new
         finish()

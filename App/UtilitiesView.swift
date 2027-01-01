@@ -13,6 +13,7 @@ struct UtilitiesView: View {
                            line: count == 0 ? String(localized: "Ninguna encendida") : counted(count, String(localized: "encendida"), String(localized: "encendidas")))
             } content: {
                 PermissionNotice()
+                ToolsMenuEditor()
                 VStack(spacing: 0) {
                     ForEach(Utility.allCases) { utility in
                         UtilityRow(utility: utility, isChosen: utility == chosen)
@@ -21,7 +22,10 @@ struct UtilitiesView: View {
                 }
                 .rowsCard()
             }
-            SideColumn(title: chosen.name) { UtilityOptions(utility: chosen) } footer: {}.id(chosen)
+            SideColumn(title: chosen.name) {
+                UtilityOptions(utility: chosen)
+                MenuToggle(utility: chosen)
+            } footer: {}.id(chosen)
         }
         .refreshesUtilities()
     }
@@ -54,7 +58,11 @@ struct UtilityView: View {
             }
             .frame(minHeight: 36).card()
             if isOn { UtilityWarnings(utility: utility) }
-            VStack(alignment: .leading, spacing: 12) { UtilityOptions(utility: utility) }.card()
+            VStack(alignment: .leading, spacing: 12) {
+                UtilityOptions(utility: utility)
+                MenuToggle(utility: utility)
+            }
+            .card()
         }
         .refreshesUtilities()
     }
@@ -91,6 +99,8 @@ private extension Utility {
         case .windows: String(localized: "Como Alt + Tab en Windows, con todas las ventanas a la vista.")
         case .notes: Utilities.shared.notesOnLeft ? String(localized: "Acerca el puntero al borde izquierdo de la pantalla.")
             : String(localized: "Acerca el puntero al borde derecho de la pantalla.")
+        case .pocket: String(localized: "Lleva archivos al borde y sácalos donde los necesites.")
+        case .clipboard: String(localized: "Lo último que copiaste, a mano en el borde.")
         case .menuBar: String(localized: "Guarda los que no miras y sácalos con un clic.")
         case .keyboard: String(localized: "Para limpiarlo sin escribir nada. El ratón sigue funcionando.")
         }
@@ -156,7 +166,10 @@ private struct UtilityWarnings: View {
             case nil: EmptyView()
             }
             if utilities.keyboardGetsThrough { Notice(String(localized: "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.")) }
-        case .awake, .gestures: EmptyView()
+        case .clipboard:
+            if ClipStore.shared.isDenied { Notice(String(localized: "Da permiso a Brisa en Ajustes del Sistema, en Pegar desde otras apps."), action: String(localized: "Abrir Ajustes")) { openPrivacySettings("Privacy_Pasteboard") } }
+            if utilities.clipboardShortcutFailed { Notice(String(localized: "macOS no deja usar ese atajo. Elige otro.")) }
+        case .awake, .gestures, .pocket: EmptyView()
         }
     }
 
@@ -240,25 +253,17 @@ private struct UtilityOptions: View {
             if !utilities.edgeActions.taps.isEmpty { note(String(localized: "Los toques en una esquina en uso no hacen clic. Si aprietas, sí.")) }
         case .windows:
             HowTo(scene: .windows(held: utilities.switcherShortcut.modifierSymbols, key: utilities.switcherShortcut.keyName))
-            ShortcutField(shortcut: Binding { utilities.switcherShortcut } set: { utilities.switcherShortcut = $0 ?? .commandTab }, usual: .commandTab, other: utilities.notesShortcut)
+            ShortcutField(shortcut: Binding { utilities.switcherShortcut } set: { utilities.switcherShortcut = $0 ?? .commandTab }, usual: .commandTab, others: [utilities.notesShortcut, utilities.clipboardShortcut])
             let held = utilities.switcherShortcut.modifierSymbols, key = utilities.switcherShortcut.keyName
             note(String(localized: "Mantén \(held) y pulsa \(key) para avanzar; con Mayúsculas, hacia atrás. Al soltar \(held) vas a la ventana elegida."))
             if utilities.switcherShortcut.replacesSystem { note(String(localized: "Sustituye al ⌘ Tab de macOS mientras está encendido.")) }
         case .notes:
             HowTo(scene: .notes(onLeft: utilities.notesOnLeft))
-            Text("Lado de la pantalla").lettering(.strong).accessibilityHidden(true)
-            Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: $utilities.notesOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
+            sidePicker($utilities.notesOnLeft)
             note(String(localized: "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota."))
-            ShortcutField(shortcut: $utilities.notesShortcut, other: utilities.switcherShortcut)
+            ShortcutField(shortcut: $utilities.notesShortcut, others: [utilities.switcherShortcut, utilities.clipboardShortcut])
             note(String(localized: "Saca las pestañas desde cualquier app. Elige con las flechas, abre con Intro y ciérralas con Esc."))
-            Toggle("Ocultarlas cuando haya una app a pantalla completa", isOn: $utilities.notesHideInFullScreen)
-            Toggle("Bolsillo de archivos", isOn: $utilities.edgeShelf)
-            HowTo(scene: .pocket(onLeft: utilities.notesOnLeft))
-            note(String(localized: "Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian."))
-            if utilities.edgeShelf {
-                Toggle("Quitar del bolsillo lo que saques", isOn: $utilities.shelfForgets)
-                note(String(localized: "Al soltarlo en otro sitio deja de estar en el bolsillo. El archivo no se borra."))
-            }
+            fullScreenToggle
             Toggle("Verlas también en el iPhone, con la app Notas", isOn: $store.isSyncing)
             if store.isSyncing {
                 VStack(alignment: .leading, spacing: 8) {
@@ -271,6 +276,21 @@ private struct UtilityOptions: View {
                 .task { await store.loadFolders() }
                 note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez."))
             } else { note(String(localized: "Ahora se guardan solo en este Mac.")) }
+        case .pocket:
+            HowTo(scene: .pocket(onLeft: utilities.pocketOnLeft))
+            sidePicker($utilities.pocketOnLeft)
+            note(String(localized: "Los archivos se quedan en su sitio, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian."))
+            Toggle("Quitar del bolsillo lo que saques", isOn: $utilities.shelfForgets)
+            note(String(localized: "Al soltarlo en otro sitio deja de estar en el bolsillo. El archivo no se borra."))
+            fullScreenToggle
+        case .clipboard:
+            HowTo(scene: .clipboard(onLeft: utilities.clipboardOnLeft))
+            sidePicker($utilities.clipboardOnLeft)
+            ShortcutField(shortcut: $utilities.clipboardShortcut, others: [utilities.switcherShortcut, utilities.notesShortcut])
+            note(String(localized: "Abre la lista desde cualquier app. Elige con las flechas y cópialo con Intro; luego pégalo con ⌘V."))
+            note(String(localized: "Recuerda las 30 últimas cosas: textos, enlaces, imágenes y archivos. No salen de tu Mac y se borran al salir de Brisa."))
+            note(String(localized: "Las contraseñas que tu gestor marca como secretas no se guardan. Las que copies de otro sitio, sí."))
+            fullScreenToggle
         case .menuBar:
             HStack(alignment: .top, spacing: 24) {
                 VStack(alignment: .leading, spacing: 12) { MenuBarOptions() }.frame(maxWidth: .infinity, alignment: .leading)
@@ -284,6 +304,15 @@ private struct UtilityOptions: View {
     }
 
     private func note(_ text: String) -> some View { Text(text).foregroundStyle(Palette.muted).fixedSize(horizontal: false, vertical: true) }
+
+    @ViewBuilder private func sidePicker(_ isOnLeft: Binding<Bool>) -> some View {
+        Text("Lado de la pantalla").lettering(.strong).accessibilityHidden(true)
+        Segments(title: String(localized: "Lado de la pantalla"), options: [true, false], selection: isOnLeft) { $0 ? String(localized: "Izquierdo") : String(localized: "Derecho") }
+    }
+    /// La misma opción en las tres que asoman por el borde.
+    private var fullScreenToggle: some View {
+        Toggle("Ocultar lo del borde cuando haya una app a pantalla completa", isOn: Binding { utilities.notesHideInFullScreen } set: { utilities.notesHideInFullScreen = $0 })
+    }
 }
 
 /// Qué apps se esconden y cuánto tardan en volver a esconderse.

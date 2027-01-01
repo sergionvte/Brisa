@@ -4,13 +4,14 @@ import Carbon.HIToolbox
 /// Un atajo que funciona con cualquier app delante. macOS solo avisa de esa combinación: Brisa no ve ninguna otra tecla, y no hace falta permiso.
 @MainActor final class GlobalShortcut {
     /// `WindowSwitcher` usa el 1 y el 2.
-    private nonisolated static let number: UInt32 = 3
+    enum Use: UInt32 { case notes = 3, clips = 4 }
+    private let number: UInt32
     private let action: () -> Void
     private var current: SwitchShortcut?
     private var hotKey: EventHotKeyRef?
     private var handler: EventHandlerRef?
 
-    init(action: @escaping () -> Void) { self.action = action }
+    init(_ use: Use, action: @escaping () -> Void) { (number, self.action) = (use.rawValue, action) }
 
     /// Nulo lo quita. Falso si macOS no deja usarlo.
     func set(_ new: SwitchShortcut?) -> Bool {
@@ -19,7 +20,7 @@ import Carbon.HIToolbox
         (hotKey, current) = (nil, nil)
         guard let new else { return true }
         installHandler()
-        let id = EventHotKeyID(signature: 0x4252_5341, id: Self.number)
+        let id = EventHotKeyID(signature: 0x4252_5341, id: number)
         guard RegisterEventHotKey(UInt32(new.keyCode), UInt32(new.carbonModifiers), id, GetEventDispatcherTarget(), 0, &hotKey) == noErr else { return false }
         current = new
         return true
@@ -32,10 +33,16 @@ import Carbon.HIToolbox
         InstallEventHandler(GetEventDispatcherTarget(), { _, event, info in
             var id = EventHotKeyID()
             guard let event, let info, GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
-                                                         MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr, id.id == GlobalShortcut.number else { return OSStatus(eventNotHandledErr) }
+                                                         MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr else { return OSStatus(eventNotHandledErr) }
             let address = UInt(bitPattern: info)
-            MainActor.assumeIsolated { Unmanaged<GlobalShortcut>.fromOpaque(UnsafeRawPointer(bitPattern: address)!).takeUnretainedValue().action() }
-            return noErr
+            let pressed = id.id
+            return MainActor.assumeIsolated {
+                let mine = Unmanaged<GlobalShortcut>.fromOpaque(UnsafeRawPointer(bitPattern: address)!).takeUnretainedValue()
+                // El aviso pasa por todos: cada uno atiende el suyo.
+                guard mine.number == pressed else { return OSStatus(eventNotHandledErr) }
+                mine.action()
+                return noErr
+            }
         }, 1, &type, Unmanaged.passUnretained(self).toOpaque(), &handler)
     }
 }

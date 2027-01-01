@@ -71,43 +71,53 @@ final class Utilities {
     var edgeNotes: Bool {
         didSet {
             defaults.set(edgeNotes, forKey: "edgeNotes")
-            if edgeNotes { notes.start() } else { notes.stop() }
-            applyNotesShortcut()
+            applyEdges()
+            applyShortcuts()
         }
     }
     /// Saca las pestañas y las maneja con el teclado. Sin elegir, no hay ninguno.
     var notesShortcut: SwitchShortcut? {
         didSet {
             SwitchShortcut.save(notesShortcut, in: defaults, "notes")
-            applyNotesShortcut()
+            applyShortcuts()
         }
     }
     private(set) var notesShortcutFailed = false
-    var notesOnLeft: Bool {
-        didSet {
-            defaults.set(notesOnLeft, forKey: "notesOnLeft")
-            notes.isOnLeft = notesOnLeft
-        }
-    }
-    var edgeShelf: Bool {
-        didSet {
-            defaults.set(edgeShelf, forKey: "edgeShelf")
-            notes.hasShelf = edgeShelf
-        }
-    }
+    var notesOnLeft: Bool { didSet { saveEdge(notesOnLeft, "notesOnLeft") } }
+    /// Archivos a mano en el borde.
+    var pocket: Bool { didSet { saveEdge(pocket, "pocket") } }
+    var pocketOnLeft: Bool { didSet { saveEdge(pocketOnLeft, "pocketOnLeft") } }
     /// Lo que se saca del bolsillo deja de estar en él.
     var shelfForgets: Bool { didSet { defaults.set(shelfForgets, forKey: "shelfForgets") } }
+    /// Lo último que se ha copiado, también en el borde.
+    var clipboard: Bool {
+        didSet {
+            if clipboard { ClipStore.shared.start() } else { ClipStore.shared.stop() }
+            saveEdge(clipboard, "clipboard")
+            applyShortcuts()
+        }
+    }
+    var clipboardOnLeft: Bool { didSet { saveEdge(clipboardOnLeft, "clipboardOnLeft") } }
+    /// Abre la lista desde cualquier app. Sin elegir, no hay ninguno.
+    var clipboardShortcut: SwitchShortcut? {
+        didSet {
+            SwitchShortcut.save(clipboardShortcut, in: defaults, "clipboard")
+            applyShortcuts()
+        }
+    }
+    private(set) var clipboardShortcutFailed = false
+    /// Vale para todo lo que asoma por los bordes.
     var notesHideInFullScreen: Bool {
         didSet {
             defaults.set(notesHideInFullScreen, forKey: "notesHideInFullScreen")
-            notes.hidesInFullScreen = notesHideInFullScreen
+            edges.values.forEach { $0.hidesInFullScreen = notesHideInFullScreen }
         }
     }
     /// Mientras se elige uno nuevo no actúa ninguno, ni siquiera el ⌘ Tab de macOS.
     @ObservationIgnored var isChoosingShortcut = false { didSet {
         guard isChoosingShortcut != oldValue else { return }
         applySwitcher()
-        applyNotesShortcut()
+        applyShortcuts()
     } }
     var duration: Duration {
         didSet {
@@ -162,8 +172,10 @@ final class Utilities {
     /// Con un dedo en un borde, si ya se están eligiendo ventanas.
     @ObservationIgnored private var isPickingWindow = false
     @ObservationIgnored private let switcher = WindowSwitcher()
-    @ObservationIgnored private let notes = EdgeNotes()
-    @ObservationIgnored private lazy var notesKey = GlobalShortcut { [weak self] in self?.notes.summon() }
+    /// Por lado: verdadero es el izquierdo. Solo existen los que tienen algo.
+    @ObservationIgnored private var edges: [Bool: EdgeNotes] = [:]
+    @ObservationIgnored private lazy var notesKey = GlobalShortcut(.notes) { [weak self] in self.map { $0.edges[$0.notesOnLeft]?.summon() } }
+    @ObservationIgnored private lazy var clipboardKey = GlobalShortcut(.clips) { [weak self] in self.map { $0.edges[$0.clipboardOnLeft]?.openClips() } }
     @ObservationIgnored private var awake: Awake?
     @ObservationIgnored private var keyboard: KeyboardLock?
     @ObservationIgnored private var keyboardWatch: NSObjectProtocol?
@@ -180,10 +192,19 @@ final class Utilities {
         trackpadEdges = defaults.bool(forKey: "trackpadEdges")
         edgeActions = EdgeActions.load(from: defaults)
         edgesVibrate = defaults.object(forKey: "edgesVibrate") as? Bool ?? true
-        edgeNotes = defaults.bool(forKey: "edgeNotes")
-        notesOnLeft = defaults.bool(forKey: "notesOnLeft")
+        let hasNotes = defaults.bool(forKey: "edgeNotes"), isLeft = defaults.bool(forKey: "notesOnLeft")
+        (edgeNotes, notesOnLeft) = (hasNotes, isLeft)
+        // Hasta la 2.5 el bolsillo era una opción de las notas: sigue como y donde estaba.
+        if defaults.object(forKey: "pocket") == nil {
+            defaults.set(hasNotes && defaults.object(forKey: "edgeShelf") as? Bool ?? true, forKey: "pocket")
+            defaults.set(isLeft, forKey: "pocketOnLeft")
+        }
+        pocket = defaults.bool(forKey: "pocket")
+        pocketOnLeft = defaults.bool(forKey: "pocketOnLeft")
+        clipboard = defaults.bool(forKey: "clipboard")
+        clipboardOnLeft = defaults.bool(forKey: "clipboardOnLeft")
+        clipboardShortcut = SwitchShortcut(from: defaults, "clipboard")
         shelfForgets = defaults.bool(forKey: "shelfForgets")
-        edgeShelf = defaults.object(forKey: "edgeShelf") as? Bool ?? true
         notesHideInFullScreen = defaults.bool(forKey: "notesHideInFullScreen")
         windowSwitcher = defaults.bool(forKey: "windowSwitcher")
         switcherShortcut = SwitchShortcut(from: defaults, "switcher") ?? .commandTab
@@ -202,9 +223,9 @@ final class Utilities {
         applyInput()
         SystemSwitcher.recover()
         applySwitcher()
-        (notes.hidesInFullScreen, notes.isOnLeft, notes.hasShelf) = (notesHideInFullScreen, notesOnLeft, edgeShelf)
-        if edgeNotes { notes.start() }
-        applyNotesShortcut()
+        if clipboard { ClipStore.shared.start() }
+        applyEdges()
+        applyShortcuts()
         MenuBarIcons.shared.launch()
     }
 
@@ -233,6 +254,7 @@ final class Utilities {
         if sees != seesWindows { seesWindows = sees }
         applyInput()
         applySwitcher()
+        ClipStore.shared.refreshPermission()
         if !new && isKeyboardLocked { lockKeyboard(false) }
         // Con el permiso ya dado se puede volver a pulsar; bloquearlo, solo si se pide otra vez.
         if new && keyboardProblem == .needsPermission { keyboardProblem = nil }
@@ -251,9 +273,38 @@ final class Utilities {
         }
     }
 
-    private func applyNotesShortcut() {
-        let failed = !notesKey.set(edgeNotes && !isChoosingShortcut ? notesShortcut : nil)
-        if failed != notesShortcutFailed { notesShortcutFailed = failed }
+    private func applyShortcuts() {
+        let notesFail = !notesKey.set(edgeNotes && !isChoosingShortcut ? notesShortcut : nil)
+        if notesFail != notesShortcutFailed { notesShortcutFailed = notesFail }
+        let clipsFail = !clipboardKey.set(clipboard && !isChoosingShortcut ? clipboardShortcut : nil)
+        if clipsFail != clipboardShortcutFailed { clipboardShortcutFailed = clipsFail }
+    }
+
+    // MARK: Bordes de la pantalla
+
+    private func saveEdge(_ value: Bool, _ key: String) {
+        defaults.set(value, forKey: key)
+        applyEdges()
+    }
+    private func applyEdges() {
+        func parts(_ onLeft: Bool) -> Set<EdgePart> {
+            var parts: Set<EdgePart> = []
+            if edgeNotes && notesOnLeft == onLeft { parts.insert(.notes) }
+            if pocket && pocketOnLeft == onLeft { parts.insert(.shelf) }
+            if clipboard && clipboardOnLeft == onLeft { parts.insert(.clips) }
+            return parts
+        }
+        let wanted = [true: parts(true), false: parts(false)]
+        // Primero se quita, para que al cambiar de lado las notas se guarden antes de volver a leerse.
+        for onLeft in [!notesOnLeft, notesOnLeft] {
+            guard let parts = wanted[onLeft] else { continue }
+            if parts.isEmpty { edges.removeValue(forKey: onLeft)?.stop() } else {
+                let edge = edges[onLeft] ?? EdgeNotes(isOnLeft: onLeft)
+                edge.hidesInFullScreen = notesHideInFullScreen
+                edges[onLeft] = edge
+                edge.show(parts)
+            }
+        }
     }
 
     private func applyInput() {
@@ -329,7 +380,7 @@ final class Utilities {
             typealias Lock = @convention(c) () -> Int32
             let lock: Lock? = Spaces.symbol("SACLockScreenImmediate", in: "/System/Library/PrivateFrameworks/login.framework/Versions/Current/login")
             if let lock { _ = lock() } else { NSSound.beep() }
-        case .notes: if edgeNotes { notes.toggle() } else { NSSound.beep() }
+        case .notes: if edgeNotes { edges[notesOnLeft]?.toggle() } else { NSSound.beep() }
         }
     }
 
@@ -350,7 +401,9 @@ final class Utilities {
         switcher.stop()
         SystemSwitcher.recover()
         _ = notesKey.set(nil)
-        if edgeNotes { notes.stop() }
+        _ = clipboardKey.set(nil)
+        edges.values.forEach { $0.stop() }
+        ClipStore.shared.stop()
         MenuBarIcons.shared.stop()
         lockKeyboard(false)
         stopAwake()

@@ -201,6 +201,16 @@
         }
       }
     },
+    "%lld archivos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld files"
+          }
+        }
+      }
+    },
     "%lld archivos con cambios": {
       "localizations": {
         "en": {
@@ -237,6 +247,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld copied: paste them anywhere"
+          }
+        }
+      }
+    },
+    "%lld de %lld": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld of %lld"
           }
         }
       }
@@ -457,6 +477,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Opens links in another tab or closes tabs."
+          }
+        }
+      }
+    },
+    "Abre la lista desde cualquier app. Elige con las flechas y cópialo con Intro; luego pégalo con ⌘V.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opens the list from any app. Choose with the arrows and copy with Return; then paste it with ⌘V."
           }
         }
       }
@@ -791,6 +821,16 @@
         }
       }
     },
+    "Archivo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        }
+      }
+    },
     "Archivos": {
       "localizations": {
         "en": {
@@ -867,6 +907,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Top left"
+          }
+        }
+      }
+    },
+    "Arrástralas para ordenarlas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag them to change the order."
           }
         }
       }
@@ -1157,6 +1207,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Delete"
+          }
+        }
+      }
+    },
+    "Borrar el historial": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear history"
           }
         }
       }
@@ -1821,6 +1881,16 @@
         }
       }
     },
+    "Copiado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied"
+          }
+        }
+      }
+    },
     "Copiado: pégalo donde quieras": {
       "localizations": {
         "en": {
@@ -1857,6 +1927,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Code"
+          }
+        }
+      }
+    },
+    "Da permiso a Brisa en Ajustes del Sistema, en Pegar desde otras apps.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give Brisa permission in System Settings, under Paste from Other Apps."
           }
         }
       }
@@ -2271,6 +2351,16 @@
         }
       }
     },
+    "Elegir las del menú…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose what’s in this menu…"
+          }
+        }
+      }
+    },
     "Elegir otra carpeta": {
       "localizations": {
         "en": {
@@ -2391,6 +2481,16 @@
         }
       }
     },
+    "En el menú de la barra": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In the menu bar panel"
+          }
+        }
+      }
+    },
     "En total": {
       "localizations": {
         "en": {
@@ -2417,6 +2517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "On"
+          }
+        }
+      }
+    },
+    "Enlace": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link"
           }
         }
       }
@@ -2961,6 +3071,16 @@
         }
       }
     },
+    "Historial del portapapeles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard history"
+          }
+        }
+      }
+    },
     "Icono de la barra de menús": {
       "localizations": {
         "en": {
@@ -3007,6 +3127,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Language"
+          }
+        }
+      }
+    },
+    "Imagen": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
           }
         }
       }
@@ -3281,6 +3411,16 @@
         }
       }
     },
+    "Las contraseñas que tu gestor marca como secretas no se guardan. Las que copies de otro sitio, sí.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passwords your manager marks as secret aren’t kept. Ones you copy from anywhere else are."
+          }
+        }
+      }
+    },
     "Las que más ocupan": {
       "localizations": {
         "en": {
@@ -3401,6 +3541,16 @@
         }
       }
     },
+    "Lleva archivos al borde y sácalos donde los necesites.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Take files to the edge and bring them out where you need them."
+          }
+        }
+      }
+    },
     "Lleva el puntero al borde derecho: salen las pestañas. Con un clic se abre la nota.": {
       "localizations": {
         "en": {
@@ -3421,6 +3571,16 @@
         }
       }
     },
+    "Lleva el puntero al borde y abre «Portapapeles». Con un clic vuelves a copiar lo que elijas.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the edge and open “Clipboard”. One click copies what you choose again."
+          }
+        }
+      }
+    },
     "Lo marcado solo cambia con %@ delante.": {
       "localizations": {
         "en": {
@@ -3431,12 +3591,32 @@
         }
       }
     },
+    "Lo que copies en cualquier app aparecerá aquí. Las contraseñas que tu gestor marca como secretas no se guardan.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What you copy in any app will show up here. Passwords your manager marks as secret aren’t kept."
+          }
+        }
+      }
+    },
     "Lo que va a la papelera se puede recuperar; lo demás se borra al momento.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "What goes to the Trash can be recovered; the rest is deleted right away."
+          }
+        }
+      }
+    },
+    "Lo último que copiaste, a mano en el borde.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The last things you copied, at hand at the edge."
           }
         }
       }
@@ -3731,6 +3911,26 @@
         }
       }
     },
+    "Mover antes": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move earlier"
+          }
+        }
+      }
+    },
+    "Mover después": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move later"
+          }
+        }
+      }
+    },
     "Mover el cursor del texto": {
       "localizations": {
         "en": {
@@ -3787,6 +3987,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing"
+          }
+        }
+      }
+    },
+    "Nada copiado todavía": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing copied yet"
           }
         }
       }
@@ -4341,12 +4551,12 @@
         }
       }
     },
-    "Ocultarlas cuando haya una app a pantalla completa": {
+    "Ocultar lo del borde cuando haya una app a pantalla completa": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hide them when an app is in full screen"
+            "value": "Hide everything at the edge when an app is in full screen"
           }
         }
       }
@@ -4741,6 +4951,16 @@
         }
       }
     },
+    "Portapapeles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clipboard"
+          }
+        }
+      }
+    },
     "Preferencias": {
       "localizations": {
         "en": {
@@ -4951,6 +5171,16 @@
         }
       }
     },
+    "Quitar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove"
+          }
+        }
+      }
+    },
     "Quitar %@": {
       "localizations": {
         "en": {
@@ -4987,6 +5217,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove from pocket what you take out"
+          }
+        }
+      }
+    },
+    "Quitar del menú": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remove from the menu"
           }
         }
       }
@@ -5077,6 +5317,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Scroll the page"
+          }
+        }
+      }
+    },
+    "Recuerda las 30 últimas cosas: textos, enlaces, imágenes y archivos. No salen de tu Mac y se borran al salir de Brisa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remembers the last 30 things: text, links, images and files. They never leave your Mac and are deleted when you quit Brisa."
           }
         }
       }
@@ -5267,6 +5517,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "It’s deleted right away, without going through the Trash."
+          }
+        }
+      }
+    },
+    "Se borra solo al salir de Brisa.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s deleted when you quit Brisa."
           }
         }
       }
@@ -6511,6 +6771,16 @@
         }
       }
     },
+    "Volver a copiar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy again"
+          }
+        }
+      }
+    },
     "Volver a esconderlos": {
       "localizations": {
         "en": {
@@ -6597,6 +6867,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Already here: now it’s first"
+          }
+        }
+      }
+    },
+    "Ya hay %lld. Quita una del menú para poner esta.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "There are already %lld. Remove one from the menu to add this one."
           }
         }
       }

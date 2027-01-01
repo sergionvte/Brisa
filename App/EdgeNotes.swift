@@ -24,22 +24,27 @@ extension Note {
     }
 }
 
-/// Las notas que asoman por un lado de la pantalla, el derecho mientras no se elija el otro. En reposo son unas marcas finas y nada las vigila: es macOS quien
-/// avisa cuando llega el puntero.
+/// Lo que puede asomar por un borde, de arriba abajo.
+enum EdgePart { case notes, shelf, clips }
+
+/// Lo que asoma por un lado de la pantalla: notas, bolsillo y portapapeles, los que estén en él. Hay como mucho uno por lado, y ninguno si no hace falta.
+/// En reposo son unas marcas finas y nada las vigila: es macOS quien avisa cuando llega el puntero.
 @MainActor final class EdgeNotes {
     @MainActor @Observable final class Model {
         fileprivate(set) var isRevealed = false
         fileprivate(set) var hovered: Int?
         fileprivate(set) var isPinned = false
         /// Todo se refleja: el dibujo, el movimiento y dónde cuenta el puntero.
-        fileprivate(set) var isOnLeft = false
+        let isOnLeft: Bool
         fileprivate(set) var drag: Drag?
-        fileprivate(set) var hasShelf = true
+        fileprivate(set) var parts: Set<EdgePart> = []
         fileprivate(set) var isShelfOpen = false
+        fileprivate(set) var isClipsOpen = false
         /// Hay archivos encima, a punto de soltarse.
         fileprivate(set) var isReceiving = false
         /// Se eligen con el teclado: la elegida lleva aro, que sin puntero hace falta.
         fileprivate(set) var isKeyed = false
+        init(isOnLeft: Bool) { self.isOnLeft = isOnLeft }
     }
     /// La pestaña que se está arrastrando: de dónde salió, cuánto se ha movido y el sitio que le toca.
     @MainActor struct Drag: Equatable {
@@ -54,8 +59,8 @@ extension Note {
     }
 
     private static let shut = EdgeTabs.mark, wide = 170.0
-    let model = Model()
-    private let store = NotesStore.shared, shelf = ShelfStore.shared
+    let model: Model
+    private let store = NotesStore.shared, shelf = ShelfStore.shared, clips = ClipStore.shared
     private var tabs: NSPanel?
     private var note: NotePanel?
     private var waiting: Task<Void, Never>?
@@ -74,15 +79,15 @@ extension Note {
     private var isAway = false
     private var settling: Task<Void, Never>?
     private var spaces: NSObjectProtocol?
-    var isOnLeft: Bool {
-        get { model.isOnLeft }
-        set { if newValue != isOnLeft { remake { model.isOnLeft = newValue } } }
-    }
+    private var isOnLeft: Bool { model.isOnLeft }
+    private var hasNotes: Bool { model.parts.contains(.notes) }
+    private var hasShelf: Bool { model.parts.contains(.shelf) }
+    private var hasClips: Bool { model.parts.contains(.clips) }
+    /// Las notas son de un solo lado: en el otro no cuentan.
+    private var notes: [Note] { hasNotes ? store.book.onEdge : [] }
+    private var others: [Note] { hasNotes ? store.book.others : [] }
+    private var openID: Note.ID? { hasNotes ? store.openID : nil }
 
-    var hasShelf: Bool {
-        get { model.hasShelf }
-        set { if newValue != hasShelf { remake { model.hasShelf = newValue } } }
-    }
     /// Se está sacando algo del bolsillo: la tarjeta espera aunque se pulse en otra ventana.
     private var isTakingOut = false
     /// Se está eligiendo con el recuadro: salirse de la tarjeta al hacerlo no la cierra.
@@ -98,23 +103,32 @@ extension Note {
     /// Aparte de `waiting`: pasar el puntero por las pestañas no debe dejarlo abierto.
     private var visit: Task<Void, Never>?
 
-    private func remake(_ change: () -> Void) {
-        let isShown = tabs != nil
-        if isShown {
+    init(isOnLeft: Bool) { model = Model(isOnLeft: isOnLeft) }
+
+    /// Cambia lo que asoma por aquí. Sin nada, no queda ni la ventana.
+    func show(_ parts: Set<EdgePart>) {
+        guard parts != model.parts else { return }
+        let hadNotes = hasNotes
+        if tabs != nil {
             close()
             removeTabs()
         }
-        change()
-        if isShown { showTabs() }
-    }
-
-    func start() {
-        guard tabs == nil else { return }
-        store.load()
-        shelf.load()
-        store.watchVisits()
+        if hadNotes && !parts.contains(.notes) { store.stop() }
+        model.parts = parts
+        guard !parts.isEmpty else { return stopWatching() }
+        if hasShelf { shelf.load() }
+        if hasNotes && !hadNotes {
+            store.load()
+            store.watchVisits()
+            watchNotes()
+        }
         Pointer.worksInBackground
         showTabs()
+        startWatching()
+    }
+
+    private func startWatching() {
+        guard observers.isEmpty else { return }
         observers = [NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main) { [weak self] _ in
             MainActor.assumeIsolated { self?.place() }
         }]
@@ -131,7 +145,13 @@ extension Note {
                 }
             }
         }
-        watchNotes()
+    }
+    private func stopWatching() {
+        observers.forEach(NotificationCenter.default.removeObserver)
+        observers = []
+        settling?.cancel()
+        spaces.map(NSWorkspace.shared.notificationCenter.removeObserver)
+        spaces = nil
     }
 
     /// Se quitan sobre una app a pantalla completa y vuelven al salir. `.fullScreenNone` no vale: macOS lo pasa por alto en las ventanas
@@ -161,7 +181,7 @@ extension Note {
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, false)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .none)
-        let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, shelf: shelf, openShelf: { [weak self] in self?.openShelf() }, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() },
+        let view = EdgeView(rootView: AnyView(EdgeTabs(model: model, store: store, shelf: shelf, openShelf: { [weak self] in self?.openShelf() }, openClips: { [weak self] in self?.openClips() }, open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() },
                                                        drag: { [weak self] in self?.drag($0, by: $1) }, drop: { [weak self] in self?.drop() },
                                                        move: { [weak self] in self?.store.move($0, to: $1) }).themed()))
         view.sizingOptions = []
@@ -191,25 +211,16 @@ extension Note {
         (model.isRevealed, model.hovered, model.isReceiving, doors) = (false, nil, false, [])
     }
 
-    func stop() {
-        close()
-        observers.forEach(NotificationCenter.default.removeObserver)
-        observers = []
-        settling?.cancel()
-        spaces.map(NSWorkspace.shared.notificationCenter.removeObserver)
-        spaces = nil
-        removeTabs()
-        store.stop()
-    }
+    func stop() { show([]) }
 
     /// Cuántas pestañas hay decide el alto del panel.
     private func watchNotes() {
         let count = store.book.notes.count
         withObservationTracking { _ = store.book.notes.count } onChange: { [weak self] in
             Task { @MainActor in
-                guard let self, self.tabs != nil else { return }
+                guard let self, self.hasNotes else { return }
                 // Borrada desde Notas con ella abierta: se cierra como las demás.
-                if let id = self.store.openID, self.store.book[id] == nil { self.close() }
+                if let id = self.openID, self.store.book[id] == nil { self.close() }
                 // Con las pestañas a la vista no se encoge ni se recoloca bajo el puntero; ya lo hará al recogerse.
                 let isFewer = self.store.book.notes.count < count
                 if !(isFewer && self.model.isRevealed) { self.place() }
@@ -222,14 +233,15 @@ extension Note {
 
     private func place() {
         guard let tabs, let area = screen?.visibleFrame else { return }
-        let resting = EdgeTabs.height(of: max(store.book.onEdge.count, 1)), top = (area.midY + resting / 2).rounded() + EdgeTabs.air
-        // En reposo el bolsillo también asoma, así que el panel llega hasta él.
-        let height = (model.isRevealed || hasShelf ? EdgeTabs.height(of: shelfRow + (hasShelf ? 1 : 0)) : resting) + 2 * EdgeTabs.air, width = model.isRevealed ? Self.wide : Self.shut
+        // Las notas van centradas; el bolsillo y el portapapeles, debajo. En reposo «Más…» y «Nueva» no se ven.
+        let all = rows.count, resting = EdgeTabs.height(of: hasNotes ? max(notes.count, 1) : all), top = (area.midY + resting / 2).rounded() + EdgeTabs.air
+        let height = (model.isRevealed || hasShelf || hasClips ? EdgeTabs.height(of: all) : resting) + 2 * EdgeTabs.air, width = model.isRevealed ? Self.wide : Self.shut
         tabs.setFrame(NSRect(x: isOnLeft ? area.minX : area.maxX - width, y: top - height, width: width, height: height), display: true)
     }
 
     /// Debajo de las notas, de «Más…» y de «Nueva».
-    private var shelfRow: Int { store.book.onEdge.count + 1 + (store.book.others.isEmpty ? 0 : 1) }
+    private var shelfRow: Int { hasNotes ? notes.count + 1 + (others.isEmpty ? 0 : 1) : 0 }
+    private var clipsRow: Int { shelfRow + (hasShelf ? 1 : 0) }
 
     // MARK: Puntero
 
@@ -264,7 +276,7 @@ extension Note {
     }
 
     private func drag(_ id: Note.ID, by distance: Double) {
-        let notes = store.book.onEdge
+        let notes = notes
         guard notes.count > 1, model.isRevealed, !isDropping, let start = notes.firstIndex(where: { $0.id == id }) else { return }
         waiting?.cancel()
         waiting = nil
@@ -316,16 +328,16 @@ extension Note {
 
     /// Desde el menú de la nota: las pestañas asoman un momento para que se vea el sitio nuevo.
     private func move(_ id: Note.ID, by rows: Int) {
-        guard model.drag == nil, let row = store.book.onEdge.firstIndex(where: { $0.id == id }) else { return }
+        guard model.drag == nil, let row = row(of: id) else { return }
         peek(for: 1.6)
         store.move(id, to: row + rows)
     }
 
     // MARK: Teclado
 
-    private enum Row { case note(Note), more, new, shelf }
+    private enum Row { case note(Note), more, new, shelf, clips }
     /// De arriba abajo, como se ven.
-    private var rows: [Row] { store.book.onEdge.map(Row.note) + (store.book.others.isEmpty ? [] : [.more]) + [.new] + (hasShelf ? [.shelf] : []) }
+    private var rows: [Row] { notes.map(Row.note) + (others.isEmpty ? [] : [.more]) + (hasNotes ? [.new] : []) + (hasShelf ? [.shelf] : []) + (hasClips ? [.clips] : []) }
 
     /// Con el atajo: salen con una elegida, la última que se abrió. Otra vez, o con una nota sin fijar abierta, se cierra.
     func summon() {
@@ -361,6 +373,7 @@ extension Note {
             case .note(let note): open(note.id)
             case .new: add()
             case .shelf: openShelf()
+            case .clips: openClips()
             case .more: showOthers(row)
             }
         }
@@ -377,13 +390,14 @@ extension Note {
         case .more: String(localized: "Más…")
         case .new: String(localized: "Nueva")
         case .shelf: shelf.items.isEmpty ? String(localized: "Bolsillo, vacío") : String(localized: "Bolsillo, \(shelf.items.count)")
+        case .clips: String(localized: "Portapapeles")
         }
         NSAccessibility.post(element: NSApp as Any, notification: .announcementRequested, userInfo: [.announcement: name, .priority: NSAccessibilityPriorityLevel.high.rawValue])
     }
 
     private func showOthers(_ row: Int) {
         guard let view = tabs?.contentView else { return }
-        let menu = NSMenu(), others = store.book.others, picker = MenuPicker()
+        let menu = NSMenu(), others = others, picker = MenuPicker()
         for (index, note) in others.enumerated() {
             let item = NSMenuItem(title: note.name, action: #selector(MenuPicker.pick), keyEquivalent: "")
             (item.target, item.tag) = (picker, index)
@@ -434,7 +448,7 @@ extension Note {
         shrinking?.cancel()
         isLeaving = false
         if shows {
-            store.glanced()
+            if hasNotes { store.glanced() }
             model.isRevealed = true
             place()
             // Por delante de una nota que se haya dejado a la vista.
@@ -576,6 +590,23 @@ extension Note {
         if !isStarting, !isOverShelf { leaveAlone() }
     }
 
+    // MARK: Portapapeles
+
+    /// Con su atajo o su pestaña; otra vez, la cierra.
+    func openClips() {
+        guard tabs != nil, !isAway else { return NSSound.beep() }
+        waiting?.cancel()
+        waiting = nil
+        let row = clipsRow, wasOpen = model.isClipsOpen
+        reveal(false)
+        close()
+        if wasOpen { return }
+        model.isClipsOpen = true
+        clips.refreshPermission()
+        clips.look()
+        present(AnyView(ClipsView(store: clips, model: model, pin: { [weak self] in self?.model.isPinned.toggle() }, close: { [weak self] in self?.close() }).themed()), size: ClipsView.size, row: row) {}
+    }
+
     // MARK: Nota
 
     private func add() {
@@ -589,7 +620,7 @@ extension Note {
         waiting = nil
         let row = row(of: id)
         reveal(false)
-        if store.openID == id, note != nil { return close() }
+        if openID == id, note != nil { return close() }
         close()
         guard screen != nil else { return }
         store.opened(id)
@@ -637,11 +668,12 @@ extension Note {
         note.makeFirstResponder(nil)
         // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
         note.contentView = note.contentView.flatMap(Self.picture)
-        let from = model.isShelfOpen ? shelfRow : store.openID.flatMap(row)
+        let from = model.isShelfOpen ? shelfRow : model.isClipsOpen ? clipsRow : openID.flatMap(row)
         lastRow = from ?? 0
+        model.isClipsOpen = false
         (model.isShelfOpen, model.isReceiving, isTakingOut, isVisiting, isSweeping, isPointed) = (false, false, false, false, false, false)
         doors = []
-        if store.openID != nil { store.closed() }
+        if openID != nil { store.closed() }
         place()
         note.motion?.leave(to: away(from: note.frame, row: from)) {
             note.orderOut(nil)
@@ -650,7 +682,7 @@ extension Note {
         }
     }
 
-    private func row(of id: Note.ID) -> Int? { store.book.onEdge.firstIndex { $0.id == id } }
+    private func row(of id: Note.ID) -> Int? { notes.firstIndex { $0.id == id } }
 
     /// Hacia su pestaña: junto al borde y a la altura donde asoma. Con el movimiento reducido solo aparece y desaparece.
     private func away(from frame: NSRect, row: Int?) -> NSRect {
@@ -940,6 +972,7 @@ struct EdgeTabs: View {
     let store: NotesStore
     let shelf: ShelfStore
     let openShelf: () -> Void
+    let openClips: () -> Void
     let open: (Note.ID) -> Void
     let add: () -> Void
     let drag: (Note.ID, Double) -> Void
@@ -947,7 +980,8 @@ struct EdgeTabs: View {
     let move: (Note.ID, Int) -> Void
 
     var body: some View {
-        let notes = store.book.onEdge, others = store.book.others, more = others.isEmpty ? 0 : 1
+        let hasNotes = model.parts.contains(.notes), notes = hasNotes ? store.book.onEdge : [], others = hasNotes ? store.book.others : [], more = others.isEmpty ? 0 : 1
+        let shelfRow = hasNotes ? notes.count + more + 1 : 0
         VStack(alignment: inner, spacing: Self.gap) {
             ForEach(Array(notes.enumerated()), id: \.element.id) { index, note in
                 Button { open(note.id) } label: { label(note.tint.color) { Text(note.name).lineLimit(1) } }
@@ -968,9 +1002,11 @@ struct EdgeTabs: View {
                     .menuStyle(.button).menuIndicator(.hidden).modifier(slide(notes.count, hides: true))
             }
             // Sin notas es la que asoma, para enseñar dónde están.
-            Button(action: add) { label(notes.isEmpty ? theme.accent : nil) { Label("Nueva", systemImage: "plus") } }
-                .modifier(slide(notes.count + more, hides: !notes.isEmpty))
-            if model.hasShelf {
+            if hasNotes {
+                Button(action: add) { label(notes.isEmpty ? theme.accent : nil) { Label("Nueva", systemImage: "plus") } }
+                    .modifier(slide(notes.count + more, hides: !notes.isEmpty))
+            }
+            if model.parts.contains(.shelf) {
                 let count = shelf.items.count
                 Button(action: openShelf) {
                     label(.clear) {
@@ -986,7 +1022,13 @@ struct EdgeTabs: View {
                 }
                 .accessibilityLabel(count == 0 ? String(localized: "Bolsillo, vacío") : String(localized: "Bolsillo, \(count)"))
                 .accessibilityAddTraits(model.isShelfOpen ? .isSelected : [])
-                .modifier(slide(notes.count + more + 1, isOpen: model.isShelfOpen || model.isReceiving && !model.isShelfOpen))
+                .modifier(slide(shelfRow, isOpen: model.isShelfOpen || model.isReceiving && !model.isShelfOpen))
+            }
+            if model.parts.contains(.clips) {
+                // En el tono del texto, como la costura: los colores son de las notas.
+                Button(action: openClips) { label(Palette.ink) { HStack(spacing: 6) { Image(systemName: "clipboard"); Text("Portapapeles").lineLimit(1) } } }
+                    .accessibilityAddTraits(model.isClipsOpen ? .isSelected : [])
+                    .modifier(slide(shelfRow + (model.parts.contains(.shelf) ? 1 : 0), isOpen: model.isClipsOpen))
             }
         }
         // Si una se borra en Notas con las pestañas a la vista, las demás ocupan su sitio.

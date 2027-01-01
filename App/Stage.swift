@@ -276,6 +276,7 @@ import SwiftUI
         switch scene {
         case .notes(let onLeft): notes(onLeft)
         case .pocket(let onLeft): pocket(onLeft)
+        case .clipboard(let onLeft): clipboard(onLeft)
         case .trackpad(let zone, .slide(let action)): slid(action, on: zone)
         case .trackpad(_, .tap(let action)): tapped(action)
         case .trackpad(_, .off): documentWindow()
@@ -531,6 +532,30 @@ import SwiftUI
             card(kind, place.x, place.y, 30)
         }
         pointer(CGPoint(x: side(mix(hand.x, 132, leave), 0, onLeft), y: mix(hand.y, 114, leave)))
+    }
+
+    private func clipboard(_ onLeft: Bool) {
+        let near = eased(0.04, 0.22), peek = eased(0.16, 0.28), open = eased(0.36, 0.5) * (1 - eased(0.78, 0.9)), pasted = eased(0.9, 0.97), edge = mix(mix(236, 212, peek), 242, eased(0.36, 0.42))
+        window(side(16, 112, onLeft), 16, 112, 108) { inside in
+            inside.lines(12, 18, [74, 86, 62])
+            inside.box(12, 42, 84 * pasted, 14, 3, theme.accent)
+            inside.lines(12, 64, [80, 52])
+        }
+        let tab = side(edge, 60, onLeft)
+        box(tab, 61, 60, 18, 5, theme.pane)
+        box(side(edge, 4, onLeft), 61, 4, 18, 1.5, theme.ink)
+        let x = side(mix(242, 142, open), 92, onLeft)
+        box(x, 20, 92, 100, 12, theme.pane)
+        let isPicked = time > 0.68
+        if isPicked { box(x + 6, 55, 80, 22, 5, theme.accent, opacity: 0.35) }
+        for (index, width) in [50.0, 42, 48].enumerated() {
+            let y = 30 + Double(index) * 27
+            box(x + 11, y + 1, 13, 13, 3, index == 1 ? theme.accent : theme.line, opacity: index == 1 ? 1 : 0.5)
+            lines(x + 30, y + 3, [width, width * 0.6])
+        }
+        let tabPoint = mix(CGPoint(x: 96, y: 122), CGPoint(x: 224, y: 71), near)
+        let hand = mix(tabPoint, CGPoint(x: 190, y: 70), eased(0.5, 0.64))
+        pointer(CGPoint(x: side(hand.x, 0, onLeft), y: hand.y), press: max(press(at: 0.34), press(at: 0.7)))
     }
 }
 

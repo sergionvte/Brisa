@@ -8,7 +8,7 @@ enum GestureScene: Hashable, Sendable {
         case off
         var name: String { switch self { case .slide(let action): action.name; case .tap(let action): action.name; case .off: String(localized: "Apagado") } }
     }
-    case notes(onLeft: Bool), pocket(onLeft: Bool)
+    case notes(onLeft: Bool), pocket(onLeft: Bool), clipboard(onLeft: Bool)
     case trackpad(TrackpadZone, Effect)
     case windows(held: String, key: String)
     case mouse
@@ -19,7 +19,7 @@ enum GestureScene: Hashable, Sendable {
 
     var seconds: Double { switch self { case .mouse: 5; case .windows: 4.4; default: 3.6 } }
     /// Si además de la pantalla se dibuja lo que se toca.
-    var hasDevice: Bool { switch self { case .notes, .pocket, .menuBar: false; default: true } }
+    var hasDevice: Bool { switch self { case .notes, .pocket, .clipboard, .menuBar: false; default: true } }
     /// El instante que mejor lo cuenta sin moverse: a mitad de camino si hay recorrido; si no, el final.
     var still: Double { switch self { case .trackpad(_, .slide), .scroll: 0.55; case .trackpad, .middleClick: 0.8; default: 1 } }
     /// Lo que lee VoiceOver, si no lo cuenta ya el texto de al lado.
@@ -27,6 +27,7 @@ enum GestureScene: Hashable, Sendable {
         switch self {
         case .notes(true): String(localized: "Lleva el puntero al borde izquierdo: salen las pestañas. Con un clic se abre la nota.")
         case .notes(false): String(localized: "Lleva el puntero al borde derecho: salen las pestañas. Con un clic se abre la nota.")
+        case .clipboard: String(localized: "Lleva el puntero al borde y abre «Portapapeles». Con un clic vuelves a copiar lo que elijas.")
         case .pocket: String(localized: "Arrastra archivos hacia el borde: el bolsillo se abre solo. Suéltalos dentro.")
         default: nil
         }

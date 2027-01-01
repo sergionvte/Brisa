@@ -5,7 +5,7 @@ enum BrisaIcon {
     case home, clean, organize, apps, wind, shield
     case caches, temporary, logs, trash, leftovers
     case hammer, phone, layers
-    case tools, coffee, scroll, middleClick, gestures, edges, windows, notes, menuBar, keyboard, settings
+    case tools, coffee, scroll, middleClick, gestures, edges, windows, notes, pocket, clipboard, menuBar, keyboard, settings
     case downloads, desktop, documents
 
     fileprivate struct Layer {
@@ -111,6 +111,14 @@ enum BrisaIcon {
             // Hoja con dos marcas en su borde derecho.
             return [soft(rect(3, 3.4, 14, 17.2, 3)), line(lines([[(6.8, 8.6), (12.6, 8.6)], [(6.8, 12.6), (10.6, 12.6)]]), 2),
                     solid(rect(15.4, 6, 6, 4.6, 1.6)), solid(rect(15.4, 13, 6, 4.6, 1.6))]
+        case .pocket:
+            // Un bolsillo de pantalón, con su costura.
+            func pocket(_ inset: Double) -> Path {
+                lines([[(3.6 + inset, 4 + inset), (20.4 - inset, 4 + inset), (20.4 - inset, 15.2 - inset * 0.4), (12, 21 - inset * 1.1), (3.6 + inset, 15.2 - inset * 0.4)]], closed: true)
+            }
+            return [soft(pocket(0)), line(pocket(0), 2), line(lines([[(7.4, 8.4), (16.6, 8.4)]]), 1.8, dash: [2, 3.2])]
+        case .clipboard:
+            return [soft(rect(4.4, 4.2, 15.2, 17, 3)), line(rect(4.4, 4.2, 15.2, 17, 3), 2), solid(rect(8.2, 2.2, 7.6, 4.6, 1.7)), line(lines([[(8.6, 11.4), (15.4, 11.4)], [(8.6, 15.6), (13, 15.6)]]), 2)]
         case .menuBar:
             // Una pantalla con su barra y la flecha que saca los iconos.
             var icons = circle(14.6, 7.4, 1.25)
