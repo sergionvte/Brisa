@@ -46,8 +46,9 @@ img { display: block; max-width: 100%; height: auto; }
 
 /* El Mac de la portada: cuatro funciones, una por pestaña. */
 .mac { display: grid; gap: 1.1rem; }
-.screen { aspect-ratio: 16 / 11.4; background: var(--frame); border-radius: 26px; padding: 12px; }
-.view { height: 100%; border-radius: 15px; overflow: hidden; background: #0a2529; display: flex; flex-direction: column; color: #f0f7f5; }
+/* La vista va fuera del flujo: con height: 100%, en Safari el dibujo agrandaba la pantalla con cada toque. */
+.screen { --bezel: 12px; position: relative; aspect-ratio: 16 / 11.4; background: var(--frame); border-radius: 26px; }
+.view { position: absolute; inset: var(--bezel); border-radius: 15px; overflow: hidden; background: #0a2529; display: flex; flex-direction: column; color: #f0f7f5; }
 .tabs { display: flex; gap: 6px; padding: 8px; background: color-mix(in srgb, var(--frame) 70%, #000); }
 .tabs button { flex: 1; min-width: 0; border: 0; border-radius: 9px; padding: .6rem .3rem; background: none; color: rgb(255 255 255 / .78); font: 600 1rem/1.2 system-ui, sans-serif; cursor: pointer; }
 .tabs button:hover { background: rgb(255 255 255 / .08); }
@@ -208,7 +209,7 @@ footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: fl
 
 @media (max-width: 40rem) {
   .top { gap: 1.1rem; }
-  .screen { aspect-ratio: 4 / 4.9; border-radius: 22px; padding: 9px; }
+  .screen { --bezel: 9px; aspect-ratio: 4 / 4.9; border-radius: 22px; }
   .tabs { gap: 2px; padding: 6px; }
   .tabs button { font-size: .9375rem; padding: .75rem .1rem; }
   #panel-edges { flex-direction: column; align-items: stretch; gap: .8rem; padding: .8rem; }
