@@ -8,7 +8,7 @@ The last things you copied, at the edge of the screen, and a menu with the utili
 
 ### Added
 - **Clipboard history.** The last 30 things you copied, in a tab at the edge of the screen: text, links, images and files. Click one to copy it again. It has its own side and, if you like, its own shortcut. It’s deleted when you quit Brisa, and it skips the passwords that a manager marks as secret. It’s off until you turn it on.
-- At the top of Utilities, choose which ones are in the menu bar panel, up to eight, and drag them into the order you want.
+- At the top of Utilities, choose which ones are in the menu bar panel, up to eight, and drag them into the order you want. The panel gets shorter when you choose fewer.
 
 ### Changed
 - The file pocket is now a utility of its own: you can use it without the edge notes, and put it on the other side of the screen.

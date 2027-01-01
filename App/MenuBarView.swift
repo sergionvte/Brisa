@@ -46,7 +46,7 @@ struct MenuBarIcon: View {
 }
 
 /// Tres páginas del mismo tamaño: principal, Memoria y Ordenar. Si algo no cabe se desplaza su lista, nunca el panel,
-/// porque macOS da un salto al cambiarlo de alto. Mide cada segundo mientras está abierto; el ritmo lo marca `Monitor`.
+/// porque macOS da un salto al cambiarlo de alto. Solo depende de las utilidades elegidas, que se cambian en la ventana. Mide cada segundo mientras está abierto; el ritmo lo marca `Monitor`.
 struct MenuBarView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.theme) private var theme
@@ -65,7 +65,7 @@ struct MenuBarView: View {
             else { MenuHomePage().transition(turn(.leading)) }
         }
         .animation(.smooth(duration: 0.24), value: store.quick != nil || panel.showsApps)
-        .padding(12).frame(width: 340, height: 524, alignment: .top)
+        .padding(12).frame(width: 340, height: UtilityGrid.panelHeight, alignment: .top)
         .background { Backdrop(theme: theme) }
         .background { PanelProbe() }
         .task { if !model.hasScanned { await model.scan() } }
@@ -100,7 +100,7 @@ private struct MenuHomePage: View {
                     FolderPicker()
                     CleanRow()
                 }
-                UtilityGrid()
+                if UtilityGrid.rows > 0 { UtilityGrid() }
             }
             Spacer(minLength: 0)
             Measures().padding(.bottom, 4)
@@ -198,8 +198,19 @@ private struct CleanRow: View {
 
 /// Los interruptores elegidos en Utilidades, en dos filas de cuatro como mucho.
 private struct UtilityGrid: View {
+    private static let columns = 4, row = 78.0, gap = 12.0
+    static var rows: Int { (ToolsMenu.shared.utilities.count + columns - 1) / columns }
+    /// 524 con dos filas; cada una que falta se lleva su hueco.
+    static var panelHeight: Double {
+        switch rows {
+        case 0: 524 - 2 * row - gap - 20
+        case 1: 524 - row - gap
+        default: 524
+        }
+    }
+
     var body: some View {
-        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: 4), spacing: 12) { ForEach(ToolsMenu.shared.utilities) { UtilityCell(utility: $0) } }
+        LazyVGrid(columns: Array(repeating: GridItem(spacing: 4), count: Self.columns), spacing: Self.gap) { ForEach(ToolsMenu.shared.utilities) { UtilityCell(utility: $0) } }
     }
 }
 
