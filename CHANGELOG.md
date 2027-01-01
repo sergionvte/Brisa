@@ -2,6 +2,23 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.7.0]
+
+Paste something you copied and set a timer from a trackpad edge, and gestures that understand you better.
+
+### Added
+- **Paste something you copied**, from a trackpad edge: slide to go through your clipboard history and lift your finger to paste the one you chose where you’re typing. It needs Clipboard history on.
+- **Set a timer**, from a trackpad edge: slide to choose from 1 minute to an hour and a half, and lift your finger to start. The time left shows in the menu bar. When it ends, it sounds three times and a card stays on screen until you close it or add 5 minutes.
+- To change your mind in either, slide all the way back, move your finger away from the edge or press Esc.
+
+### Changed
+- Moving in from an edge (experimental) tells the gesture from moving the pointer by how your finger lifts: still moving, or after slowing down. It accepts a less straight line, lets your finger rest on the edge for a moment first, and puts the pointer back where it was.
+- Sliding along an edge no longer stops halfway if your finger drifts in a little.
+- While you slide, Brisa only puts the pointer back when it’s needed instead of at every movement, which was the most expensive part of the gesture.
+
+### Fixed
+- Pressing Esc to cancel switching windows could bring out the edge notes, if they had a keyboard shortcut. It came with 2.6.2.
+
 ## [2.6.3]
 
 Gesture drawings that use about half the processor and battery, and quicker edge tabs.

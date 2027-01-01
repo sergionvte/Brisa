@@ -28,7 +28,6 @@ import SwiftUI
         let pointer = NSEvent.mouseLocation
     }
 
-    private enum HotKey: UInt32 { case forward = 1, backward, cancel }
     /// Un toque rápido cambia a la anterior sin que llegue a verse el panel.
     private static let showDelay = 0.05
 
@@ -58,7 +57,7 @@ import SwiftUI
         guard new != shortcut else { return true }
         stop()
         installHandler()
-        guard register(new, .forward), register(new, .backward) else {
+        guard register(new, .nextWindow), register(new, .previousWindow) else {
             stop()
             return false
         }
@@ -87,12 +86,12 @@ import SwiftUI
         shortcut = nil
     }
 
-    private func register(_ shortcut: SwitchShortcut, _ key: HotKey) -> Bool {
-        guard let reference = hotKey(shortcut.keyCode, shortcut.carbonModifiers | (key == .backward ? shiftKey : 0), key) else { return false }
+    private func register(_ shortcut: SwitchShortcut, _ key: GlobalShortcut.Use) -> Bool {
+        guard let reference = hotKey(shortcut.keyCode, shortcut.carbonModifiers | (key == .previousWindow ? shiftKey : 0), key) else { return false }
         hotKeys.append(reference)
         return true
     }
-    private func hotKey(_ code: UInt16, _ modifiers: Int, _ key: HotKey) -> EventHotKeyRef? {
+    private func hotKey(_ code: UInt16, _ modifiers: Int, _ key: GlobalShortcut.Use) -> EventHotKeyRef? {
         var reference: EventHotKeyRef?
         let id = EventHotKeyID(signature: 0x4252_5341, id: key.rawValue)
         return RegisterEventHotKey(UInt32(code), UInt32(modifiers), id, GetEventDispatcherTarget(), 0, &reference) == noErr ? reference : nil
@@ -105,16 +104,17 @@ import SwiftUI
         InstallEventHandler(GetEventDispatcherTarget(), { _, event, info in
             var id = EventHotKeyID()
             guard let event, let info, GetEventParameter(event, EventParamName(kEventParamDirectObject), EventParamType(typeEventHotKeyID), nil,
-                                                         MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr, let key = HotKey(rawValue: id.id) else { return OSStatus(eventNotHandledErr) }
+                                                         MemoryLayout<EventHotKeyID>.size, nil, &id) == noErr, let key = GlobalShortcut.Use(rawValue: id.id) else { return OSStatus(eventNotHandledErr) }
             let isDown = GetEventKind(event) == UInt32(kEventHotKeyPressed), address = UInt(bitPattern: info)
-            MainActor.assumeIsolated {
+            return MainActor.assumeIsolated {
                 let switcher = Unmanaged<WindowSwitcher>.fromOpaque(UnsafeRawPointer(bitPattern: address)!).takeUnretainedValue()
                 switch key {
-                case .cancel: if isDown { switcher.end() }
-                case .forward, .backward: if isDown { switcher.pressed(key == .forward ? 1 : -1) } else { switcher.stopRepeating() }
+                case .cancelWindow: if isDown { switcher.end() }
+                case .nextWindow, .previousWindow: if isDown { switcher.pressed(key == .nextWindow ? 1 : -1) } else { switcher.stopRepeating() }
+                default: return OSStatus(eventNotHandledErr)
                 }
+                return noErr
             }
-            return noErr
         }, types.count, types, Unmanaged.passUnretained(self).toOpaque(), &handler)
     }
 
@@ -163,7 +163,7 @@ import SwiftUI
         if !isSlide {
             watchRelease()
             // Con Mayúsculas, si se iba hacia atrás.
-            if let held = shortcut?.carbonModifiers { cancelKeys = [held, held | shiftKey].compactMap { hotKey(UInt16(kVK_Escape), $0, .cancel) } }
+            if let held = shortcut?.carbonModifiers { cancelKeys = [held, held | shiftKey].compactMap { hotKey(UInt16(kVK_Escape), $0, .cancelWindow) } }
         }
         let running = NSWorkspace.shared.runningApplications.filter { $0.activationPolicy == .regular }
         let apps = Dictionary(running.map { ($0.processIdentifier, $0.localizedName ?? "") }) { first, _ in first }

@@ -5,17 +5,27 @@ import Foundation
 struct InwardFlick {
     /// Las distancias van en altos del trackpad, unos 8 cm en un MacBook: así miden lo mismo en los dos sentidos.
     struct Limits {
-        var distance = 0.25
-        var duration = 0.25
+        var distance = 0.2
+        /// Desde que el dedo empieza a moverse: antes puede esperar un momento en el borde.
+        var duration = 0.3, rest = 0.5
         /// Cuánto puede torcerse: siempre un poco, y más cuanto más avanza.
-        var drift = 0.02, driftRatio = 0.2
+        var drift = 0.025, driftRatio = 0.35
+        /// Parte de su mayor velocidad que conserva al levantarse. Al llevar el puntero a un sitio, el dedo frena antes.
+        var liftSpeed = 0.5
     }
     private static let width = 1.6
 
-    private enum State {
-        case idle, ignored
-        case moving([EdgeSlide.Edge], from: EdgeSlide.Touch, last: EdgeSlide.Touch, since: TimeInterval)
+    private struct Path {
+        var edges: [EdgeSlide.Edge]
+        let start: EdgeSlide.Touch
+        var last: EdgeSlide.Touch
+        /// Cuándo se apoyó, cuándo empezó a moverse y cuándo llegó el último aviso.
+        let touched: TimeInterval
+        var since, time: TimeInterval
+        var isMoving = false
+        var speed = 0.0, topSpeed = 0.0
     }
+    private enum State { case idle, ignored, moving(Path) }
     private var state = State.idle
     private let edges: [EdgeSlide.Edge], limits: Limits
 
@@ -25,8 +35,8 @@ struct InwardFlick {
     mutating func update(_ touches: [EdgeSlide.Touch], at time: TimeInterval, canStart: () -> Bool) -> EdgeSlide.Edge? {
         guard let touch = touches.first else {
             defer { state = .idle }
-            guard case .moving(let edges, let start, let last, let since) = state, time - since <= limits.duration else { return nil }
-            return edges.first { Self.moved($0, start, last).inward >= limits.distance }
+            guard case .moving(let path) = state, time - path.since <= limits.duration, path.speed >= path.topSpeed * limits.liftSpeed else { return nil }
+            return path.edges.first { Self.moved($0, path.start, path.last).inward >= limits.distance }
         }
         guard touches.count == 1 else {
             state = .ignored
@@ -36,16 +46,37 @@ struct InwardFlick {
         case .ignored: break
         case .idle:
             let near = edges.filter { $0.touches(touch) }
-            state = !near.isEmpty && canStart() ? .moving(near, from: touch, last: touch, since: time) : .ignored
-        case .moving(let edges, let start, let last, let since):
-            let left = edges.filter { edge in
-                let moved = Self.moved(edge, start, touch)
-                // Ni torcerse ni volver atrás.
-                return abs(moved.aside) <= limits.drift + max(0, moved.inward) * limits.driftRatio && moved.inward >= Self.moved(edge, start, last).inward - 0.01
-            }
-            state = !left.isEmpty && touch.id == start.id && time - since <= limits.duration ? .moving(left, from: start, last: touch, since: since) : .ignored
+            state = !near.isEmpty && canStart() ? .moving(Path(edges: near, start: touch, last: touch, touched: time, since: time, time: time)) : .ignored
+        case .moving(let path): state = follow(path, touch, time).map(State.moving) ?? .ignored
         }
         return nil
+    }
+
+    /// Nulo si ya no puede ser.
+    private func follow(_ old: Path, _ touch: EdgeSlide.Touch, _ time: TimeInterval) -> Path? {
+        guard touch.id == old.start.id else { return nil }
+        var path = old
+        path.edges.removeAll { edge in
+            let moved = Self.moved(edge, path.start, touch)
+            // Ni torcerse ni volver atrás.
+            return abs(moved.aside) > limits.drift + max(0, moved.inward) * limits.driftRatio || moved.inward < Self.moved(edge, path.start, path.last).inward - 0.01
+        }
+        guard !path.edges.isEmpty else { return nil }
+        // El pulso no es moverse.
+        if !path.isMoving {
+            path.isMoving = path.edges.contains { Self.moved($0, path.start, touch).inward > 0.015 }
+            if !path.isMoving { path.since = time }
+        }
+        guard time - path.since <= limits.duration, path.since - path.touched <= limits.rest else { return nil }
+        let elapsed = time - path.time
+        if elapsed > 0 {
+            let now = hypot((touch.x - path.last.x) * Self.width, touch.y - path.last.y) / elapsed
+            // La de las últimas centésimas: de un aviso a otro baila.
+            path.speed += (now - path.speed) * min(1, elapsed / 0.02)
+            path.topSpeed = max(path.topSpeed, path.speed)
+        }
+        (path.last, path.time) = (touch, time)
+        return path
     }
 
     private static func moved(_ edge: EdgeSlide.Edge, _ from: EdgeSlide.Touch, _ to: EdgeSlide.Touch) -> (inward: Double, aside: Double) {

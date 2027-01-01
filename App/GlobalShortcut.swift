@@ -3,8 +3,8 @@ import Carbon.HIToolbox
 
 /// Un atajo que funciona con cualquier app delante. macOS solo avisa de esa combinación: Brisa no ve ninguna otra tecla, y no hace falta permiso.
 @MainActor final class GlobalShortcut {
-    /// `WindowSwitcher` usa del 1 al 3.
-    enum Use: UInt32 { case notes = 4, clips, cancel }
+    /// Todos los de Brisa juntos: dos con el mismo número se quitarían las teclas.
+    enum Use: UInt32 { case nextWindow = 1, previousWindow, cancelWindow, notes, clips, cancelPick }
     private let number: UInt32
     private let action: () -> Void
     private var current: SwitchShortcut?

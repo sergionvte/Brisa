@@ -26,7 +26,7 @@ import SwiftUI
     /// Con Esc: el resto del gesto ya no cuenta.
     private var isCancelled = false
     private var closing: Task<Void, Never>?
-    private lazy var escape = GlobalShortcut(.cancel) { [weak self] in self?.cancel() }
+    private lazy var escape = GlobalShortcut(.cancelPick) { [weak self] in self?.cancel() }
 
     init(store: ClipStore = .shared, countdown: Countdown = .shared) { (self.store, self.countdown) = (store, countdown) }
 
@@ -153,7 +153,7 @@ struct EdgePickerView: View {
     private var clips: some View {
         // Hacia donde va el dedo van las fichas.
         let all = Array(model.clips.enumerated()), width = Self.tile.width + Double(max(all.count - 1, 0)) * (Self.sliver + Self.gap)
-        return VStack(spacing: 10) {
+        return VStack(alignment: model.pick.way < 0 ? .trailing : .leading, spacing: 10) {
             HStack(spacing: Self.gap) { ForEach(model.pick.way < 0 ? all.reversed() : all, id: \.element.id) { index, clip in piece(clip, isChosen: index == model.pick.index) } }
                 // Sin ninguna elegida, las demás no se mueven de sitio.
                 .frame(width: width, height: Self.tile.height, alignment: model.pick.way < 0 ? .trailing : .leading)
@@ -217,7 +217,7 @@ struct EdgePickerView: View {
     }
     private var title: String { model.minutes.map { Countdown.text($0) } ?? String(localized: "Sin temporizador") }
     private var line: String {
-        if let end = model.startedUntil { return String(localized: "En marcha, hasta las \(end.formatted(date: .omitted, time: .shortened))") }
+        if let end = model.startedUntil { return String(localized: "En marcha. Acaba: \(end.formatted(date: .omitted, time: .shortened))") }
         if model.minutes != nil { return String(localized: "Levanta el dedo para empezar") }
         return model.replaces ? String(localized: "Levanta el dedo para quitarlo") : String(localized: "Levanta el dedo para dejarlo")
     }

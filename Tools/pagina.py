@@ -215,7 +215,7 @@ def page(L):
 '''
 HERO=['clean','organize','edges','notes']
 THEMES=['brisa','oceano','lavanda','atardecer','bosque','grafito']
-IDS=dict(slide='volume brightness keys seek track tabs windows desktop scroll undo cursor'.split(),tap='pause next previous mute last mission lock notes'.split())
+IDS=dict(slide='volume brightness keys seek track tabs windows desktop scroll undo cursor clips timer'.split(),tap='pause next previous mute last mission lock notes'.split())
 B=R+'/blob/main/'
 es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del color que prefieras',it='Brisa tiene seis temas, en claro y en oscuro. Elige uno y esta página cambia con él.',themes=['Brisa','Océano','Lavanda','Atardecer','Bosque','Grafito'],core='Uso del procesador, casi a cero',lang='es',p='../',title='Brisa: tu Mac, más ligero y más a mano',desc='App para Mac que limpia lo que sobra, ordena tus carpetas y te pone a mano el volumen, el brillo y tus notas desde los bordes.',
  home='inicio.png',bar='barra.png',skip='Ir al contenido',code='Ver el código',other=('English','../','en'),
@@ -223,7 +223,7 @@ es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del col
  get='Descargar Brisa',hub='Ver en GitHub',how='Cómo se instala',fine='Gratis para uso personal. No se conecta a internet, salvo cuando tú decides actualizarla. Necesita macOS 26 o posterior.',show='Qué hace Brisa',tabs=['Limpiar','Organizar','Bordes','Notas'],songs=['Brisa','Lavanda','Atardecer'],hints=['Recupera espacio y ve antes qué se va a borrar.','Cada archivo a su carpeta, y se puede deshacer.','Pruébalo: desliza por un borde de este trackpad.','Acerca el puntero al borde y tus notas aparecen.'],
  pad='Trackpad de demostración',e=['Volumen','Brillo','Canción','Adelantar'],
  h2a='Tú eliges qué hace cada borde',ia='Desliza un dedo por un borde o toca dos veces una esquina. Pulsa una acción para verla o pruébalo en el dibujo.',
- slide='Al deslizar por un borde',slides=['Volumen','Brillo','Luz del teclado','Adelantar o retroceder','Cambiar de canción','Cambiar de pestaña','Cambiar de ventana','Cambiar de escritorio','Recorrer la página','Deshacer y rehacer','Mover el cursor del texto'],
+ slide='Al deslizar por un borde',slides=['Volumen','Brillo','Luz del teclado','Adelantar o retroceder','Cambiar de canción','Cambiar de pestaña','Cambiar de ventana','Cambiar de escritorio','Recorrer la página','Deshacer y rehacer','Mover el cursor del texto','Pegar algo copiado','Poner un temporizador'],
  tap='Con dos toques en una esquina',taps=['Pausar o reanudar','Canción siguiente','Canción anterior','Silenciar','Ventana anterior','Mission Control','Bloquear la pantalla','Ver las notas'],
  facts=[('Distinto en cada app','El borde de abajo puede cambiar de pestaña en Safari y adelantar el vídeo en la app TV. Las demás siguen como siempre.'),
   ('No salta sin querer','Solo cuenta un dedo apoyado en los últimos 4 milímetros. Si acabas de escribir o hay otro dedo en el trackpad, no hace nada.'),
@@ -259,7 +259,7 @@ en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t
  get='Download Brisa',hub='View on GitHub',how='How to install it',fine='Free for personal use. It doesn’t connect to the internet, except when you choose to update it. Requires macOS 26 or later.',show='What Brisa does',tabs=['Clean','Organize','Edges','Notes'],songs=['Brisa','Lavender','Sunset'],hints=['Get space back, and see what goes before it’s deleted.','Every file in its folder, and you can undo it.','Try it: slide along an edge of this trackpad.','Move the pointer to the edge and your notes appear.'],
  pad='Demo trackpad',e=['Volume','Brightness','Song','Skip'],
  h2a='You choose what each edge does',ia='Slide a finger along an edge or tap a corner twice. Click an action to see it, or try it on the drawing.',
- slide='Sliding along an edge',slides=['Volume','Brightness','Keyboard light','Skip forward or back','Change song','Switch tabs','Switch windows','Switch desktops','Scroll the page','Undo and redo','Move the text cursor'],
+ slide='Sliding along an edge',slides=['Volume','Brightness','Keyboard light','Skip forward or back','Change song','Switch tabs','Switch windows','Switch desktops','Scroll the page','Undo and redo','Move the text cursor','Paste something you copied','Set a timer'],
  tap='Tapping a corner twice',taps=['Pause or resume','Next song','Previous song','Mute','Previous window','Mission Control','Lock the screen','Show your notes'],
  facts=[('Different in each app','The bottom edge can switch tabs in Safari and skip through a video in the TV app. The rest stay as they were.'),
   ('It doesn’t go off by accident','Only one finger resting on the outer 4 millimeters counts. If you’ve just been typing or there’s another finger on the trackpad, nothing happens.'),

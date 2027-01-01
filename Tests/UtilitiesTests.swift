@@ -838,6 +838,41 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertNil(flick((path + Array(repeating: 0.3, count: 12)).map { ($0, 0.5) }), "Se queda apoyado")
     }
 
+    /// Lo que distingue el gesto de llevar el puntero a un sitio: el dedo se levanta en marcha, sin frenar.
+    func testOnlyAFingerLiftedInMotionCounts() {
+        let steps = (0...20).map { Double($0) / 20 }
+        func inward(_ shape: (Double) -> Double) -> [(Double, Double)] { steps.map { (0.01 + shape($0) * 0.25, 0.5 + shape($0) * 0.08) } }
+        XCTAssertEqual(flick(inward { $0 }, every: 0.008), .left)
+        XCTAssertEqual(flick(inward { $0 * $0 }, every: 0.008), .left)
+        XCTAssertNil(flick(inward { $0 * $0 * $0 * (10 - 15 * $0 + 6 * $0 * $0) }, every: 0.008), "Frena al llegar")
+        let waiting = Array(repeating: (0.01, 0.5), count: 30)
+        XCTAssertEqual(flick(waiting + inward { $0 }, every: 0.008), .left, "Puede esperar un momento en el borde")
+        XCTAssertNil(flick(waiting + waiting + waiting + inward { $0 }, every: 0.008), "Un dedo apoyado ahí no")
+    }
+
+    func testThePointerIsOnlyPutBackWhenNeeded() {
+        let held = Mutex(0), place = Mutex(CGPoint(x: 30, y: 40))
+        let control = EdgeControl(.init(edges: [.left: .volume]), canStart: { true }, press: { _ in }, isFine: { false }, hold: { point in if point != nil { held.withLock { $0 += 1 } } }, pointer: { place.withLock { $0 } })
+        func slide(_ range: Range<Int>) { for index in range { control.touchesChanged([.init(id: 1, x: 0.01, y: 0.1 + Double(index) * 0.01)], at: Double(index) * 0.01) } }
+        slide(0..<58)
+        let quiet = held.withLock { $0 }
+        XCTAssertTrue(4...6 ~= quiet, "Medio segundo, a uno cada décima: \(quiet)")
+        place.withLock { $0.x = 50 }
+        slide(58..<59)
+        XCTAssertEqual(held.withLock { $0 }, quiet + 1, "Si se mueve, enseguida")
+        control.touchesChanged([], at: 1)
+    }
+
+    func testAnInwardFlickPutsThePointerBackAndAsksOnce() {
+        let held = Mutex<[CGPoint?]>([]), asked = Mutex(0)
+        let control = EdgeControl(.init(edges: [.left: .volume], corners: [.topRight: .mute], flicks: [.left: .notes]), canStart: { asked.withLock { $0 += 1 }; return true }, press: { _ in },
+                                  isFine: { false }, hold: { point in held.withLock { $0.append(point) } }, pointer: { CGPoint(x: 30, y: 40) })
+        for (index, x) in [0.01, 0.06, 0.14, 0.22, 0.3].enumerated() { control.touchesChanged([.init(id: 1, x: x, y: 0.5)], at: Double(index) * 0.02) }
+        control.touchesChanged([], at: 0.1)
+        XCTAssertEqual(held.withLock { $0 }, [CGPoint(x: 30, y: 40), nil])
+        XCTAssertEqual(asked.withLock { $0 }, 1)
+    }
+
     /// Con dos dedos es el centro de notificaciones de macOS.
     func testTwoFingersAreNeverAnInwardFlick() {
         var flick = InwardFlick(edges: [.right])

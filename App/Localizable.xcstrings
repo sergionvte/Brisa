@@ -7481,12 +7481,12 @@
         }
       }
     },
-    "En marcha, hasta las %@": {
+    "En marcha. Acaba: %@": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Running until %@"
+            "value": "Running. Ends: %@"
           }
         }
       }
