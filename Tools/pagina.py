@@ -1,5 +1,6 @@
 # Escribe la página de Brisa en sus dos idiomas: docs/index.html (inglés) y docs/es/index.html (español).
 # Uso: python3 Tools/pagina.py. Los estilos y las animaciones están en docs/estilos.css, demo.js y escenas.js.
+from hashlib import sha256
 from pathlib import Path
 R='https://github.com/sergionvte/Brisa'
 # Sin versión en el nombre: así el enlace baja siempre la última, sin pasar por GitHub.
@@ -15,6 +16,10 @@ ICONS={'clips':'M17 16h14M15 12h18v19a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3zM20 9h8v5h-
   'notes':'M12 12h18v24H12zM17 19h8M17 25h8M36 15v5M36 27v5',
   'bar':'M12 12h24v24H12zM26 20l-5 5 5 5M31 17h.1',
   'lock':'M14 22h20v13H14zM18 22v-4a6 6 0 0 1 12 0v4'}
+
+def version(name):
+    # Cambia con el archivo: sin esto, el navegador junta la página nueva con los dibujos viejos durante diez minutos.
+    return sha256((Path(__file__).parent.parent/'docs'/name).read_bytes()).hexdigest()[:8]
 
 def scenes(es):
     g='fill="none" stroke-linecap="round"'
@@ -96,9 +101,9 @@ def page(L):
 <meta name="theme-color" content="#cde8e3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a2529" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{p}imagenes/icono.png">
-<link rel="stylesheet" href="{p}estilos.css">
-<script src="{p}demo.js" type="module"></script>
-<script src="{p}escenas.js" type="module"></script>
+<link rel="stylesheet" href="{p}estilos.css?v={version('estilos.css')}">
+<script src="{p}demo.js?v={version('demo.js')}" type="module"></script>
+<script src="{p}escenas.js?v={version('escenas.js')}" type="module"></script>
 </head>
 <body>
 <a class="skip" href="#main">{L['skip']}</a>

@@ -150,7 +150,7 @@ function play(scene, order = scenes.indexOf(scene)) {
     rewind(scene);
     blend(drawing, old);
     play(scene, order);
-  }, left + 2200 + order % 3 * 600));
+  }, left + 1400 + order % 3 * 400));
 }
 function stop(scene) { clearTimeout(timers.get(scene)); scene.classList.remove('play'); }
 const breeze = document.querySelector('.breeze');
