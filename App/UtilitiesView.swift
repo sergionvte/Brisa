@@ -275,7 +275,7 @@ private struct UtilityOptions: View {
                 }
                 .task { await store.loadFolders() }
                 note(String(localized: "Brisa solo lee esa carpeta: sus 30 notas más recientes. No hace falta tener Notas abierta: Brisa la abre escondida un momento y la cierra. macOS pide permiso la primera vez."))
-            } else { note(String(localized: "Ahora se guardan solo en este Mac.")) }
+            } else { note(String(localized: "Ahora se guardan solo en este Mac. Si lo enciendes, Brisa se las pasa a la app Notas, que puede subirlas a tu iCloud.")) }
         case .pocket:
             HowTo(scene: .pocket(onLeft: utilities.pocketOnLeft))
             sidePicker($utilities.pocketOnLeft)

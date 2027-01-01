@@ -651,12 +651,12 @@
         }
       }
     },
-    "Ahora se guardan solo en este Mac.": {
+    "Ahora se guardan solo en este Mac. Si lo enciendes, Brisa se las pasa a la app Notas, que puede subirlas a tu iCloud.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "They’re currently kept only on this Mac."
+            "value": "They’re currently kept only on this Mac. If you turn it on, Brisa passes them to the Notes app, which can upload them to your iCloud."
           }
         }
       }
@@ -1307,6 +1307,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brisa doesn’t quit this app"
+          }
+        }
+      }
+    },
+    "Brisa no envía nada a internet. Solo se conecta cuando tú buscas o descargas una versión nueva.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa sends nothing to the internet. It only connects when you check for or download a new version."
           }
         }
       }
@@ -3417,6 +3427,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passwords your manager marks as secret aren’t kept. Ones you copy from anywhere else are."
+          }
+        }
+      }
+    },
+    "Las notas, donde tú quieras": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your notes, where you want them"
           }
         }
       }
@@ -5551,6 +5571,16 @@
         }
       }
     },
+    "Se guardan en este Mac. Si eliges verlas en el iPhone, Brisa se las pasa a la app Notas, que puede subirlas a tu iCloud.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They’re saved on this Mac. If you choose to see them on your iPhone, Brisa passes them to the Notes app, which can upload them to your iCloud."
+          }
+        }
+      }
+    },
     "Se ha vuelto a usar hace poco.": {
       "localizations": {
         "en": {
@@ -6377,6 +6407,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everything that can be recreated"
+          }
+        }
+      }
+    },
+    "Todo ocurre en tu Mac": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Everything happens on your Mac"
           }
         }
       }

@@ -22,22 +22,24 @@ struct WelcomeView: View {
     @State private var turn = 0.0
 
     var body: some View {
-        VStack(spacing: 32) {
-            VStack(spacing: 24) {
+        VStack(spacing: 26) {
+            VStack(spacing: 20) {
                 FinishGust(turn: turn)
                 Text("Te damos la bienvenida a Brisa").headline(.title).multilineTextAlignment(.center)
             }
             VStack(alignment: .leading, spacing: 18) {
                 point(.clean, String(localized: "Recupera espacio y memoria"), String(localized: "Quita lo que sobra y cierra lo que no usas."))
                 point(.organize, String(localized: "Ordena tus carpetas"), String(localized: "Si no te gusta, lo deshaces."))
-                point(.shield, String(localized: "Tú decides"), String(localized: "Antes de limpiar u ordenar, ves la lista de lo que va a pasar."))
+                point(.documents, String(localized: "Tú decides"), String(localized: "Antes de limpiar u ordenar, ves la lista de lo que va a pasar."))
+                point(.shield, String(localized: "Todo ocurre en tu Mac"), String(localized: "Brisa no envía nada a internet. Solo se conecta cuando tú buscas o descargas una versión nueva."))
+                point(.notes, String(localized: "Las notas, donde tú quieras"), String(localized: "Se guardan en este Mac. Si eliges verlas en el iPhone, Brisa se las pasa a la app Notas, que puede subirlas a tu iCloud."))
             }
             VStack(spacing: 16) {
                 ColumnButton(String(localized: "Empezar")) { dismiss() }.keyboardShortcut(.defaultAction).frame(width: 220)
                 Text("Brisa está siempre arriba, en la barra de menús.").foregroundStyle(Palette.muted)
             }
         }
-        .padding(40).frame(width: 520)
+        .padding(.horizontal, 40).padding(.vertical, 28).frame(width: 520)
         .presentationBackground(theme.card)
         .onAppear { FinishGust.advance($turn, isDone: true, reduceMotion: reduceMotion) }
     }

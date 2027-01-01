@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 Switching windows, without the wait.
 
+### Added
+- The welcome says that everything happens on your Mac: Brisa only connects to the internet when you check for or download a new version. It also says that, if you choose to see your notes on your iPhone, they go through the Notes app. Open it again from Help › Welcome to Brisa.
+
 ### Changed
 - The window switcher appears in about half the time, and the first time is as quick as the rest.
 - It jumps as soon as you let go of the key: macOS tells Brisa, instead of Brisa checking 60 times a second.
