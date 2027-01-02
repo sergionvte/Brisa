@@ -442,6 +442,9 @@ Put it back from the Trash or use the command Brisa shows next to each folder.
 **I can’t uninstall an app.**
 If it belongs to the administrator, Brisa doesn’t have permission. Drag it to the Trash from Finder.
 
+**Where do I ask for help?**
+Write to [brisa.support@icloud.com](mailto:brisa.support@icloud.com).
+
 ## License
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md): Brisa is **source available** and free for personal use. It isn’t “open source”, because commercial use isn’t allowed.

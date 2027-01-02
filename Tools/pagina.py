@@ -139,7 +139,8 @@ def page(L):
 <a class="skip" href="#main">{L['skip']}</a>
 <header class="wrap top">
   <a class="brand" href="./"><img src="{p}imagenes/icono.png" width="36" height="36" alt="">Brisa</a>
-  <a href="{R}">{L['code']}</a>
+  <a href="#support">{L['help']}</a>
+  <a class="source" href="{R}">{L['code']}</a>
   <a href="{L['other'][1]}" hreflang="{L['other'][2]}" lang="{L['other'][2]}">{L['other'][0]}</a>
 </header>
 <main id="main">
@@ -261,11 +262,20 @@ def page(L):
       <div class="facts">{''.join(f'<p>{x}</p>' for x in L['priv'])}</div>
     </div>
   </section>
+
+  <section class="band" id="support">
+    <div class="wrap">
+      <h2>{L['h2q']}</h2>
+      <p class="intro">{L['iq']}</p>
+      <div class="actions"><a class="button" href="mailto:{MAIL}?subject=Brisa">{L['write']}</a><a href="mailto:{MAIL}?subject=Brisa">{MAIL}</a></div>
+    </div>
+  </section>
 </main>
 <footer class="wrap"><a href="{R}">{L['code']}</a><a href="{R}/blob/main/CHANGELOG.md">{L['changes']}</a><a href="{R}/issues">{L['issues']}</a><a href="https://github.com/sergionvte/tools">{L['tools']}</a></footer>
 </body>
 </html>
 '''
+MAIL='brisa.support@icloud.com'
 HERO=['edges','scroll','notes','clean']
 THEMES=['brisa','oceano','lavanda','atardecer','bosque','grafito']
 IDS=dict(slide='volume brightness keys seek track tabs windows desktop scroll undo cursor clips timer'.split(),tap='pause next previous mute last mission lock notes'.split())
@@ -313,7 +323,7 @@ es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del col
  h2e='Instalar Brisa',steps=['Descarga <code>Brisa.dmg</code> y ábrelo.','Arrastra Brisa a la carpeta Aplicaciones que sale al lado.','Ábrela, entra en Utilidades y enciende lo que quieras. Si hace falta un permiso, macOS te lo pedirá.'],
  warn='Apple todavía no ha verificado Brisa, así que macOS puede bloquearla la primera vez. Para abrirla, ve a Configuración del Sistema → Privacidad y seguridad y busca abajo el botón para abrirla de todos modos. Hazlo solo si la descargaste de esta página.',
  h2f='Código disponible',lic=['Puedes leer el código, modificarlo y compartir gratis tu versión, siempre para fines no comerciales.',f'¿La quieres usar en una empresa? <a href="{R}/issues">Pide permiso</a>. Los detalles están en la <a href="{B}LICENSE.md">licencia</a>, en inglés.'],
- changes='Novedades',issues='Reportar un problema',tools='Más herramientas')
+ help='Soporte',h2q='¿Necesitas ayuda?',iq='Escribe si algo no funciona, si tienes una duda o si se te ocurre una idea. Si puedes, di qué versión de Brisa y de macOS tienes.',write='Escribir a soporte',changes='Novedades',issues='Reportar un problema',tools='Más herramientas')
 en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t='In the color you like',it='Brisa has six themes, in light and dark. Choose one and this page changes with it.',themes=['Brisa','Ocean','Lavender','Sunset','Forest','Graphite'],lang='en',p='',title='Brisa: the little things your Mac was missing',desc='Trackpad shortcuts, notes, clipboard history and more utilities in one Mac app, designed to use very few resources. It cleans up and sorts your files, too.',card='Brisa: what your Mac was missing. Utilities, cleanup and tidy folders, designed to use very few resources.',
  home='home.png',bar='menubar.png',skip='Skip to content',code='View the code',other=('Español','es/','es'),
  h1='The little things your Mac was missing',lead='Scrolling that feels right on both mouse and trackpad, shortcuts along the edges and notes within reach, all in one app designed to use very few resources. Turn on what you like and skip the rest. It tidies up your Mac, too.',
@@ -355,6 +365,6 @@ en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t
  h2e='Install Brisa',steps=['Download <code>Brisa.dmg</code> and open it.','Drag Brisa to the Applications folder next to it.','Open it, go to Utilities and turn on whatever you like. If a tool needs a permission, macOS will ask.'],
  warn='Apple hasn’t verified Brisa yet, so macOS may block it the first time. To open it, go to System Settings → Privacy &amp; Security and click “Open Anyway”. Only do this if you downloaded it from this page.',
  h2f='Source available',lic=['You can read the code, modify it and share your version for free, always for noncommercial purposes.',f'Want to use it at a company? <a href="{R}/issues">Ask for permission</a>. The details are in the <a href="{B}LICENSE.md">license</a>.'],
- changes='What’s new',issues='Report a problem',tools='More tools')
+ help='Support',h2q='Need a hand?',iq='Write if something isn’t working, if you have a question or if you have an idea. If you can, say which versions of Brisa and macOS you have.',write='Email support',changes='What’s new',issues='Report a problem',tools='More tools')
 docs=Path(__file__).parent.parent/'docs'
 (docs/'index.html').write_text(page(en)); (docs/'es/index.html').write_text(page(es))

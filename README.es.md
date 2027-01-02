@@ -487,6 +487,9 @@ Devuélvelo desde la papelera o usa el comando que Brisa muestra junto a cada ca
 **No puedo desinstalar una app.**
 Si pertenece al administrador, Brisa no tiene permiso. Arrástrala a la papelera desde Finder.
 
+**¿Dónde pido ayuda?**
+Escribe a [brisa.support@icloud.com](mailto:brisa.support@icloud.com).
+
 ## Licencia
 
 [PolyForm Noncommercial 1.0.0](LICENSE.md): Brisa es de **código disponible** y gratis para uso personal. No es «código abierto», porque no permite el uso comercial.
