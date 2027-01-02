@@ -26,7 +26,7 @@ def scenes(es):
     pointer='<path d="M0 0V26L7 20L12 31L17 29L12 18H21Z" fill="#fff" stroke="#0a2529" stroke-width="2" stroke-linejoin="round"/>'
     doc=lambda x,y,c,k='',i=0:f'<g class="{k}" style="--i:{i}"><path d="M{x} {y+6}a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="{c}"/><path d="M{x+28} {y}v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g>'
     rows=''.join(f'<rect class="junk" style="--i:{i}" x="{x}" y="{y}" width="{w}" height="26" rx="8" fill="var(--c{c})"/>' for i,(x,y,w,c) in enumerate([(60,62,120,'hip'),(192,62,70,'ard2'),(274,62,140,'hip'),(60,100,80,'ard2'),(152,100,150,'hip'),(314,100,100,'ard2'),(60,138,170,'hip'),(242,138,90,'ard2'),(344,138,70,'hip')]))
-    clean=f'''{rows}<path class="draw" pathLength="1" d="M-500 196H376A52 52 0 1 0 327 126" {g} stroke="var(--a)" stroke-width="30"/><path class="draw late" pathLength="1" d="M-500 240H220A24 24 0 1 1 197 272" {g} stroke="var(--r)" stroke-width="17"/><text class="after" x="56" y="100" font-size="50" font-weight="700" fill="#fff">3{',' if es else '.'}23 GB</text><text class="after" x="58" y="134" font-size="20" fill="#fff" opacity=".8">{'libres otra vez' if es else 'free again'}</text>'''
+    clean=f'''{rows}<path class="draw" pathLength="1" d="M-500 196H376A52 52 0 1 0 327 126" {g} stroke="var(--a)" stroke-width="30"/><path class="draw late" pathLength="1" d="M-500 240H220A24 24 0 1 1 197 272" {g} stroke="var(--r)" stroke-width="17"/><text class="after" x="56" y="100" font-size="50" font-weight="700" fill="#fff">3.23 GB</text><text class="after" x="58" y="134" font-size="20" fill="#fff" opacity=".8">{'libres otra vez' if es else 'free again'}</text>'''
     fold=''
     for i,(n,c) in enumerate(zip(['Imágenes','Audio','Videos'] if es else ['Images','Audio','Videos'],['var(--a)','var(--r)','#ffd9a8'])):
         x=36+i*140
@@ -70,7 +70,18 @@ def scenes(es):
     for i,icon in reversed(list(enumerate(icons))):
         was=7 if i==0 else i-1; dx,dy=(was%4-i%4)*92,(was//4-i//4)*100; on=i in (0,2,3,6)
         menu+=f'<g class="file" style="--x:{dx}px;--y:{dy}px;--t:0deg;--i:{0 if i==0 else 2};--ic:{"var(--g)" if on else "#fff"}"><g transform="translate({66+i%4*92} {58+i//4*100}) scale(1.5)"><rect width="48" height="48" rx="13" fill="{"var(--a)" if on else "var(--chip)"}"/>{icon}</g>{hand if i==0 else ""}</g>'
-    return [('xMidYMid',clean),('xMidYMid','<g transform="translate(0 -44)">'+fold+'</g>'),('xMaxYMid',notes),('xMaxYMid',pocket),('xMaxYMid',clips),('xMidYMid',windows),('xMidYMid',menu),('xMidYMid',lock)]
+    # El scroll: la rueda baja y los dedos suben, y las dos páginas avanzan igual.
+    def sheet(x,name):
+        lines=''.join(f'<rect x="{x+18}" y="{54+i*24}" width="{[150,118,150,86][i%4]}" height="{34 if i%4==2 else 9}" rx="{9 if i%4==2 else 4}" fill="{"var(--a)" if i%8==2 else "var(--r)" if i%4==2 else "#fff"}" opacity="{1 if i%4==2 else .55}"/>' for i in range(10) if i%4!=3)
+        return f'<clipPath id="{name}"><rect x="{x}" y="28" width="186" height="128" rx="16"/></clipPath><rect x="{x}" y="28" width="186" height="128" rx="16" fill="var(--chip)"/><g clip-path="url(#{name})"><g class="paper">{lines}</g></g>'
+    scroll=f'''<rect x="20" y="12" width="440" height="276" rx="26" fill="var(--card)"/>{sheet(40,'by-mouse')}{sheet(254,'by-pad')}<rect x="107" y="174" width="52" height="92" rx="26" fill="none" stroke="#fff" stroke-width="4"/><rect class="wheel" x="128" y="204" width="10" height="20" rx="5" fill="var(--a)"/><path d="M180 198v42M170 230l10 10 10-10" {g} stroke="var(--a)" stroke-width="5" stroke-linejoin="round"/><rect x="282" y="174" width="112" height="92" rx="14" fill="var(--chip)"/><g class="two" fill="var(--a)"><circle cx="326" cy="200" r="10"/><circle cx="350" cy="196" r="10"/></g><path d="M416 240v-42M406 208l10-10 10 10" {g} stroke="var(--a)" stroke-width="5" stroke-linejoin="round"/>'''
+    # Las apps sueltas acaban en una sola lista, cada una con su interruptor.
+    one='<rect x="84" y="22" width="312" height="256" rx="26" fill="var(--card)"/>'
+    names=['Scroll','Clic central','Mac despierta','Ventanas'] if es else ['Scrolling','Middle click','Keep awake','Windows']
+    for i,(k,n,c,on,x,y,t) in enumerate(zip(['scroll','middle','awake','windows'],names,['var(--a)','var(--r)','#ffd9a8','#fff'],[1,1,0,1],[-84,262,-70,250],[-14,-50,40,22],[-16,14,12,-12])):
+        top=36+i*58
+        one+=f'<g class="after"><text x="160" y="{top+32}" font-size="20" font-weight="600" fill="#fff">{n}</text><rect x="330" y="{top+11}" width="48" height="28" rx="14" fill="{"var(--a)" if on else "var(--chip)"}"/><circle cx="{364 if on else 344}" cy="{top+25}" r="10" fill="{"var(--g)" if on else "#fff"}"/></g><g class="file" style="--x:{x}px;--y:{y}px;--t:{t}deg;--i:{i};--ic:#0a2529"><g transform="translate(100 {top+1})"><rect width="48" height="48" rx="13" fill="{c}"/>{w(ICONS[k])}</g></g>'
+    return dict(clean=('xMidYMid',clean),organize=('xMidYMid','<g transform="translate(0 -44)">'+fold+'</g>'),notes=('xMaxYMid',notes),pocket=('xMaxYMid',pocket),clips=('xMaxYMid',clips),windows=('xMidYMid',windows),menu=('xMidYMid',menu),lock=('xMidYMid',lock),scroll=('xMidYMid',scroll),one=('xMidYMid',one))
 
 def mouse():
     # Con la mano: el ratón va a la derecha y entra el escritorio de la izquierda. En reposo se ve el final.
@@ -81,17 +92,16 @@ def page(L):
     p,es=L['p'],L['lang']=='es'
     sl=lambda cls,kind,lab,now,mx,ori:f'<div class="edge {cls}" data-kind="{kind}" role="slider" tabindex="0" aria-label="{lab}" aria-valuemin="{1 if kind=="song" else 0}" aria-valuemax="{mx}" aria-valuenow="{now}" aria-orientation="{ori}"><span>{lab}</span></div>'
     li=lambda x:''.join(f'<li>{i}</li>' for i in x)
-    facts=lambda x,h='h3':''.join(f'\n        <div><{h}>{a}</{h}><p>{b}</p></div>' for a,b in x)
-    dl=lambda x:''.join(f'\n        <div class="tool"><dt>{a}</dt><dd>{b}</dd><div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet">{d}</svg></div></div>' for (a,b),(r,d) in zip(x,scenes(es)))
-    every=''.join(f'\n        <div><h3>{t}</h3><dl>'+''.join(f'<div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="{ICONS[k]}"/></svg>{a}</dt><dd>{b}</dd></div>' for k,a,b in x)+'</dl></div>' for t,x in L['every'])
-    drawn=dict(zip(('clean','organize','notes'),scenes(es)))
+    facts=lambda x:''.join(f'\n        <div><h3>{a}</h3><p>{b}</p></div>' for a,b in x)
+    drawn=scenes(es)
+    dl=lambda x:''.join(f'\n        <div class="tool"><dt>{a}</dt><dd>{b}</dd><div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="{drawn[k][0]} meet">{drawn[k][1]}</svg></div></div>' for k,a,b in x)
+    more=''.join(f'\n        <div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="{ICONS[k]}"/></svg>{a}</dt><dd>{b}</dd></div>' for k,a,b in L['more'])
     def panel(k,n):
         r,d=drawn[k]
         return f'<div class="panel scene" role="tabpanel" id="panel-{k}" aria-labelledby="tab-{k}" data-theme="brisa" data-follows{"" if n==0 else " hidden"}><svg viewBox="0 0 480 300" preserveAspectRatio="{r} meet" aria-hidden="true">{d}</svg></div>'
     # A escala: la línea entera es un segundo de un núcleo.
-    num=lambda v:f'{v:.2f}'.replace('.',',' if es else '.')
-    cost=''.join(f'<li><span>{t}</span><b>{num(v)} s</b><i style="--v:{v}"></i></li>' for t,v in L['cost'])
-    story=''.join(f'<li><time datetime="{d}">{w}</time><h3>{t}</h3><p>{x}</p></li>' for d,w,t,x in L['story'])
+    cost=''.join(f'<li><span>{t}</span><b>{v:.2f} s</b><i style="--v:{v}"></i></li>' for t,v in L['cost'])
+    story=''.join(f'<li><time datetime="{d}">{w}</time><h3>{t}</h3><p>{x}</p></li>' for d,w,t,x in L['growth'])
     opts=lambda x,k:''.join(f'<li><button type="button" data-{k}="{i}" aria-pressed="false">{t}</button></li>' for i,t in zip(L['ids'][k],x))
     # Las capturas, en claro u oscuro según el Mac; escenas.js cambia el tema en la dirección.
     shot=lambda k,w,h,alt:f'<picture><source srcset="{p}imagenes/temas/{k}-{L["lang"]}-brisa-light.webp" media="(prefers-color-scheme: light)"><img src="{p}imagenes/temas/{k}-{L["lang"]}-brisa-dark.webp" width="{w}" height="{h}" loading="lazy" alt="{alt}"></picture>'
@@ -136,9 +146,7 @@ def page(L):
     <div class="mac">
       <div class="screen"><div class="view">
         <div class="tabs" role="tablist" aria-label="{L['show']}">{''.join(f'<button type="button" role="tab" id="tab-{k}" aria-controls="panel-{k}" aria-selected="{"true" if n==0 else "false"}"{"" if n==0 else " tabindex=-1"}>{t}</button>' for n,(k,t) in enumerate(zip(HERO,L['tabs'])))}</div>
-        {panel('clean',0)}
-        {panel('organize',1)}
-        <div class="panel" data-theme="brisa" data-follows role="tabpanel" id="panel-edges" aria-labelledby="tab-edges" hidden>
+        <div class="panel" data-theme="brisa" data-follows role="tabpanel" id="panel-edges" aria-labelledby="tab-edges">
           <div class="player" data-song="0">
             <svg class="gust" viewBox="20 110 880 880" aria-hidden="true"><path pathLength="1" stroke="var(--one)" stroke-width="86" d="M120 585H660A171 171 0 1 0 499.3 355.5"/><path pathLength="1" stroke="var(--two)" stroke-width="54" d="M120 750H381A82 82 0 1 1 304 860"/></svg>
             <div class="film" aria-hidden="true"><strong></strong><span>0:00</span><i><b></b></i></div>
@@ -153,20 +161,22 @@ def page(L):
             <div class="finger"></div>
           </div>
         </div>
+        {panel('scroll',1)}
         {panel('notes',2)}
+        {panel('clean',3)}
       </div></div>
       <div class="hints" aria-live="polite">{''.join(f'<p data-for="{k}"{"" if n==0 else " hidden"}>{t}</p>' for n,(k,t) in enumerate(zip(HERO,L['hints'])))}</div>
     </div>
   </div>
 
-  <section class="weight" id="usage">
-    <div class="wrap split">
-      <div><h2>{L['h2c']}</h2>{''.join(f'<p>{x}</p>' for x in L['light'])}</div>
-      <div><h3>{L['h3c']}</h3><ul class="cost">{cost}</ul><p class="fine">{L['scale']}</p></div>
+  <section class="band">
+    <div class="wrap story">
+      <div><h2>{L['h2s']}</h2>{''.join(f'<p>{x}</p>' for x in L['story'])}</div>
+      <div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300">{drawn['one'][1]}</svg></div>
     </div>
   </section>
 
-  <section class="band" id="edges">
+  <section id="edges">
     <div class="wrap">
       <h2>{L['h2a']}</h2>
       <p class="intro">{L['ia']}</p>
@@ -178,6 +188,10 @@ def page(L):
         </div>
       </div>
       <div class="facts">{facts(L['facts'])}
+      </div>
+      <div class="mouse flip">
+        <div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300">{drawn['scroll'][1].replace('by-','own-')}</svg></div>
+        <div><h3>{L['h3s']}</h3>{''.join(f'<p>{x}</p>' for x in L['is'])}</div>
       </div>
       <div class="mouse">
         <div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300">{mouse()}</svg></div>
@@ -193,19 +207,25 @@ def page(L):
       <p class="intro">{L['ib']}</p>
       <dl class="rest">{dl(L['rest'])}
       </dl>
+      <dl class="more">{more}
+      </dl>
+      <h2 class="also">{L['h2o']}</h2>
+      <p class="intro">{L['io']}</p>
+      <dl class="rest">{dl(L['tidy'])}
+      </dl>
     </div>
   </section>
 
-  <section class="all">
+  <section class="band" id="usage">
     <div class="wrap">
-      <h2>{L['h2u']}</h2>
-      <p class="intro">{L['iu']}</p>
-      <div class="every">{every}
+      <div class="split">
+        <div><h2>{L['h2c']}</h2>{''.join(f'<p>{x}</p>' for x in L['light'])}</div>
+        <div><h3>{L['h3c']}</h3><ul class="cost">{cost}</ul><p class="fine">{L['scale']}</p></div>
       </div>
     </div>
   </section>
 
-  <section class="band" id="themes">
+  <section id="themes">
     <div class="wrap">
       <h2>{L['h2t']}</h2>
       <p class="intro">{L['it']}</p>
@@ -214,28 +234,24 @@ def page(L):
     </div>
   </section>
 
-  <section id="story">
+  <section id="growth">
     <div class="wrap">
-      <h2>{L['h2s']}</h2>
-      <p class="intro">{L['origin']}</p>
-      <ol class="story">{story}</ol>
-      <h3 class="vow">{L['vow']}</h3>
-      <div class="facts">{facts(L['rules'],'h4')}
-      </div>
+      <h2>{L['h2g']}</h2>
+      <ol class="growth">{story}</ol>
     </div>
   </section>
 
   <section class="band" id="install">
     <div class="wrap split">
-      <div><h2>{L['h2e']}</h2><ol>{li(L['steps'])}</ol><a class="button" href="{D}">{L['get']}</a></div>
-      <div><h3>{L['h3w']}</h3><p>{L['warn']}</p><p class="notice">{L['only']}</p></div>
+      <div><h2>{L['h2e']}</h2><ol>{li(L['steps'])}</ol><p class="notice">{L['warn']}</p><a class="button" href="{D}">{L['get']}</a></div>
+      <div><h2>{L['h2f']}</h2>{''.join(f'<p>{x}</p>' for x in L['lic'])}{hub}</div>
     </div>
   </section>
 
   <section>
-    <div class="wrap split">
-      <div><h2>{L['h2d']}</h2>{''.join(f'<p>{x}</p>' for x in L['priv'])}</div>
-      <div><h2>{L['h2f']}</h2>{''.join(f'<p>{x}</p>' for x in L['lic'])}{hub}</div>
+    <div class="wrap">
+      <h2>{L['h2d']}</h2>
+      <div class="facts">{''.join(f'<p>{x}</p>' for x in L['priv'])}</div>
     </div>
   </section>
 </main>
@@ -243,102 +259,94 @@ def page(L):
 </body>
 </html>
 '''
-HERO=['clean','organize','edges','notes']
+HERO=['edges','scroll','notes','clean']
 THEMES=['brisa','oceano','lavanda','atardecer','bosque','grafito']
 IDS=dict(slide='volume brightness keys seek track tabs windows desktop scroll undo cursor clips timer'.split(),tap='pause next previous mute last mission lock notes'.split())
 B=R+'/blob/main/'
 # Segundos de un núcleo por uso, los del último registro de rendimiento.
 C=dict(organize=.03,windows=.07,panel=.1,note=.12,window=.5)
-es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del color que prefieras',it='Brisa tiene seis temas, en claro y en oscuro. Elige uno y esta página cambia con él.',themes=['Brisa','Océano','Lavanda','Atardecer','Bosque','Grafito'],lang='es',p='../',title='Brisa: tu Mac, más ligero y más a mano',desc='App para Mac que limpia lo que sobra, ordena tus carpetas y te pone a mano el volumen, el brillo y tus notas desde los bordes.',
+es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del color que prefieras',it='Brisa tiene seis temas, en claro y en oscuro. Elige uno y esta página cambia con él.',themes=['Brisa','Océano','Lavanda','Atardecer','Bosque','Grafito'],lang='es',p='../',title='Brisa: lo que le faltaba a tu Mac, en un solo lugar',desc='Scroll a tu manera, atajos en los bordes del trackpad, notas a la mano y más, en una sola app ligera para Mac. También limpia y ordena.',
  home='inicio.png',bar='barra.png',skip='Ir al contenido',code='Ver el código',other=('English','../','en'),
- h1='Tu Mac, más ligero y más a mano',lead='Brisa limpia lo que sobra, ordena tus carpetas y te deja a mano lo que más usas. Todo en una sola app que casi no gasta.',
- get='Descargar Brisa',hub='Ver en GitHub',how='Cómo se instala',fine='Gratis para uso personal. No se conecta a internet, salvo cuando tú decides actualizarla. Necesita macOS 26 o posterior.',show='Qué hace Brisa',tabs=['Limpiar','Organizar','Bordes','Notas'],songs=['Brisa','Lavanda','Atardecer'],hints=['Recupera espacio y ve antes qué se va a borrar.','Cada archivo a su carpeta, y se puede deshacer.','Pruébalo: desliza por un borde de este trackpad.','Acerca el puntero al borde y tus notas aparecen.'],
+ h1='Lo que le faltaba a tu Mac, en un solo lugar',lead='El scroll como te gusta, atajos en los bordes del trackpad y tus notas siempre a la mano. Enciende solo lo que uses. Y cuando haga falta, también limpia y ordena.',
+ get='Descargar Brisa',hub='Ver en GitHub',how='Cómo se instala',fine='Gratis para uso personal. No se conecta a internet, salvo cuando tú decides actualizarla. Necesita macOS 26 o posterior.',show='Qué hace Brisa',tabs=['Bordes','Scroll','Notas','Limpiar'],songs=['Brisa','Lavanda','Atardecer'],hints=['Pruébalo: desliza por un borde de este trackpad.','El mouse en un sentido y el trackpad en el otro. Por fin.','Acerca el puntero al borde y tus notas aparecen.','Recupera espacio y ve antes qué se va a borrar.'],
  pad='Trackpad de demostración',e=['Volumen','Brillo','Canción','Adelantar'],
- h2a='Tú eliges qué hace cada borde',ia='Desliza un dedo por un borde o toca dos veces una esquina. Pulsa una acción para verla o pruébalo en el dibujo.',
+ h2s='Antes era una app para cada cosa',story=['Hice Brisa porque tenía una app para el scroll, otra para el clic central y otra para que la Mac no se durmiera. Ahora todo eso está en el mismo lugar, junto con lo que antes limpiaba y ordenaba a base de scripts.','Cada utilidad se enciende, se apaga y se ajusta por su cuenta. La que apagues no gasta nada.'],
+ h2a='Tú eliges qué hace cada borde',ia='Desliza un dedo por un borde o toca dos veces una esquina. Elige una acción para verla o pruébala en el dibujo.',
  slide='Al deslizar por un borde',slides=['Volumen','Brillo','Luz del teclado','Adelantar o retroceder','Cambiar de canción','Cambiar de pestaña','Cambiar de ventana','Cambiar de escritorio','Recorrer la página','Deshacer y rehacer','Mover el cursor del texto','Pegar algo copiado','Poner un temporizador'],
  tap='Con dos toques en una esquina',taps=['Pausar o reanudar','Canción siguiente','Canción anterior','Silenciar','Ventana anterior','Mission Control','Bloquear la pantalla','Ver las notas'],
- facts=[('Distinto en cada app','El borde de abajo puede cambiar de pestaña en Safari y adelantar el vídeo en la app TV. Las demás siguen como siempre.'),
+ facts=[('Distinto en cada app','El borde de abajo puede cambiar de pestaña en Safari y adelantar el video en la app TV. Las demás siguen como siempre.'),
   ('No salta sin querer','Solo cuenta un dedo apoyado en los últimos 4 milímetros. Si acabas de escribir o hay otro dedo en el trackpad, no hace nada.'),
   ('Se nota en el dedo','Cada paso da una vibración corta en los trackpads Force Touch. Si no te gusta, se apaga.')],
- h3m='Los gestos del trackpad, también con ratón',im='Mantén pulsados los dos botones y mueve el ratón: es como deslizar tres dedos por un trackpad.',ways=['<b>A los lados</b>, cambias de escritorio.','<b>Hacia arriba</b>, abres Mission Control.','<b>Hacia abajo</b>, ves todas las ventanas de la app.'],
- h2b='Todo lo demás que hace',ib='Todo está en la ventana y en la barra de menús.',
+ h3s='Mouse y trackpad, cada uno a su manera',**{'is':['¿Te gusta cómo se mueve el trackpad, pero la rueda del mouse te va al revés? macOS usa el mismo ajuste para los dos. Con Brisa eliges el sentido de cada uno.','El Magic Mouse va con el trackpad.']},
+ h3m='Los gestos del trackpad, también con mouse',im='Mantén presionados los dos botones y mueve el mouse: es como deslizar tres dedos por un trackpad.',ways=['<b>A los lados</b>, cambias de escritorio.','<b>Hacia arriba</b>, abres Mission Control.','<b>Hacia abajo</b>, ves todas las ventanas de la app.'],
+ h2b='Y esto, para cuando te haga falta',ib='Con los bordes, el scroll y los gestos de arriba, son once utilidades. Todas se manejan desde la ventana o la barra de menús.',
  alt1='Pantalla de inicio de Brisa, con lo que se puede liberar y lo que va a pasar',alt2='Panel de Brisa en la barra de menús, con las carpetas y las utilidades',
- rest=[('Limpiar','Borra cachés, registros y restos de apps. Antes ves qué se va y cuánto espacio ganas.'),('Organizar','Reparte Descargas, Escritorio o Documentos en carpetas por tipo. Si no te convence, lo deshaces.'),
-  ('Notas en el borde','Un punto de color por nota en el lado de la pantalla, con el formato de la app Notas. Si quieres, también en el iPhone.'),('Bolsillo','Arrastra archivos al borde, sigue con lo tuyo y sácalos donde los necesites.'),
-  ('Historial del portapapeles','Las 30 últimas cosas que has copiado, a un clic en el borde. Se quedan en tu Mac y se borran al salir de Brisa.'),
-  ('Cambiar de ventana','Todas las ventanas en miniatura, como Alt + Tab, con el atajo que elijas.'),('Un menú a tu gusto','Hasta ocho utilidades en la barra de menús. Arrástralas para ponerlas en el orden que quieras.'),('Bloquear el teclado','Apaga todas las teclas para que puedas limpiarlo sin escribir nada.')],
- h2u='Todas las utilidades',iu='Son once, y cada una se enciende y se apaga por separado.',
- every=[('Trackpad y ratón',[('edges','Bordes del trackpad','Desliza un dedo por un borde o toca dos veces una esquina para cambiar el volumen, el brillo, la música o las ventanas.'),
-   ('gestures','Gestos con el ratón','Mantén pulsados los dos botones y mueve el ratón para cambiar de escritorio o abrir Mission Control.'),
-   ('scroll','Invertir el desplazamiento','Cambia el sentido de la rueda o del trackpad, cada uno por su lado.'),
-   ('middle','Clic central','Con tres dedos en el trackpad o con los dos botones del ratón. Abre enlaces en otra pestaña y cierra pestañas.')]),
-  ('En el borde de la pantalla',[('notes','Notas en el borde','Notas con casillas, listas y títulos, siempre a mano. Si quieres, también en tu iPhone.'),
-   ('pocket','Bolsillo de archivos','Deja archivos en el borde mientras cambias de carpeta o de app, y sácalos donde los necesites.'),
-   ('clips','Historial del portapapeles','Vuelve a copiar cualquiera de las 30 últimas cosas: textos, enlaces, imágenes o archivos.')]),
-  ('Ventanas y Mac',[('windows','Cambiar de ventana','Salta entre todas las ventanas abiertas y ve cada una en miniatura, como con Alt + Tab.'),
-   ('bar','Esconder iconos de la barra','Guarda los iconos que no miras y sácalos con un clic en la flecha.'),
-   ('awake','Mantener despierto','Evita que el Mac se duerma solo, durante el tiempo que elijas.'),
-   ('lock','Bloquear el teclado','Apaga las teclas para limpiarlo. El ratón y el trackpad siguen funcionando.')])],
- h2c='Una app para aligerar el Mac no puede pesarle',light=['Con la ventana cerrada usa alrededor del 0,03 % de un núcleo del procesador, ocupa entre 45 y 66 MB de memoria y no escribe nada en el disco. Lo que no enciendes no gasta nada.',f'Cada cambio se mide antes de darlo por bueno: procesador, batería, memoria y disco. <a href="{B}README.es.md#consumo">Ver todas las medidas</a>.'],
- h3c='Lo que trabaja el procesador cada vez',scale='La línea entera es un segundo de un núcleo. Medido en un MacBook con M2.',
- cost=[('Preparar 1.000 archivos para ordenarlos',C['organize']),('Cambiar de ventana',C['windows']),('Abrir el panel de la barra de menús',C['panel']),('Abrir y cerrar una nota',C['note']),('Abrir la ventana y analizar el Mac',C['window'])],
- h2s='Cómo empezó',origin=('Brisa nació para poner a punto un solo Mac. Lo demás llegó al usarlo: cada vez que algo pequeño molestaba, acababa resuelto en la misma app.'),
- vow='Desde entonces, a cada cambio se le pide lo mismo',
- rules=[('Que gaste casi nada','Una utilidad que se queda encendida todo el día tiene que pasar desapercibida, también en la batería.'),('Que no estorbe','Los atajos están en los bordes, donde no molestan, y solo aparece lo que has encendido.'),('Que se entienda a la primera','Cada cosa se hace en un solo sitio, y siempre ves qué va a pasar antes de que pase.')],
- story=[('2026-12-22','22 de diciembre de 2026','Un Mac más ligero','La idea era limpiar a fondo, liberar memoria y cerrar lo que no se usa, viendo siempre qué se iba a borrar.'),
-  ('2026-12-23','23 de diciembre','Las cosas pequeñas','El clic central con los dos botones, como en Linux Mint, la rueda al revés y el Mac despierto, sin instalar una app para cada una.'),
-  ('2026-12-26','26 de diciembre','Los bordes del trackpad','Subir el volumen o el brillo con un dedo, justo en el borde para que no salte mientras trabajas.'),
-  ('2026-12-28','28 de diciembre','Todo a mano','Las ventanas en miniatura, como Alt + Tab en Windows, y las notas esperando en el borde de la pantalla.'),
+ rest=[('notes','Notas en el borde','Anota algo sin salir de lo que estás haciendo. Con casillas, listas y títulos y, si quieres, también en tu iPhone.'),
+  ('pocket','Bolsillo','Deja archivos en el borde mientras cambias de carpeta o de app, y sácalos donde los necesites.'),
+  ('clips','Historial del portapapeles','¿Copiaste otra cosa encima? Las 30 últimas siguen ahí, a un clic. No salen de tu Mac y se borran al salir de Brisa.'),
+  ('windows','Cambiar de ventana','Ve cada ventana antes de saltar a ella, como con Alt + Tab, y con el atajo que elijas.'),
+  ('menu','Un menú a tu gusto','Pon en la barra de menús las utilidades que más enciendes y apagas, hasta ocho, en el orden que quieras.'),
+  ('lock','Bloquear el teclado','Límpialo sin escribir nada por accidente. El mouse y el trackpad siguen funcionando.')],
+ more=[('middle','Clic central','Con tres dedos en el trackpad o con los dos botones del mouse. Abre enlaces en otra pestaña y cierra pestañas.'),
+  ('bar','Esconder íconos de la barra','Guarda los que nunca miras y sácalos con un clic en la flecha.'),
+  ('awake','Mantener despierta','Tu Mac no se duerme durante el tiempo que elijas. Mientras tanto gasta más batería, así que apágala al terminar.')],
+ h2o='También limpia y ordena',io='Siempre ves lo que va a pasar antes de que pase.',
+ tidy=[('clean','Limpiar','Quita cachés, registros y restos de apps que ya no tienes. Antes ves qué se va y cuánto espacio ganas.'),
+  ('organize','Organizar','Pon en orden Descargas, Escritorio o Documentos, con cada tipo de archivo en su carpeta. Si no te convence, lo deshaces.')],
+ h2c='Hecha para gastar poco',light=['Las utilidades apagadas no gastan nada. Las encendidas esperan, casi sin trabajo para el procesador, hasta que las usas.','Brisa ocupa unos 19 MB al arrancar con la Mac, y entre 45 y 66 MB con la ventana cerrada después de usarla. Con la ventana cerrada no escribe nada en el disco.',f'Medido en un MacBook con M2. <a href="{B}README.es.md#consumo">Ver todas las mediciones</a>.'],
+ h3c='Lo que trabaja el procesador cada vez',scale='La línea entera es un segundo de un núcleo.',
+ cost=[('Preparar 1,000 archivos para ordenarlos',C['organize']),('Cambiar de ventana',C['windows']),('Abrir el panel de la barra de menús',C['panel']),('Abrir y cerrar una nota',C['note']),('Abrir la ventana y analizar la Mac',C['window'])],
+ h2g='Así fue creciendo',
+ growth=[('2026-12-22','22 de diciembre de 2026','Una Mac más ligera','Limpiar a fondo, liberar memoria y cerrar lo que no se usa, viendo siempre qué se iba a borrar.'),
+  ('2026-12-23','23 de diciembre','Las cosas pequeñas','El clic central con los dos botones, como en Linux Mint, el scroll al gusto y la Mac despierta.'),
+  ('2026-12-26','26 de diciembre','Los bordes del trackpad','El volumen y el brillo con un dedo, justo en el borde para que no salten mientras trabajas.'),
+  ('2026-12-28','28 de diciembre','Todo a la mano','Las ventanas en miniatura, como Alt + Tab en Windows, y las notas en el borde de la pantalla.'),
   ('2027-01-01','1 de enero de 2027','Un gesto y listo','Pegar algo copiado o poner un temporizador sin levantar la mano del trackpad.')],
- h2d='Funciona sin internet',priv=['Brisa solo se conecta cuando tú pulsas para buscar una versión nueva o instalarla. El resto del tiempo no se conecta a nada, y nunca lo hace por su cuenta.','Todo se queda en tu Mac: no hay cuentas, anuncios ni analíticas. Si eliges tener las notas en el iPhone, las sincroniza la app Notas de Apple.','Los bordes y los gestos del ratón necesitan el permiso de Accesibilidad. Brisa recibe toques, clics y desplazamientos, no lo que escribes.'],
- h2e='Instalar Brisa',steps=['Descarga <code>Brisa.dmg</code> y ábrelo.','Arrastra Brisa a la carpeta Aplicaciones que sale al lado.','Ábrela, entra en Utilidades y enciende Bordes del trackpad. macOS te pedirá el permiso de Accesibilidad.'],
- h3w='Si macOS no la deja abrir',warn='Apple todavía no ha verificado Brisa, así que puede pasar la primera vez. Ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente».',only='Hazlo solo si la has descargado de esta página.',
+ h2d='Funciona sin internet',priv=['Brisa solo se conecta cuando tú haces clic para buscar una versión nueva o instalarla. El resto del tiempo no se conecta a nada, y nunca lo hace por su cuenta.','Todo se queda en tu Mac: no hay cuentas, anuncios ni estadísticas de uso. Si eliges tener las notas en el iPhone, las sincroniza la app Notas de Apple.','Algunas utilidades, como los bordes o el scroll, necesitan el permiso de Accesibilidad. Brisa recibe toques, clics y desplazamientos, no lo que escribes.'],
+ h2e='Instalar Brisa',steps=['Descarga <code>Brisa.dmg</code> y ábrelo.','Arrastra Brisa a la carpeta Aplicaciones que sale al lado.','Ábrela, entra en Utilidades y enciende lo que quieras. Si hace falta un permiso, macOS te lo pedirá.'],
+ warn='Apple todavía no ha verificado Brisa, así que macOS puede bloquearla la primera vez. Para abrirla, ve a Configuración del Sistema → Privacidad y seguridad y busca abajo el botón para abrirla de todos modos. Hazlo solo si la descargaste de esta página.',
  h2f='Código disponible',lic=['Puedes leer el código, modificarlo y compartir gratis tu versión, siempre para fines no comerciales.',f'¿La quieres usar en una empresa? <a href="{R}/issues">Pide permiso</a>. Los detalles están en la <a href="{B}LICENSE.md">licencia</a>, en inglés.'],
- changes='Novedades',issues='Avisar de un fallo',tools='Más herramientas')
-en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t='In the color you like',it='Brisa has six themes, in light and dark. Choose one and this page changes with it.',themes=['Brisa','Ocean','Lavender','Sunset','Forest','Graphite'],lang='en',p='',title='Brisa: a lighter Mac, with everything at hand',desc='A Mac app that clears out what you don’t need, organizes your folders and puts the volume, the brightness and your notes at hand from the edges.',
+ changes='Novedades',issues='Reportar un problema',tools='Más herramientas')
+en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t='In the color you like',it='Brisa has six themes, in light and dark. Choose one and this page changes with it.',themes=['Brisa','Ocean','Lavender','Sunset','Forest','Graphite'],lang='en',p='',title='Brisa: the little things your Mac was missing',desc='Better scrolling, trackpad shortcuts, notes within reach and more, in one lightweight Mac app. It cleans up and sorts your files, too.',
  home='home.png',bar='menubar.png',skip='Skip to content',code='View the code',other=('Español','es/','es'),
- h1='A lighter Mac, with everything at hand',lead='Brisa clears out what you don’t need, organizes your folders and keeps what you use most at hand. All in one app that uses next to nothing.',
- get='Download Brisa',hub='View on GitHub',how='How to install it',fine='Free for personal use. It doesn’t connect to the internet, except when you choose to update it. Requires macOS 26 or later.',show='What Brisa does',tabs=['Clean','Organize','Edges','Notes'],songs=['Brisa','Lavender','Sunset'],hints=['Get space back, and see what goes before it’s deleted.','Every file in its folder, and you can undo it.','Try it: slide along an edge of this trackpad.','Move the pointer to the edge and your notes appear.'],
+ h1='The little things your Mac was missing',lead='Scrolling that feels right on both mouse and trackpad, shortcuts along the edges and notes within reach, all in one app. Turn on what you like and skip the rest. It tidies up your Mac, too.',
+ get='Download Brisa',hub='View on GitHub',how='How to install it',fine='Free for personal use. It doesn’t connect to the internet, except when you choose to update it. Requires macOS 26 or later.',show='What Brisa does',tabs=['Edges','Scroll','Notes','Clean'],songs=['Brisa','Lavender','Sunset'],hints=['Go on, slide along an edge of this trackpad.','Mouse one way, trackpad the other. At last.','Nudge the edge of the screen and there are your notes.','Get space back, and see what goes before it’s deleted.'],
  pad='Demo trackpad',e=['Volume','Brightness','Song','Skip'],
+ h2s='One app instead of a handful',story=['I had one app to fix scrolling, another for middle click and another to keep my Mac awake, plus a few scripts to clean up and sort files. So I made Brisa and put it all in one place.','Every tool has its own switch and its own settings. Leave one off and it uses nothing at all.'],
  h2a='You choose what each edge does',ia='Slide a finger along an edge or tap a corner twice. Click an action to see it, or try it on the drawing.',
  slide='Sliding along an edge',slides=['Volume','Brightness','Keyboard light','Skip forward or back','Change song','Switch tabs','Switch windows','Switch desktops','Scroll the page','Undo and redo','Move the text cursor','Paste something you copied','Set a timer'],
  tap='Tapping a corner twice',taps=['Pause or resume','Next song','Previous song','Mute','Previous window','Mission Control','Lock the screen','Show your notes'],
  facts=[('Different in each app','The bottom edge can switch tabs in Safari and skip through a video in the TV app. The rest stay as they were.'),
   ('It doesn’t go off by accident','Only one finger resting on the outer 4 millimeters counts. If you’ve just been typing or there’s another finger on the trackpad, nothing happens.'),
   ('You feel it in your finger','Each step gives a short vibration on Force Touch trackpads. If you don’t like it, turn it off.')],
+ h3s='Scrolling that makes sense on both',**{'is':['Love how the trackpad scrolls, but the mouse wheel feels upside down? macOS ties the two together. Brisa lets you set each one on its own.','Magic Mouse follows the trackpad.']},
  h3m='Trackpad gestures, with a mouse too',im='Hold down both buttons and move the mouse: it’s like sliding three fingers on a trackpad.',ways=['<b>Sideways</b> switches desktops.','<b>Up</b> opens Mission Control.','<b>Down</b> shows all the windows of the app.'],
- h2b='Everything else it does',ib='Everything is in the window and in the menu bar.',
+ h2b='There’s more when you need it',ib='Eleven tools in all, counting the edges, scrolling and mouse gestures above. Run them from the window or straight from the menu bar.',
  alt1='Brisa’s home screen, with what can be freed up and what will happen',alt2='Brisa’s menu bar panel, with the folders and the utilities',
- rest=[('Clean','Deletes caches, logs and app leftovers. You see what goes and how much space you get first.'),('Organize','Sorts Downloads, Desktop or Documents into folders by type. If you don’t like the result, undo it.'),
-  ('Edge notes','A colored dot for each note at the side of the screen, with the formatting of the Notes app. On your iPhone too, if you like.'),('Pocket','Drag files to the edge, carry on with what you were doing and take them out where you need them.'),
-  ('Clipboard history','The last 30 things you copied, one click away at the edge. They stay on your Mac and are deleted when you quit Brisa.'),
-  ('Switch windows','Previews of all your windows, like Alt + Tab, with the shortcut you choose.'),('A menu of your own','Up to eight utilities in the menu bar. Drag them into the order you want.'),('Lock the keyboard','Turns off every key so you can clean it without typing anything.')],
- h2u='All the utilities',iu='There are eleven, and each one turns on and off separately.',
- every=[('Trackpad and mouse',[('edges','Trackpad edges','Slide a finger along an edge or tap a corner twice to change the volume, the brightness, the music or the window.'),
-   ('gestures','Mouse gestures','Hold down both buttons and move the mouse to switch desktops or open Mission Control.'),
-   ('scroll','Reverse scrolling','Changes the direction of the wheel or the trackpad, each on its own.'),
-   ('middle','Middle click','With three fingers on the trackpad or both mouse buttons. Opens links in another tab and closes tabs.')]),
-  ('At the edge of the screen',[('notes','Edge notes','Notes with checkboxes, lists and headings, always at hand. On your iPhone too, if you like.'),
-   ('pocket','File pocket','Leave files at the edge while you change folders or apps, and take them out where you need them.'),
-   ('clips','Clipboard history','Copy any of the last 30 things again: text, links, images or files.')]),
-  ('Windows and Mac',[('windows','Switch windows','Jump between all your open windows and see a preview of each one, like Alt + Tab.'),
-   ('bar','Hide menu bar icons','Put away the icons you don’t look at and bring them out by clicking the arrow.'),
-   ('awake','Keep awake','Stops your Mac from going to sleep on its own, for as long as you choose.'),
-   ('lock','Lock the keyboard','Turns off the keys so you can clean it. The mouse and trackpad keep working.')])],
- h2c='An app that lightens your Mac can’t weigh it down',light=['With the window closed it uses around 0.03% of one processor core, takes up between 45 and 66 MB of memory and writes nothing to disk. What you don’t turn on uses nothing.',f'Every change is measured before it’s accepted: processor, battery, memory and disk. <a href="{B}README.md#resource-usage">See all the measurements</a>.'],
- h3c='How long the processor works each time',scale='The full line is one second of one core. Measured on a MacBook with M2.',
+ rest=[('notes','Edge notes','Jot something down without leaving what you’re doing. Checkboxes, lists and headings included, and on your iPhone too if you like.'),
+  ('pocket','Pocket','Park files at the edge of the screen while you switch folders or apps, then drop them where they belong.'),
+  ('clips','Clipboard history','Copied over something you needed? Your last 30 copies are one click away. They stay on your Mac and are gone when you quit Brisa.'),
+  ('windows','Switch windows','See every window before you jump to it, like Alt + Tab, with any shortcut you choose.'),
+  ('menu','A menu of your own','Keep the tools you reach for most in the menu bar, up to eight, in any order.'),
+  ('lock','Lock the keyboard','Wipe it down without typing gibberish. The mouse and trackpad keep working.')],
+ more=[('middle','Middle click','Tap with three fingers or press both mouse buttons to open links in a new tab and close tabs.'),
+  ('bar','Hide menu bar icons','Tuck away the ones you never look at. Click the arrow to bring them back.'),
+  ('awake','Keep awake','Your Mac stays up for as long as you say. That uses more battery, so switch it off when you’re done.')],
+ h2o='It cleans and tidies, too',io='You always see what’s going to happen before it does.',
+ tidy=[('clean','Clean','Clear out caches, logs and leftovers from apps you no longer have. You see what goes, and how much space you get, first.'),
+  ('organize','Organize','Sort Downloads, Desktop or Documents into folders by type. Not what you wanted? Undo it.')],
+ h2c='Easy on your Mac',light=['Tools you turn off use nothing. The ones you turn on sit quietly, with next to no work for the processor, until you need them.','Brisa takes about 19 MB when it starts with your Mac, and between 45 and 66 MB with the window closed after you’ve used it. With the window closed it writes nothing to disk.',f'Measured on a MacBook with M2. <a href="{B}README.md#resource-usage">See all the measurements</a>.'],
+ h3c='How long the processor works each time',scale='The full line is one second of one core.',
  cost=[('Prepare 1,000 files to organize them',C['organize']),('Switch windows',C['windows']),('Open the menu bar panel',C['panel']),('Open and close a note',C['note']),('Open the window and scan the Mac',C['window'])],
- h2s='How it began',origin='Brisa was made to tune up a single Mac. The rest came from using it: whenever something small got in the way, it ended up solved in the same app.',
- vow='Since then, every change has to meet the same three rules',
- rules=[('It uses next to nothing','A utility that stays on all day has to go unnoticed, by your battery too.'),('It stays out of the way','The shortcuts are at the edges, where they don’t bother you, and only what you turned on appears.'),('It makes sense right away','Each thing is done in one place, and you always see what will happen before it does.')],
- story=[('2026-12-22','December 22, 2026','A lighter Mac','The idea was to clean thoroughly, free up memory and close what isn’t in use, always seeing what would be deleted.'),
-  ('2026-12-23','December 23','The small things','Middle click with both buttons, as in Linux Mint, the wheel the other way round and a Mac that stays awake, without an app for each one.'),
-  ('2026-12-26','December 26','The edges of the trackpad','Turning up the volume or the brightness with one finger, right at the edge so it doesn’t go off while you work.'),
-  ('2026-12-28','December 28','Everything at hand','Previews of your windows, like Alt + Tab on Windows, and your notes waiting at the edge of the screen.'),
+ h2g='How it grew',
+ growth=[('2026-12-22','December 22, 2026','A lighter Mac','Cleaning thoroughly, freeing up memory and closing what isn’t in use, always seeing what would be deleted.'),
+  ('2026-12-23','December 23','The small things','Middle click with both buttons, as in Linux Mint, scrolling your way and a Mac that stays awake.'),
+  ('2026-12-26','December 26','The edges of the trackpad','Volume and brightness with one finger, right at the edge so they don’t go off while you work.'),
+  ('2026-12-28','December 28','Everything within reach','Previews of your windows, like Alt + Tab on Windows, and notes at the edge of the screen.'),
   ('2027-01-01','January 1, 2027','One gesture and done','Pasting something you copied or setting a timer without lifting your hand from the trackpad.')],
- h2d='It works without the internet',priv=['Brisa only connects when you click to look for a new version or install it. The rest of the time it doesn’t connect to anything, and it never does so on its own.','Everything stays on your Mac: there are no accounts, ads or analytics. If you choose to have your notes on your iPhone, Apple’s Notes app syncs them.','The edges and the mouse gestures need the Accessibility permission. Brisa receives touches, clicks and scrolling, not what you type.'],
- h2e='Install Brisa',steps=['Download <code>Brisa.dmg</code> and open it.','Drag Brisa to the Applications folder next to it.','Open it, go to Utilities and turn on Trackpad edges. macOS will ask for the Accessibility permission.'],
- h3w='If macOS won’t let you open it',warn='Apple hasn’t verified Brisa yet, so this can happen the first time. Go to System Settings → Privacy &amp; Security and click “Open Anyway”.',only='Only do this if you downloaded it from this page.',
+ h2d='It works without the internet',priv=['Brisa only connects when you click to look for a new version or install it. The rest of the time it doesn’t connect to anything, and it never does so on its own.','Everything stays on your Mac: there are no accounts, ads or analytics. If you choose to have your notes on your iPhone, Apple’s Notes app syncs them.','Some tools, such as edges and scrolling, need the Accessibility permission. Brisa receives touches, clicks and scrolling, not what you type.'],
+ h2e='Install Brisa',steps=['Download <code>Brisa.dmg</code> and open it.','Drag Brisa to the Applications folder next to it.','Open it, go to Utilities and turn on whatever you like. If a tool needs a permission, macOS will ask.'],
+ warn='Apple hasn’t verified Brisa yet, so macOS may block it the first time. To open it, go to System Settings → Privacy &amp; Security and click “Open Anyway”. Only do this if you downloaded it from this page.',
  h2f='Source available',lic=['You can read the code, modify it and share your version for free, always for noncommercial purposes.',f'Want to use it at a company? <a href="{R}/issues">Ask for permission</a>. The details are in the <a href="{B}LICENSE.md">license</a>.'],
  changes='What’s new',issues='Report a problem',tools='More tools')
 docs=Path(__file__).parent.parent/'docs'

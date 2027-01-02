@@ -488,6 +488,12 @@
             "state": "translated",
             "value": "Opens the list from any app. Choose with the arrows and copy with Return; then paste it with ⌘V."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre la lista desde cualquier app. Elige con las flechas y cópialo con Return; luego pégalo con ⌘V."
+          }
         }
       }
     },
@@ -517,6 +523,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Open Settings"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir Configuración"
           }
         }
       }
@@ -588,6 +600,12 @@
             "state": "translated",
             "value": "Turn on Brisa in System Settings, Accessibility"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Activa Brisa en Configuración del Sistema, Accesibilidad"
+          }
         }
       }
     },
@@ -617,6 +635,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Turn it on in Settings, under Files & Folders."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Actívalo en Configuración del Sistema, en Archivos y carpetas."
           }
         }
       }
@@ -657,6 +681,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "They’re currently kept only on this Mac. If you turn it on, Brisa passes them to the Notes app, which can upload them to your iCloud."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ahora se guardan solo en esta Mac. Si lo enciendes, Brisa se las pasa a la app Notas, que puede subirlas a tu iCloud."
           }
         }
       }
@@ -738,6 +768,12 @@
             "state": "translated",
             "value": "When you turn it on, macOS will show you a folder: click “Allow”. It only asks the first time."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al encenderla, macOS te mostrará una carpeta: haz clic en «Permitir». Solo lo pregunta la primera vez."
+          }
         }
       }
     },
@@ -748,6 +784,12 @@
             "state": "translated",
             "value": "When you hold a button down, the click takes 0.05 seconds longer."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al mantener presionado un botón, el clic tarda 0.05 segundos más."
+          }
         }
       }
     },
@@ -757,6 +799,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Once you drop it somewhere else, it’s no longer in the pocket. The file isn’t deleted."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Al soltarlo en otro lugar, sale del bolsillo. El archivo no se borra."
           }
         }
       }
@@ -1028,6 +1076,12 @@
             "state": "translated",
             "value": "Add two of these: ⌘, ⌥ or ⌃."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agrega dos de estas: ⌘, ⌥ o ⌃."
+          }
         }
       }
     },
@@ -1037,6 +1091,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add ⌘, ⌥ or ⌃: it’s the key you hold while choosing."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agrega ⌘, ⌥ o ⌃: es la tecla que se mantiene mientras eliges."
           }
         }
       }
@@ -1048,6 +1108,12 @@
             "state": "translated",
             "value": "Add"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar"
+          }
         }
       }
     },
@@ -1057,6 +1123,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Add app"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agregar app"
           }
         }
       }
@@ -1397,6 +1469,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brisa can no longer use the macOS folder with the menu bar icons."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brisa ya no puede usar la carpeta de macOS con los íconos de la barra."
           }
         }
       }
@@ -1838,6 +1916,12 @@
             "state": "translated",
             "value": "With both mouse buttons at once"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con los dos botones del mouse a la vez"
+          }
         }
       }
     },
@@ -1868,6 +1952,12 @@
             "state": "translated",
             "value": "With only one, that key is already used for typing or by other apps. Add another: ⌘, ⌥ or ⌃."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con una sola, esa tecla ya sirve para escribir o para otras apps. Agrega otra: ⌘, ⌥ o ⌃."
+          }
         }
       }
     },
@@ -1877,6 +1967,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "With ⌘ alone, that key belongs to your apps, like ⌘C to copy. Add ⌥ or ⌃."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con ⌘ sola, esa tecla es de las apps, como ⌘C para copiar. Agrega ⌥ o ⌃."
           }
         }
       }
@@ -1957,6 +2053,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Give Brisa permission in System Settings, under Paste from Other Apps."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da permiso a Brisa en Configuración del Sistema, en Pegar desde otras apps."
           }
         }
       }
@@ -2228,6 +2330,12 @@
             "state": "translated",
             "value": "Awake"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Despierta"
+          }
         }
       }
     },
@@ -2288,6 +2396,12 @@
             "state": "translated",
             "value": "Your notes file was damaged. Here are the ones that could be read; the original has been set aside."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo de tus notas estaba dañado. Aquí están las que se pudieron leer; el original se guardó aparte."
+          }
         }
       }
     },
@@ -2297,6 +2411,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "The power button and Touch ID still work: don’t hold them down."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El botón de encendido y Touch ID siguen funcionando: no los dejes presionados."
           }
         }
       }
@@ -2568,6 +2688,12 @@
             "state": "translated",
             "value": "I understand that I’m leaving %@ without history on this Mac"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entiendo que dejo %@ sin historial en esta Mac"
+          }
         }
       }
     },
@@ -2587,6 +2713,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "I understand that I’ll lose work that isn’t pushed anywhere in: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entiendo que perderé trabajo que no está subido a ningún lado en: %@"
           }
         }
       }
@@ -2688,6 +2820,12 @@
             "state": "translated",
             "value": "Hide menu bar icons"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esconder íconos de la barra"
+          }
         }
       }
     },
@@ -2697,6 +2835,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hide the icons"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Esconder los íconos"
           }
         }
       }
@@ -2808,6 +2952,12 @@
             "state": "translated",
             "value": "Allow it in Settings"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Falta permitirlo en Configuración"
+          }
         }
       }
     },
@@ -2918,6 +3068,12 @@
             "state": "translated",
             "value": "Mouse gestures"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gestos con el mouse"
+          }
         }
       }
     },
@@ -2968,6 +3124,12 @@
             "state": "translated",
             "value": "It has changed since the search."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cambió desde la búsqueda."
+          }
         }
       }
     },
@@ -2988,6 +3150,12 @@
             "state": "translated",
             "value": "%lld of %lld are back"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Regresaron %lld de %lld"
+          }
         }
       }
     },
@@ -2997,6 +3165,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "You freed up %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Liberaste %@"
           }
         }
       }
@@ -3068,6 +3242,12 @@
             "state": "translated",
             "value": "I’ve checked that I don’t need the data from those apps"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya revisé que no necesito los datos de esas apps"
+          }
         }
       }
     },
@@ -3098,6 +3278,12 @@
             "state": "translated",
             "value": "Menu bar icon"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ícono de la barra de menús"
+          }
         }
       }
     },
@@ -3107,6 +3293,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Apple’s icons"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Íconos de Apple"
           }
         }
       }
@@ -3167,6 +3359,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Crash reports"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Informes de errores"
           }
         }
       }
@@ -3358,6 +3556,12 @@
             "state": "translated",
             "value": "The ‹ arrow in the menu bar brings them out and puts them away. To move it, drag it while holding ⌘."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La flecha ‹ de la barra los saca y los guarda. Para cambiarla de lugar, arrástrala con ⌘."
+          }
         }
       }
     },
@@ -3427,6 +3631,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Passwords your manager marks as secret aren’t kept. Ones you copy from anywhere else are."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Las contraseñas que tu administrador marca como secretas no se guardan. Las que copies de otro lado, sí."
           }
         }
       }
@@ -3598,6 +3808,12 @@
             "state": "translated",
             "value": "What you copy in any app will show up here. Passwords your manager marks as secret aren’t kept."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que copies en cualquier app aparecerá aquí. Las contraseñas que tu administrador marca como secretas no se guardan."
+          }
         }
       }
     },
@@ -3618,6 +3834,12 @@
             "state": "translated",
             "value": "The last things you copied, at hand at the edge."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo último que copiaste, a la mano en el borde."
+          }
         }
       }
     },
@@ -3627,6 +3849,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "The last thing you wrote couldn’t be saved. Check whether the disk is full."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo último que escribiste no se pudo guardar. Revisa si el disco está lleno."
           }
         }
       }
@@ -3647,6 +3875,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Files stay where they are, and the pocket follows them when you move them. Taking them out to another folder moves them, as in Finder; hold ⌥ to copy."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos se quedan en su lugar, y al moverlos el bolsillo los sigue. Al sacarlos a otra carpeta se mueven, como en Finder; con ⌥ se copian."
           }
         }
       }
@@ -3698,6 +3932,12 @@
             "state": "translated",
             "value": "Keep awake"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantener despierta"
+          }
         }
       }
     },
@@ -3708,6 +3948,12 @@
             "state": "translated",
             "value": "Keeping the Mac awake"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manteniendo la Mac despierta"
+          }
         }
       }
     },
@@ -3717,6 +3963,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hold %@ and press %@ to move forward; add Shift to go back. Release %@ to go to the chosen window."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mantén %@ y presiona %@ para avanzar; con Shift, hacia atrás. Al soltar %@ vas a la ventana elegida."
           }
         }
       }
@@ -3898,6 +4150,12 @@
             "state": "translated",
             "value": "Show the hidden icons"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mostrar los íconos escondidos"
+          }
         }
       }
     },
@@ -4028,6 +4286,12 @@
             "state": "translated",
             "value": "Nothing is deleted until you click."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada se borra hasta que tú lo confirmes."
+          }
         }
       }
     },
@@ -4047,6 +4311,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing moves until you click."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nada se mueve hasta que tú lo confirmes."
           }
         }
       }
@@ -4077,6 +4347,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No app has icons in the menu bar right now."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ninguna app tiene íconos en la barra ahora mismo."
           }
         }
       }
@@ -4137,6 +4413,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing could be put back"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo regresar nada"
           }
         }
       }
@@ -4248,6 +4530,12 @@
             "state": "translated",
             "value": "Nothing was deleted: something changed, so it’s been unchecked. See how it looks and click again."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se borró nada: algo cambió y lo desmarqué. Revisa cómo queda y vuelve a hacer clic."
+          }
         }
       }
     },
@@ -4257,6 +4545,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nothing was deleted: this can’t be moved, so it’s been unchecked."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se borró nada: esto no se puede mover y lo desmarqué."
           }
         }
       }
@@ -4268,6 +4562,12 @@
             "state": "translated",
             "value": "Nothing was moved: something changed, so it’s been unchecked. See how it looks and click again."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se movió nada: algo cambió y lo desmarqué. Revisa cómo queda y vuelve a hacer clic."
+          }
         }
       }
     },
@@ -4277,6 +4577,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t check. Try again in a while."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo consultar. Inténtalo otra vez en un rato."
           }
         }
       }
@@ -4288,6 +4594,12 @@
             "state": "translated",
             "value": "Couldn’t save"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo guardar"
+          }
         }
       }
     },
@@ -4297,6 +4609,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Couldn’t install it. Your version hasn’t changed."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo instalar. Tu versión sigue como estaba."
           }
         }
       }
@@ -4308,6 +4626,12 @@
             "state": "translated",
             "value": "Couldn’t clean"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se pudo limpiar"
+          }
         }
       }
     },
@@ -4317,6 +4641,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "No leftovers found."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No se encontraron restos."
           }
         }
       }
@@ -4418,6 +4748,12 @@
             "state": "translated",
             "value": "Not everything could go back"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No todo pudo regresar"
+          }
         }
       }
     },
@@ -4487,6 +4823,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Notes didn’t respond. What you write is still saved on this Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notas no respondió. Lo que escribas sigue guardado en esta Mac."
           }
         }
       }
@@ -4768,6 +5110,12 @@
             "state": "translated",
             "value": "To lock it, turn on Brisa in Accessibility and flip the switch again."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para bloquearlo, activa Brisa en Accesibilidad y vuelve a hacer clic en el interruptor."
+          }
         }
       }
     },
@@ -4777,6 +5125,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "To unlock it, turn off this switch or click “Keyboard” in the menu bar panel."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para desbloquearlo, apaga este interruptor o haz clic en «Teclado» en el panel de la barra de menús."
           }
         }
       }
@@ -4807,6 +5161,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "So you can clean it without typing anything. The mouse keeps working."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para limpiarlo sin escribir nada. El mouse sigue funcionando."
           }
         }
       }
@@ -4847,6 +5207,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "To see previews instead of icons, turn on Brisa in Screen Recording and open it again."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para ver miniaturas en lugar de íconos, activa Brisa en Grabación de pantalla y vuelve a abrirla."
           }
         }
       }
@@ -5098,6 +5464,12 @@
             "state": "translated",
             "value": "Press the shortcut…"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presiona el atajo…"
+          }
         }
       }
     },
@@ -5107,6 +5479,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hold both buttons and move the mouse."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presiona los dos botones y mueve el mouse."
           }
         }
       }
@@ -5147,6 +5525,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remove Brisa from the Accessibility list, add it again and reopen it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quita Brisa de la lista de Accesibilidad, vuelve a agregarla y ábrela de nuevo."
           }
         }
       }
@@ -5278,6 +5662,12 @@
             "state": "translated",
             "value": "Mouse"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse"
+          }
         }
       }
     },
@@ -5287,6 +5677,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Mouse and trackpad"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mouse y trackpad"
           }
         }
       }
@@ -5538,6 +5934,12 @@
             "state": "translated",
             "value": "They’re saved on this Mac. If you choose to see them on your iPhone, Brisa passes them to the Notes app, which can upload them to your iCloud."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se guardan en esta Mac. Si eliges verlas en el iPhone, Brisa se las pasa a la app Notas, que puede subirlas a tu iCloud."
+          }
         }
       }
     },
@@ -5547,6 +5949,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "It has been used again recently."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Se volvió a usar hace poco."
           }
         }
       }
@@ -5848,6 +6256,12 @@
             "state": "translated",
             "value": "If you don’t move the mouse, it’s a middle click."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si no mueves el mouse, es un clic central."
+          }
         }
       }
     },
@@ -5857,6 +6271,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "If you don’t move the mouse, nothing happens."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si no mueves el mouse, no pasa nada."
           }
         }
       }
@@ -5928,6 +6348,12 @@
             "state": "translated",
             "value": "Without Shift: it’s used to go back."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Shift: sirve para ir hacia atrás."
+          }
         }
       }
     },
@@ -5937,6 +6363,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Without Shift: use ⌘, ⌥ or ⌃."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin Shift: usa ⌘, ⌥ o ⌃."
           }
         }
       }
@@ -5998,6 +6430,12 @@
             "state": "translated",
             "value": "Only on this Mac"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo en esta Mac"
+          }
         }
       }
     },
@@ -6027,6 +6465,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "It only connects to GitHub when you click."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo se conecta a GitHub cuando haces clic."
           }
         }
       }
@@ -6177,6 +6621,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "It also unlocks by itself when the screen locks, the Mac goes to sleep or you quit Brisa."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También se desbloquea solo al bloquear la pantalla, al dormirse la Mac y al salir de Brisa."
           }
         }
       }
@@ -6348,6 +6798,12 @@
             "state": "translated",
             "value": "Everything in its place"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Todo en su lugar"
+          }
         }
       }
     },
@@ -6447,6 +6903,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Your Mac doesn’t go to sleep on its own."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tu Mac no se duerme sola."
           }
         }
       }
@@ -6698,6 +7160,12 @@
             "state": "translated",
             "value": "Archived versions: needed to read crashes of what you’ve already released"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Versiones archivadas: sirven para leer los errores de lo que ya publicaste"
+          }
         }
       }
     },
@@ -6818,6 +7286,12 @@
             "state": "translated",
             "value": "Wi-Fi"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wi-Fi"
+          }
         }
       }
     },
@@ -6927,6 +7401,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "It’s no longer where it was."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ya no está en su lugar."
           }
         }
       }
@@ -7128,6 +7608,12 @@
             "state": "translated",
             "value": "macOS keeps in this folder which icons appear in the menu bar. Click “Allow” so Brisa can hide them."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS guarda en esta carpeta qué íconos salen en la barra de menús. Haz clic en «Permitir» para que Brisa pueda esconderlos."
+          }
         }
       }
     },
@@ -7148,6 +7634,12 @@
             "state": "translated",
             "value": "macOS didn’t allow it to be turned on"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no permitió activarlo"
+          }
         }
       }
     },
@@ -7157,6 +7649,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS didn’t allow locking it. Remove Brisa from the Accessibility list, add it back and reopen it."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no permitió bloquearlo. Quita Brisa de la lista de Accesibilidad, vuelve a agregarla y ábrela de nuevo."
           }
         }
       }
@@ -7168,6 +7666,12 @@
             "state": "translated",
             "value": "macOS didn’t allow changing the icons. You can also do it in System Settings → Menu Bar."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no permitió cambiar los íconos. También puedes hacerlo en Configuración del Sistema → Barra de menús."
+          }
         }
       }
     },
@@ -7177,6 +7681,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "macOS didn’t allow it: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "macOS no lo permitió: %@"
           }
         }
       }
@@ -7197,6 +7707,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "no recorded use"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "sin registro de uso"
           }
         }
       }
@@ -7458,6 +7974,12 @@
             "state": "translated",
             "value": "Running. Ends: %@"
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En marcha. Termina: %@"
+          }
         }
       }
     },
@@ -7567,6 +8089,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "If you change your mind, slide all the way back, move your finger away from the edge or press Esc."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Si te arrepientes, regresa hasta el principio, aparta el dedo del borde o presiona Esc."
           }
         }
       }
@@ -7728,6 +8256,12 @@
             "state": "translated",
             "value": "Move one finger in from the edge towards the center, quickly and in a straight line, and lift it without slowing down. The pointer goes back to where it was."
           }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entra desde el borde hacia el centro con un dedo, rápido y recto, y levántalo sin frenar. El puntero regresa a donde estaba."
+          }
         }
       }
     },
@@ -7737,6 +8271,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ends: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Termina: %@"
           }
         }
       }
@@ -7777,6 +8317,12 @@
           "stringUnit": {
             "state": "translated",
             "value": "Brings out the bar from any app. Choose with the arrows, open with Return and close it with Esc."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saca la barra desde cualquier app. Elige con las flechas, abre con Return y ciérrala con Esc."
           }
         }
       }

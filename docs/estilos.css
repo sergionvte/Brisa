@@ -108,13 +108,20 @@ section { padding-block: clamp(3.5rem, 7vw, 6rem); }
 @media (min-width: 52rem) {
   .facts { grid-template-columns: repeat(3, 1fr); }
 }
+.story { display: grid; gap: 2rem clamp(2rem, 5vw, 5rem); align-items: center; }
+.story p { margin-top: 1.1rem; }
+@media (min-width: 52rem) { .story { grid-template-columns: 1fr 1fr; } }
 .mouse { display: grid; gap: 1.75rem clamp(2rem, 4vw, 3.5rem); align-items: center; margin-top: clamp(3.5rem, 6vw, 5rem); }
 .mouse h3 { font-size: clamp(1.5rem, 2.4vw, 1.9rem); line-height: 1.15; }
 .mouse p { margin-top: .8rem; color: var(--soft); }
 .mouse ul { list-style: none; padding: 0; margin-top: 1.1rem; display: grid; gap: .45rem; }
-@media (min-width: 52rem) { .mouse { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); } }
+@media (min-width: 52rem) {
+  .mouse { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .mouse.flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
+  .flip .scene { order: 1; }
+}
 .shots { display: grid; gap: 1.5rem; margin-top: 2.75rem; align-items: end; }
-.shots img { width: 100%; }
+.shots img { width: 100%; filter: drop-shadow(0 6px 22px rgb(0 0 0 / .2)); }
 .shots img + img { max-width: 17rem; }
 @media (min-width: 52rem) { .shots { grid-template-columns: 1000fr 350fr; gap: 2rem; } .shots img + img { max-width: none; } }
 .split { display: grid; gap: 3.5rem clamp(2rem, 6vw, 6rem); }
@@ -128,29 +135,25 @@ section { padding-block: clamp(3.5rem, 7vw, 6rem); }
 footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }
 
 /* Lo que gasta, a escala. */
-.weight { padding-top: 0; }
 .cost { list-style: none; padding: 0; margin-top: 1.25rem; display: grid; gap: 1.1rem; }
 .cost li { display: grid; grid-template-columns: 1fr auto; gap: .4rem 1rem; max-width: none; padding: 0; }
 .cost b { font: 700 1.125rem/1.55 var(--round); font-variant-numeric: tabular-nums; }
 .cost i { grid-column: 1 / -1; height: 10px; border-radius: 5px; background: linear-gradient(var(--accent) 0 0) 0 / calc(var(--v) * 100%) no-repeat color-mix(in srgb, var(--ink) 11%, transparent); }
 
 /* La historia, en orden: de lado en pantallas anchas y hacia abajo en el móvil. */
-.story { list-style: none; padding: 0; margin-top: 3rem; display: grid; }
-.story li { position: relative; padding: 0 0 2.25rem 2.25rem; border-left: 6px solid var(--accent); margin-left: 8px; }
-.story li:last-child { border-color: transparent; padding-bottom: 0; }
-.story li::before { content: ""; position: absolute; left: -14px; top: 0; box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; background: var(--ground); border: 6px solid var(--review); }
-.story time { color: var(--soft); font-size: 1rem; }
-.story h3 { margin-top: .15rem; }
-.story p { margin-top: .35rem; color: var(--soft); max-width: 46ch; }
-.vow { margin-top: clamp(3.5rem, 6vw, 5rem); font-size: clamp(1.5rem, 2.4vw, 1.9rem); line-height: 1.15; }
-#story .facts { margin-top: 1.75rem; }
-#story h4 { font: 700 1.25rem/1.3 var(--round); }
+.growth { list-style: none; padding: 0; margin-top: 3rem; display: grid; }
+.growth li { position: relative; padding: 0 0 2.25rem 2.25rem; border-left: 6px solid var(--accent); margin-left: 8px; }
+.growth li:last-child { border-color: transparent; padding-bottom: 0; }
+.growth li::before { content: ""; position: absolute; left: -14px; top: 0; box-sizing: border-box; width: 22px; height: 22px; border-radius: 50%; background: var(--ground); border: 6px solid var(--review); }
+.growth time { color: var(--soft); font-size: 1rem; }
+.growth h3 { margin-top: .15rem; }
+.growth p { margin-top: .35rem; color: var(--soft); max-width: 46ch; }
 @media (min-width: 62rem) {
-  .story { grid-template-columns: repeat(5, 1fr); }
-  .story li { border: 0; border-top: 6px solid var(--accent); margin: 11px 0 0; padding: 1.75rem 1.5rem 0 0; }
-  .story li:last-child { padding-right: 0; border-image: linear-gradient(90deg, var(--accent) 30%, transparent) 1; }
-  .story li::before { left: 0; top: -14px; }
-  .story p { font-size: 1rem; }
+  .growth { grid-template-columns: repeat(5, 1fr); }
+  .growth li { border: 0; border-top: 6px solid var(--accent); margin: 11px 0 0; padding: 1.75rem 1.5rem 0 0; }
+  .growth li:last-child { padding-right: 0; border-image: linear-gradient(90deg, var(--accent) 30%, transparent) 1; }
+  .growth li::before { left: 0; top: -14px; }
+  .growth p { font-size: 1rem; }
 }
 
 /* Explorador de gestos */
@@ -188,15 +191,13 @@ footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: fl
   .tool { grid-column: span 7; }
   .tool:nth-child(4n + 2), .tool:nth-child(4n + 3) { grid-column: span 5; }
 }
-/* La lista completa, sin tarjetas: se lee de un vistazo. */
-.windy + .all { padding-top: 0; }
-.every { display: grid; gap: 3rem clamp(2rem, 4vw, 4rem); margin-top: 2.75rem; }
-.every h3 { padding-bottom: .9rem; border-bottom: 2px solid color-mix(in srgb, var(--ink) 16%, transparent); }
-.every dl { display: grid; gap: 1.6rem; margin-top: 1.5rem; }
-.every dt { display: flex; align-items: center; gap: .65rem; font: 700 1.125rem/1.3 var(--round); }
-.every dd { margin: .3rem 0 0 2.4rem; color: var(--soft); font-size: 1rem; text-wrap: pretty; }
-.every svg { flex: none; width: 1.75rem; height: 1.75rem; fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
-@media (min-width: 58rem) { .every { grid-template-columns: repeat(3, 1fr); } }
+/* Las que no necesitan dibujo. */
+.more { display: grid; gap: 2rem clamp(1.75rem, 3vw, 3rem); margin-top: 3.5rem; }
+.more dt { display: flex; align-items: center; gap: .65rem; font: 700 1.125rem/1.3 var(--round); }
+.more dd { margin: .3rem 0 0 2.4rem; color: var(--soft); font-size: 1rem; text-wrap: pretty; }
+.more svg { flex: none; width: 1.75rem; height: 1.75rem; fill: none; stroke: var(--accent); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+@media (min-width: 52rem) { .more { grid-template-columns: repeat(3, 1fr); } }
+.also { margin-top: clamp(4rem, 8vw, 7rem); }
 /* Al repetirse, el final se funde con el principio. Con plus-lighter los dos suman siempre uno: lo que no cambia no parpadea. */
 .loop { position: relative; height: 100%; isolation: isolate; }
 .loop > svg { position: absolute; inset: 0; mix-blend-mode: plus-lighter; }
@@ -225,6 +226,9 @@ footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: fl
   .swap { animation: swap .9s .6s cubic-bezier(.4, 0, .2, 1) both; }
   .hand { animation: hand .9s .6s cubic-bezier(.4, 0, .2, 1) both; }
   .held { animation: show .15s .35s both; }
+  .paper { animation: paper 1.2s .4s cubic-bezier(.4, 0, .2, 1) both; }
+  .wheel { animation: wheel 1.2s .4s cubic-bezier(.4, 0, .2, 1) both; }
+  .two { animation: two 1.2s .4s cubic-bezier(.4, 0, .2, 1) both; }
   .shackle { animation: shut .25s .65s both; }
 }
 .k { opacity: .4; }
@@ -240,6 +244,9 @@ footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: fl
 @keyframes off { from { opacity: 1; } }
 @keyframes swap { from { transform: translateX(-320px); } }
 @keyframes hand { from { transform: translateX(-90px); } }
+@keyframes paper { from { transform: translateY(0); } to { transform: translateY(-96px); } }
+@keyframes wheel { from { transform: translateY(-16px); } }
+@keyframes two { from { transform: translateY(44px); } }
 @keyframes shut { from { transform: translateY(-13px); } }
 
 .themes { display: flex; flex-wrap: wrap; gap: 1.25rem 1.5rem; margin-top: 2.25rem; }
@@ -247,7 +254,7 @@ footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: fl
 .themes span { display: block; width: 76px; height: 76px; border-radius: 20px; background: var(--g); overflow: hidden; box-shadow: 0 0 0 0 transparent; transition: box-shadow .15s; }
 .themes [aria-pressed="true"] span { box-shadow: 0 0 0 3px var(--page-card), 0 0 0 7px var(--page-accent); }
 .themes svg { display: block; } .themes path { fill: none; stroke-linecap: round; }
-.band { --page-card: var(--card); --page-accent: var(--accent); }
+#themes { --page-card: var(--ground); --page-accent: var(--accent); }
 
 @media (max-width: 40rem) {
   .top { gap: 1.1rem; }

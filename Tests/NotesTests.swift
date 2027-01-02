@@ -393,7 +393,10 @@ final class NotesTests: XCTestCase {
         let saved = try JSONEncoder().encode(book), read = try JSONDecoder().decode(NoteBook.self, from: saved)
         XCTAssertEqual(read[id]?.emoji, "🛒")
         XCTAssertEqual(read[id]?.tint, .green)
-        let old = try JSONDecoder().decode(NoteBook.self, from: Data(String(decoding: saved, as: UTF8.self).replacingOccurrences(of: "\"emoji\":\"🛒\",", with: "").utf8))
+        // El orden de los campos cambia cada vez: la coma puede ir delante o detrás.
+        let without = String(decoding: saved, as: UTF8.self).replacing(/"emoji":"🛒",|,"emoji":"🛒"/, with: "")
+        XCTAssertFalse(without.contains("emoji"))
+        let old = try JSONDecoder().decode(NoteBook.self, from: Data(without.utf8))
         XCTAssertNil(old[id]?.emoji)
         book.paint(id, .blue)
         XCTAssertNil(book[id]?.emoji)
