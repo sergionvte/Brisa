@@ -428,7 +428,7 @@ Medido en una MacBook con M2 y 8 GB, con la compilación final. Lo que lo hace p
 | `Core/` | Lógica sin interfaz: seguridad, búsqueda, limpieza, organizador, procesos y medidores |
 | `App/` | Interfaz SwiftUI, barra de menús, temas, ícono y traducciones |
 | `Tests/` | Tests de `Core`, con carpetas temporales |
-| `Tools/` | `test.sh`, `install.sh`, `release.sh`, `pagina.py`, que escribe la página web en los dos idiomas, y `capturas.sh`, que hace sus capturas en todos los temas con cifras inventadas |
+| `Tools/` | `test.sh`, `install.sh`, `release.sh`, `pagina.py`, que escribe la página web en los dos idiomas, `capturas.sh`, que hace sus capturas en todos los temas con cifras inventadas, y `compartir.swift`, que dibuja la imagen de vista previa al compartir la página |
 | `docs/` | La [página web](https://sergionvte.github.io/Brisa/es/), diseño, plan e imágenes |
 | `project.yml` | Definición del proyecto para XcodeGen |
 

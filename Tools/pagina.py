@@ -120,7 +120,14 @@ def page(L):
 <meta property="og:type" content="website">
 <meta property="og:title" content="{L['title']}">
 <meta property="og:description" content="{L['desc']}">
-<meta property="og:image" content="https://sergionvte.github.io/Brisa/imagenes/{L['home']}">
+<meta property="og:site_name" content="Brisa">
+<meta property="og:url" content="https://sergionvte.github.io/Brisa/{'es/' if es else ''}">
+<meta property="og:locale" content="{'es_MX' if es else 'en_US'}">
+<meta property="og:image" content="https://sergionvte.github.io/Brisa/imagenes/compartir-{L['lang']}.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="{L['card']}">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#cde8e3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a2529" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{p}imagenes/icono.png">
@@ -265,9 +272,9 @@ IDS=dict(slide='volume brightness keys seek track tabs windows desktop scroll un
 B=R+'/blob/main/'
 # Segundos de un núcleo por uso, los del último registro de rendimiento.
 C=dict(organize=.03,windows=.07,panel=.1,note=.12,window=.5)
-es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del color que prefieras',it='Brisa tiene seis temas, en claro y en oscuro. Elige uno y esta página cambia con él.',themes=['Brisa','Océano','Lavanda','Atardecer','Bosque','Grafito'],lang='es',p='../',title='Brisa: lo que le faltaba a tu Mac, en un solo lugar',desc='Scroll a tu manera, atajos en los bordes del trackpad, notas a la mano y más, en una sola app ligera para Mac. También limpia y ordena.',
+es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del color que prefieras',it='Brisa tiene seis temas, en claro y en oscuro. Elige uno y esta página cambia con él.',themes=['Brisa','Océano','Lavanda','Atardecer','Bosque','Grafito'],lang='es',p='../',title='Brisa: lo que le faltaba a tu Mac, en un solo lugar',desc='Atajos en los bordes del trackpad, notas, portapapeles y más utilidades en una sola app para Mac, pensada para consumir muy pocos recursos. También limpia y ordena.',card='Brisa: lo que le faltaba a tu Mac. Utilidades, limpieza y orden, consumiendo muy pocos recursos.',
  home='inicio.png',bar='barra.png',skip='Ir al contenido',code='Ver el código',other=('English','../','en'),
- h1='Lo que le faltaba a tu Mac, en un solo lugar',lead='El scroll como te gusta, atajos en los bordes del trackpad y tus notas siempre a la mano. Enciende solo lo que uses. Y cuando haga falta, también limpia y ordena.',
+ h1='Lo que le faltaba a tu Mac, en un solo lugar',lead='El scroll como te gusta, atajos en los bordes del trackpad y tus notas siempre a la mano. Enciende solo lo que uses: está pensada para consumir muy pocos recursos. Y cuando haga falta, también limpia y ordena.',
  get='Descargar Brisa',hub='Ver en GitHub',how='Cómo se instala',fine='Gratis para uso personal. No se conecta a internet, salvo cuando tú decides actualizarla. Necesita macOS 26 o posterior.',show='Qué hace Brisa',tabs=['Bordes','Scroll','Notas','Limpiar'],songs=['Brisa','Lavanda','Atardecer'],hints=['Pruébalo: desliza por un borde de este trackpad.','El mouse en un sentido y el trackpad en el otro. Por fin.','Acerca el puntero al borde y tus notas aparecen.','Recupera espacio y ve antes qué se va a borrar.'],
  pad='Trackpad de demostración',e=['Volumen','Brillo','Canción','Adelantar'],
  h2s='Antes era una app para cada cosa',story=['Hice Brisa porque tenía una app para el scroll, otra para el clic central y otra para que la Mac no se durmiera. Ahora todo eso está en el mismo lugar, junto con lo que antes limpiaba y ordenaba a base de scripts.','Cada utilidad se enciende, se apaga y se ajusta por su cuenta. La que apagues no gasta nada.'],
@@ -307,9 +314,9 @@ es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del col
  warn='Apple todavía no ha verificado Brisa, así que macOS puede bloquearla la primera vez. Para abrirla, ve a Configuración del Sistema → Privacidad y seguridad y busca abajo el botón para abrirla de todos modos. Hazlo solo si la descargaste de esta página.',
  h2f='Código disponible',lic=['Puedes leer el código, modificarlo y compartir gratis tu versión, siempre para fines no comerciales.',f'¿La quieres usar en una empresa? <a href="{R}/issues">Pide permiso</a>. Los detalles están en la <a href="{B}LICENSE.md">licencia</a>, en inglés.'],
  changes='Novedades',issues='Reportar un problema',tools='Más herramientas')
-en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t='In the color you like',it='Brisa has six themes, in light and dark. Choose one and this page changes with it.',themes=['Brisa','Ocean','Lavender','Sunset','Forest','Graphite'],lang='en',p='',title='Brisa: the little things your Mac was missing',desc='Better scrolling, trackpad shortcuts, notes within reach and more, in one lightweight Mac app. It cleans up and sorts your files, too.',
+en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t='In the color you like',it='Brisa has six themes, in light and dark. Choose one and this page changes with it.',themes=['Brisa','Ocean','Lavender','Sunset','Forest','Graphite'],lang='en',p='',title='Brisa: the little things your Mac was missing',desc='Trackpad shortcuts, notes, clipboard history and more utilities in one Mac app, designed to use very few resources. It cleans up and sorts your files, too.',card='Brisa: what your Mac was missing. Utilities, cleanup and tidy folders, designed to use very few resources.',
  home='home.png',bar='menubar.png',skip='Skip to content',code='View the code',other=('Español','es/','es'),
- h1='The little things your Mac was missing',lead='Scrolling that feels right on both mouse and trackpad, shortcuts along the edges and notes within reach, all in one app. Turn on what you like and skip the rest. It tidies up your Mac, too.',
+ h1='The little things your Mac was missing',lead='Scrolling that feels right on both mouse and trackpad, shortcuts along the edges and notes within reach, all in one app designed to use very few resources. Turn on what you like and skip the rest. It tidies up your Mac, too.',
  get='Download Brisa',hub='View on GitHub',how='How to install it',fine='Free for personal use. It doesn’t connect to the internet, except when you choose to update it. Requires macOS 26 or later.',show='What Brisa does',tabs=['Edges','Scroll','Notes','Clean'],songs=['Brisa','Lavender','Sunset'],hints=['Go on, slide along an edge of this trackpad.','Mouse one way, trackpad the other. At last.','Nudge the edge of the screen and there are your notes.','Get space back, and see what goes before it’s deleted.'],
  pad='Demo trackpad',e=['Volume','Brightness','Song','Skip'],
  h2s='One app instead of a handful',story=['I had one app to fix scrolling, another for middle click and another to keep my Mac awake, plus a few scripts to clean up and sort files. So I made Brisa and put it all in one place.','Every tool has its own switch and its own settings. Leave one off and it uses nothing at all.'],

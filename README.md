@@ -383,7 +383,7 @@ Measured on a MacBook with an M2 and 8 GB, with the final build. What makes it p
 | `Core/` | Logic without interface: safety, search, cleaning, organizer, processes and meters |
 | `App/` | SwiftUI interface, menu bar, themes, icon and translations |
 | `Tests/` | Tests for `Core`, using temporary folders |
-| `Tools/` | `test.sh`, `install.sh`, `release.sh`, `pagina.py`, which writes the website in both languages, and `capturas.sh`, which takes its screenshots in every theme with made-up figures |
+| `Tools/` | `test.sh`, `install.sh`, `release.sh`, `pagina.py`, which writes the website in both languages, `capturas.sh`, which takes its screenshots in every theme with made-up figures, and `compartir.swift`, which draws the preview image shown when the site is shared |
 | `docs/` | The [website](https://sergionvte.github.io/Brisa/), design, plan (in Spanish) and images |
 | `project.yml` | Project definition for XcodeGen |
 
