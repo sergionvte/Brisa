@@ -220,7 +220,7 @@ struct TrackpadMap: View {
         hovering?.cancel()
         guard isInside else { return }
         hovering = Task {
-            try? await Task.sleep(for: .milliseconds(250))
+            try? await Task.sleep(for: .milliseconds(70))
             if !Task.isCancelled { show(zone) }
         }
     }
@@ -229,17 +229,20 @@ struct TrackpadMap: View {
         let shape = RoundedRectangle(cornerRadius: 24, style: .continuous), zones = TrackpadZone.all(inApp: app != nil)
         return ZStack(alignment: .topLeading) {
             MenuAnchor(view: anchor).accessibilityHidden(true)
+            let pad = TrackpadZone.pad(in: size), surface = RoundedRectangle(cornerRadius: 20, style: .continuous)
+            surface.fill(theme.card).overlay { surface.strokeBorder(Palette.ink, lineWidth: 2.5) }
+                .frame(width: max(0, pad.width), height: max(0, pad.height)).offset(x: pad.minX, y: pad.minY).accessibilityHidden(true)
             ForEach(Array(zones.enumerated()), id: \.element) { index, zone in
                 let frame = zone.frame(in: size)
-                ZoneButton(zone: zone, slot: slot(zone), app: app?.name, isCurrent: isFocused && cursor == zone, isShown: zone == self.zone) { open(zone) }
+                ZoneButton(zone: zone, size: size, slot: slot(zone), isApp: app != nil, isCurrent: isFocused && cursor == zone, isShown: zone == self.zone) { open(zone) }
                     // Antes de `offset`, que mueve el dibujo pero no la zona sensible de lo que venga después.
                     .frame(width: frame.width, height: frame.height).onHover { hover(zone, $0) }.offset(x: frame.minX, y: frame.minY)
                     .accessibilitySortPriority(Double(zones.count - index))
             }
             if app == nil {
-                let top = TrackpadZone.flick(.top).frame(in: size), last = TrackpadZone.flick(.bottom).frame(in: size)
+                let left = TrackpadZone.flick(.left).frame(in: size), right = TrackpadZone.flick(.right).frame(in: size)
                 Text("Hacia el centro: entra rápido").lettering(.caption).foregroundStyle(Palette.muted)
-                    .frame(width: last.maxX - top.minX, height: TrackpadZone.caption).offset(x: top.minX, y: top.minY - TrackpadZone.caption)
+                    .lineLimit(1).minimumScaleFactor(0.8).frame(width: max(0, right.maxX - left.minX), height: TrackpadZone.caption).offset(x: left.minX, y: left.minY - TrackpadZone.caption)
                     .accessibilityHidden(true)
             }
         }
@@ -265,7 +268,7 @@ struct TrackpadMap: View {
         cursor = zone
         hovering?.cancel()
         show(zone)
-        let slot = slot(zone), frame = zone.frame(in: size), anchor = anchor
+        let slot = slot(zone), frame = zone.label(in: size), anchor = anchor
         // En la siguiente vuelta, para que el botón no se quede hundido mientras el menú está abierto.
         RunLoop.main.perform(inModes: [.common]) {
             MainActor.assumeIsolated {
@@ -315,38 +318,64 @@ private extension TrackpadZone {
     }
 }
 
-/// Una zona: lo que hace, y rellena si hace algo. Con una app elegida, solo se rellena lo que cambia en ella.
+/// Una zona: el nombre de lo que hace y su marca sobre el trackpad, de color si hace algo. Con una app elegida, solo lo que cambia en ella.
 private struct ZoneButton: View {
     @Environment(\.theme) private var theme
     @State private var isHovered = false
-    let zone: TrackpadZone, slot: Slot, app: String?, isCurrent: Bool, isShown: Bool
+    let zone: TrackpadZone, size: CGSize, slot: Slot, isApp: Bool, isCurrent: Bool, isShown: Bool
     let open: () -> Void
 
+    private var isOn: Bool { isApp ? slot.isOwn : slot.name != nil }
+    private var isEmpty: Bool { !isApp && slot.name == nil }
+    /// Hacia el trackpad: los nombres de la izquierda acaban junto a él y los de la derecha empiezan.
+    private var alignment: Alignment {
+        switch zone {
+        case .edge(.left), .corner(.topLeft), .corner(.bottomLeft): .trailing
+        case .edge(.right), .corner(.topRight), .corner(.bottomRight): .leading
+        default: .center
+        }
+    }
+
     var body: some View {
-        let isOn = app == nil ? slot.name != nil : slot.isOwn, isEmpty = app == nil && slot.name == nil
-        let shape = RoundedRectangle(cornerRadius: zone.arrow == nil ? 13 : 10, style: .continuous)
+        let frame = zone.frame(in: size), label = zone.label(in: size), shape = RoundedRectangle(cornerRadius: 10, style: .continuous)
         Button(action: open) {
-            VStack(spacing: 4) {
-                if zone.arrow == nil, let symbol = slot.symbol { Image(systemName: symbol).font(.system(size: 14, weight: .semibold)).frame(height: 17) }
-                HStack(spacing: 6) {
-                    if let arrow = zone.arrow { Image(systemName: arrow).font(.system(size: 11, weight: .semibold)) } else if isEmpty { Image(systemName: "plus").font(.system(size: 11, weight: .semibold)) }
-                    if slot.isOwn { Circle().fill(theme.accent).frame(width: 6, height: 6) }
-                    Text(slot.name ?? (isEmpty ? String(localized: "Elegir") : slot.off.title))
-                        .font(.system(size: zone.arrow == nil ? 13 : 12, weight: isOn ? .semibold : .regular)).lineLimit(2).minimumScaleFactor(0.85).multilineTextAlignment(.center)
-                    Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
-                }
-                if slot.isOwn, let app { Text(app).lettering(.caption).foregroundStyle(Palette.muted).lineLimit(1) }
+            ZStack(alignment: .topLeading) {
+                if let mark = zone.mark(in: size) { self.mark.frame(width: max(0, mark.width), height: max(0, mark.height)).offset(x: mark.minX - frame.minX, y: mark.minY - frame.minY) }
+                name.padding(.horizontal, 8)
+                    .background { if isShown || isHovered { shape.fill(theme.glow) } }
+                    .overlay { if isCurrent || isShown { shape.strokeBorder(theme.accent, lineWidth: isCurrent ? 3 : 1.5) } }
+                    .frame(width: max(0, label.width), height: max(0, label.height), alignment: alignment).offset(x: label.minX - frame.minX, y: label.minY - frame.minY)
             }
-            .padding(.horizontal, 8).frame(maxWidth: .infinity, maxHeight: .infinity)
-            .foregroundStyle(isOn || isHovered ? Palette.ink : Palette.muted)
-            .background { if isOn { shape.fill(theme.glow) } else if !isEmpty { shape.fill(theme.card) } else { shape.strokeBorder(Palette.muted.opacity(0.45)) } }
-            .contrastBorder(shape)
-            .overlay { if isCurrent || isHovered || isShown { shape.strokeBorder(theme.accent, lineWidth: isCurrent ? 3 : 1.5) } }
-            .contentShape(shape)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .contentShape(.rect)
         }
         .buttonStyle(BareStyle()).focusable(false).onHover { isHovered = $0 }
         .accessibilityElement(children: .ignore).accessibilityAddTraits(.isButton)
         .accessibilityLabel(zone.spokenName).accessibilityValue(slot.spoken).accessibilityHint("Abre un menú").accessibilityAction(.default, open)
         .help(zone.spokenName)
+    }
+
+    /// Arriba y abajo los nombres van en una sola línea.
+    private var isLine: Bool { zone == .edge(.top) || zone == .edge(.bottom) }
+
+    private var name: some View {
+        HStack(spacing: 6) {
+            if let symbol = zone.arrow ?? slot.symbol ?? (isEmpty ? "plus" : nil) { Image(systemName: symbol).font(.system(size: 12, weight: .semibold)) }
+            if slot.isOwn { Circle().fill(theme.accent).frame(width: 6, height: 6) }
+            Text(slot.name ?? (isEmpty ? String(localized: "Elegir") : slot.off.title))
+                .font(.system(size: zone.arrow == nil ? 13 : 12, weight: isOn ? .semibold : .regular)).lineLimit(isLine ? 1 : 2).minimumScaleFactor(0.75)
+                .multilineTextAlignment(alignment == .trailing ? .trailing : .leading)
+            Image(systemName: "chevron.down").font(.system(size: 9, weight: .semibold))
+        }
+        .foregroundStyle(isOn || isHovered || isShown ? Palette.ink : Palette.muted).padding(.vertical, isLine ? 0 : 3).frame(minHeight: 28)
+    }
+
+    /// Hueca si no hace nada: así se ve de un vistazo lo que queda libre.
+    @ViewBuilder private var mark: some View {
+        if isEmpty || (isApp && slot.name == nil) {
+            Capsule().strokeBorder(isHovered || isShown ? theme.accent : Palette.muted, style: StrokeStyle(lineWidth: 1.2, dash: [3, 3]))
+        } else {
+            Capsule().fill(isOn ? theme.accent : Palette.muted.opacity(0.6))
+        }
     }
 }

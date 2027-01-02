@@ -282,9 +282,9 @@ enum EdgeRow: Identifiable {
 
     private var screen: NSScreen? { NSScreen.screens.first }
 
-    private func place() {
+    private func place(isWide: Bool? = nil) {
         guard let tabs, let area = screen?.visibleFrame else { return }
-        let height = EdgeTabs.height(of: rows.count) + 2 * EdgeTabs.air, top = (area.midY + height / 2).rounded(), width = model.isRevealed ? Self.wide : Self.shut
+        let height = EdgeTabs.height(of: rows.count) + 2 * EdgeTabs.air, top = (area.midY + height / 2).rounded(), width = isWide ?? model.isRevealed ? Self.wide : Self.shut
         tabs.setFrame(NSRect(x: isOnLeft ? area.minX : area.maxX - width, y: top - height, width: width, height: height), display: true)
     }
 
@@ -488,8 +488,10 @@ enum EdgeRow: Identifiable {
         isLeaving = false
         if shows {
             if hasNotes { store.glanced() }
+            // Primero la ventana y luego las pestañas: a la vez, el cambio de ancho entraba en la animación y cruzaban desde el centro de la pantalla.
+            place(isWide: true)
+            tabs?.contentView?.layoutSubtreeIfNeeded()
             model.isRevealed = true
-            place()
             // Por delante de una nota que se haya dejado a la vista.
             tabs?.orderFrontRegardless()
         } else {
@@ -620,6 +622,25 @@ enum EdgeRow: Identifiable {
         open(.clips)
     }
 
+    /// Escribir en otra app pide Accesibilidad, y con el teclado bloqueado no se escribe nada.
+    private var canPaste: Bool { AXIsProcessTrusted() && !Utilities.shared.isKeyboardLocked }
+
+    /// Lo copiado va a la app de delante. Mientras la tarjeta tenga el teclado, ⌘V le llegaría a ella: primero se le devuelve a la app.
+    private func paste() -> Bool {
+        guard canPaste, let note else { return false }
+        if model.isPinned { Self.yieldKeyboard(note) } else { close(yieldsKeyboard: true) }
+        Task {
+            try? await Task.sleep(for: .milliseconds(60))
+            Shortcuts.paste()
+        }
+        return true
+    }
+    /// macOS solo lo devuelve al quitar la ventana. Vuelve al momento, sin pedirlo.
+    private static func yieldKeyboard(_ panel: NSPanel) {
+        panel.orderOut(nil)
+        panel.orderFrontRegardless()
+    }
+
     private func add() {
         // Primero se deja la que haya: al dejarla se descartan las vacías, y la nueva lo está.
         if note != nil { leave() }
@@ -650,7 +671,8 @@ enum EdgeRow: Identifiable {
         if isNew {
             let card = EdgeCard(model: model, store: store, shelf: shelf, clips: clips, actions: .init(
                 open: { [weak self] in self?.open($0) }, add: { [weak self] in self?.add() }, move: { [weak self] in self?.move($0, by: $1) },
-                pin: { [weak self] in self?.model.isPinned.toggle() }, close: { [weak self] in self?.close() }, askToDelete: { [weak self] in self?.model.isDeleting = $0 },
+                pin: { [weak self] in self?.model.isPinned.toggle() }, close: { [weak self] in self?.close() },
+                paste: { [weak self] in self?.paste() ?? false }, canPaste: { [weak self] in self?.canPaste ?? false }, askToDelete: { [weak self] in self?.model.isDeleting = $0 },
                 dragging: { [weak self] in self?.takeOut($0) }, sweeping: { [weak self] isOn in self.map { $0.isSweeping = isOn || !$0.isOverShelf } }))
             present(AnyView(card.themed()), size: EdgeCard.size, row: row, takesKeyboard: !isVisiting) { [weak self] in
                 guard let self else { return }
@@ -712,7 +734,7 @@ enum EdgeRow: Identifiable {
         return host
     }
 
-    private func close() {
+    private func close(yieldsKeyboard: Bool = false) {
         guard let note else { return }
         // Primero se olvida: al ocultarse deja de ser la ventana activa y volvería a pasar por aquí.
         self.note = nil
@@ -721,6 +743,7 @@ enum EdgeRow: Identifiable {
         note.makeFirstResponder(nil)
         // Lo que se va es una foto: la nota ya está guardada, y quizá borrada.
         note.contentView = note.contentView.flatMap(Self.picture)
+        if yieldsKeyboard { Self.yieldKeyboard(note) }
         let from = row(of: model.card)
         lastRow = from ?? 0
         leave()
@@ -1163,7 +1186,7 @@ struct EdgeCard: View {
     static let size = CGSize(width: 340, height: 540)
     enum Open: Hashable { case note(Note.ID), shelf, clips }
     struct Actions {
-        let open: (Open) -> Void, add: () -> Void, move: (Note.ID, Int) -> Void, pin: () -> Void, close: () -> Void, askToDelete: (Bool) -> Void
+        let open: (Open) -> Void, add: () -> Void, move: (Note.ID, Int) -> Void, pin: () -> Void, close: () -> Void, paste: () -> Bool, canPaste: () -> Bool, askToDelete: (Bool) -> Void
         /// Verdadero al empezar a sacar algo o un recuadro en el bolsillo, y falso al terminar.
         let dragging: (Bool) -> Void, sweeping: (Bool) -> Void
     }
@@ -1186,7 +1209,7 @@ struct EdgeCard: View {
                 switch model.card {
                 case .note(let id): NoteView(id: id, store: store, model: model, askToDelete: actions.askToDelete, close: actions.close).id(id)
                 case .shelf: titled("Bolsillo") { ShelfView(store: shelf, model: model, dragging: actions.dragging, sweeping: actions.sweeping) }
-                case .clips: titled("Portapapeles") { ClipsView(store: clips, model: model, close: actions.close) }
+                case .clips: titled("Portapapeles") { ClipsView(store: clips, model: model, close: actions.close, paste: actions.paste, canPaste: actions.canPaste) }
                 case nil: Color.clear
                 }
             }

@@ -10,11 +10,15 @@ A timer you can hear over your music, easier to remove, and edges that keep what
 - With a timer running, the menu bar panel shows when it ends and a button to remove it. While memory is tight, that notice comes first and the option stays in the ⋯ menu.
 
 ### Changed
+- Choosing something in the clipboard history, with a click or Return, now pastes it where you’re typing as well as copying it. It needs the Accessibility permission; without it, or with the keyboard locked, it’s only copied.
 - The timer’s alarm is louder: the macOS tones are recorded about 10 dB below today’s music, and Brisa raises them without distortion and without touching your volume. While it rings, it pauses what’s playing and resumes it when you close the card.
 - With a timer running, sliding along its edge starts at removing it, and shows how long is left. Keep sliding to set a new one.
+- The trackpad in Settings now looks like a trackpad: each edge and corner is marked in color, or left hollow if it does nothing, with its name beside it.
+- The animation above the trackpad drawing starts about three times sooner when you point at an edge or corner.
 - Lifting your finger no longer changes what you chose by accident: a last step as you lift doesn’t count if your finger was still. It applies to the timer, to pasting and to switching windows.
 
 ### Fixed
+- On the right edge, the notes bar no longer crosses from the middle of the screen when you open it with its shortcut. It comes out of the edge.
 - Holding Option from the start of the gesture now counts from 5 seconds up. Before, the first step always jumped to 1 minute, and there was rarely enough edge left behind your finger to go below it.
 - With Option, sliding all the way back also leaves the timer unset, as it does with minutes. It used to stop at 5 seconds.
 

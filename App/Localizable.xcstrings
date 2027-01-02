@@ -3781,16 +3781,6 @@
         }
       }
     },
-    "Lleva el puntero al borde y abre «Portapapeles». Con un clic vuelves a copiar lo que elijas.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move the pointer to the edge and open “Clipboard”. One click copies what you choose again."
-          }
-        }
-      }
-    },
     "Lo marcado solo cambia con %@ delante.": {
       "localizations": {
         "en": {
@@ -7249,16 +7239,6 @@
         }
       }
     },
-    "Volver a copiar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Copy again"
-          }
-        }
-      }
-    },
     "Volver a esconderlos": {
       "localizations": {
         "en": {
@@ -8343,6 +8323,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Timer: %@"
+          }
+        }
+      }
+    },
+    "Lleva el puntero al borde y abre «Portapapeles». Lo que elijas se pega donde estés escribiendo.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the edge and open “Clipboard”. What you choose is pasted where you’re typing."
+          }
+        }
+      }
+    },
+    "Pegado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasted"
+          }
+        }
+      }
+    },
+    "Pegar donde estés escribiendo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste where you’re typing"
+          }
+        }
+      }
+    },
+    "Para pegar lo que elijas, activa Brisa en Accesibilidad. Mientras tanto, solo se copia.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To paste what you choose, turn on Brisa in Accessibility. Until then, it’s only copied."
           }
         }
       }

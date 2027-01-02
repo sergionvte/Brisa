@@ -156,6 +156,11 @@ final class TrackpadZoneTests: XCTestCase {
             for (index, frame) in frames.enumerated() {
                 XCTAssertTrue(CGRect(origin: .zero, size: size).insetBy(dx: -0.01, dy: -0.01).contains(frame), "\(zones[index])")
                 XCTAssertGreaterThan(frame.width, 90)
+                XCTAssertTrue(frame.insetBy(dx: -0.01, dy: -0.01).contains(zones[index].label(in: size)), "\(zones[index])")
+                if let mark = zones[index].mark(in: size) {
+                    XCTAssertTrue(frame.insetBy(dx: -0.01, dy: -0.01).contains(mark), "\(zones[index])")
+                    XCTAssertTrue(TrackpadZone.pad(in: size).contains(mark), "\(zones[index])")
+                }
                 for other in frames[(index + 1)...] { XCTAssertFalse(frame.insetBy(dx: 0.01, dy: 0.01).intersects(other), "\(zones[index])") }
             }
         }

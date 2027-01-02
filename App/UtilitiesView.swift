@@ -168,6 +168,9 @@ private struct UtilityWarnings: View {
             if utilities.keyboardGetsThrough { Notice(String(localized: "Una app abierta protege lo que escribes en ella, y ahí las teclas siguen funcionando. Haz clic en otra ventana antes de limpiar.")) }
         case .clipboard:
             if ClipStore.shared.isDenied { Notice(String(localized: "Da permiso a Brisa en Ajustes del Sistema, en Pegar desde otras apps."), action: String(localized: "Abrir Ajustes")) { openPrivacySettings("Privacy_Pasteboard") } }
+            if !utilities.isTrusted {
+                Notice(String(localized: "Para pegar lo que elijas, activa Brisa en Accesibilidad. Mientras tanto, solo se copia."), action: String(localized: "Abrir Ajustes")) { openPrivacySettings("Privacy_Accessibility") }
+            }
             if utilities.clipboardShortcutFailed { Notice(String(localized: "macOS no deja usar ese atajo. Elige otro.")) }
         case .awake, .gestures, .pocket: EmptyView()
         }

@@ -1,11 +1,14 @@
 import SwiftUI
 
-/// Lo último que se ha copiado. Un clic lo vuelve a copiar.
+/// Lo último que se ha copiado. Un clic lo vuelve a copiar y lo pega en la app de delante.
 struct ClipsView: View {
     @Environment(\.theme) private var theme
     let store: ClipStore
     let model: EdgeNotes.Model
     let close: () -> Void
+    /// Pega lo que se acaba de copiar y, sin fijar, cierra. Falso si no se puede: entonces solo queda copiado.
+    let paste: () -> Bool
+    let canPaste: () -> Bool
     /// La elegida, con el puntero o con las flechas.
     @State private var chosen: Clip.ID?
     /// La que se acaba de copiar.
@@ -73,11 +76,13 @@ struct ClipsView: View {
     private func use(_ id: Clip.ID) {
         guard used == nil, store.use(id) else { return NSSound.beep() }
         used = id
-        AccessibilityNotification.Announcement(String(localized: "Copiado")).post()
+        let pastes = canPaste()
+        AccessibilityNotification.Announcement(pastes ? String(localized: "Pegado") : String(localized: "Copiado")).post()
         // El tiempo justo de ver cuál ha sido.
         Task {
-            try? await Task.sleep(for: .milliseconds(model.isPinned ? 900 : 260))
-            if !model.isPinned { close() }
+            try? await Task.sleep(for: .milliseconds(pastes ? 110 : model.isPinned ? 900 : 260))
+            if !(pastes && paste()), !model.isPinned { close() }
+            if pastes, model.isPinned { try? await Task.sleep(for: .milliseconds(600)) }
             used = nil
             store.raise(id)
         }
@@ -106,7 +111,7 @@ private struct ClipRow: View {
                 }
                 .padding(.leading, 8).frame(minHeight: 48)
             }
-            .buttonStyle(BareStyle()).accessibilityHint("Volver a copiar").accessibilityAction(named: "Quitar", remove)
+            .buttonStyle(BareStyle()).accessibilityHint("Pegar donde estés escribiendo").accessibilityAction(named: "Quitar", remove)
             // El hueco es siempre el mismo: el texto no se mueve al pasar por encima.
             ZStack {
                 if isUsed { Image(systemName: "checkmark").fontWeight(.semibold).foregroundStyle(theme.accent).accessibilityHidden(true) } else if isChosen {

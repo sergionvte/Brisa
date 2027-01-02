@@ -18,6 +18,8 @@ enum GestureScene: Hashable, Sendable {
     case menuBar
 
     var seconds: Double { switch self { case .mouse: 5; case .windows: 4.4; default: 3.6 } }
+    /// Por dónde empieza la primera vuelta. En el trackpad, con el dedo ya apoyado: se acaba de señalar ese borde y esperar a que llegue se hacía largo.
+    var lead: Double { switch self { case .trackpad(.corner, _): 0.14; case .trackpad: 0.17; default: 0 } }
     /// Si además de la pantalla se dibuja lo que se toca.
     var hasDevice: Bool { switch self { case .notes, .pocket, .clipboard, .menuBar: false; default: true } }
     /// El instante que mejor lo cuenta sin moverse: a mitad de camino si hay recorrido; si no, el final.
@@ -31,7 +33,7 @@ enum GestureScene: Hashable, Sendable {
         switch self {
         case .notes(true): String(localized: "Lleva el puntero al borde izquierdo: sale una barra con un punto por nota. Con un clic se abre.")
         case .notes(false): String(localized: "Lleva el puntero al borde derecho: sale una barra con un punto por nota. Con un clic se abre.")
-        case .clipboard: String(localized: "Lleva el puntero al borde y abre «Portapapeles». Con un clic vuelves a copiar lo que elijas.")
+        case .clipboard: String(localized: "Lleva el puntero al borde y abre «Portapapeles». Lo que elijas se pega donde estés escribiendo.")
         case .pocket: String(localized: "Arrastra archivos hacia el borde: el bolsillo se abre solo. Suéltalos dentro.")
         default: nil
         }
@@ -57,8 +59,9 @@ enum GestureScene: Hashable, Sendable {
             return
         }
         while true {
-            (start, hasPlayed, isPlaying) = (.now, true, true)
-            guard (try? await Task.sleep(for: .seconds(scene.seconds))) != nil else { return }
+            let lead = isRepeat ? 0 : scene.lead * scene.seconds
+            (start, hasPlayed, isPlaying) = (.now - lead, true, true)
+            guard (try? await Task.sleep(for: .seconds(scene.seconds - lead))) != nil else { return }
             isPlaying = false
             // Un respiro para ver cómo queda.
             guard (try? await Task.sleep(for: .seconds(1))) != nil else { return }
@@ -68,7 +71,7 @@ enum GestureScene: Hashable, Sendable {
 
     /// Por dónde va; al cambiar de escena, la nueva empieza desde el principio.
     func progress(of scene: GestureScene, at date: Date) -> Double {
-        if self.scene != nil, self.scene != scene { return 0 }
+        if self.scene != nil, self.scene != scene { return scene.lead }
         return isPlaying ? min(max(date.timeIntervalSince(start) / scene.seconds, 0), 1) : hasPlayed ? 1 : scene.still
     }
     /// Lo que aún se ve del final de la vuelta anterior.

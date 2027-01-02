@@ -16,26 +16,65 @@ enum TrackpadZone: Hashable, Sendable {
     static let gap = 6.0
     /// Alto del título del centro.
     static let caption = 24.0
-    private static let row = 72.0
+    /// Alto de los nombres de arriba y de abajo.
+    private static let line = 30.0
 
-    /// Su sitio en un dibujo de ese tamaño, con el origen arriba a la izquierda.
+    /// El trackpad, en el centro. Los nombres van fuera, cada uno junto a su sitio.
+    static func pad(in size: CGSize) -> CGRect {
+        CGRect(origin: .zero, size: size).insetBy(dx: min(150, size.width * 0.24) + 8, dy: line + gap)
+    }
+
+    /// Lo que responde al puntero: el nombre y su marca, juntos. En un dibujo de ese tamaño, con el origen arriba a la izquierda.
     func frame(in size: CGSize) -> CGRect {
-        let gap = Self.gap, row = Self.row, side = min(150, (size.width - 2 * gap) * 0.27)
-        let center = CGRect(x: side + gap, y: row + gap, width: size.width - 2 * (side + gap), height: size.height - 2 * (row + gap))
-        let right = size.width - side, bottom = size.height - row
+        let pad = Self.pad(in: size), gap = Self.gap, edge = 16.0, corner = 24.0
+        let wide = pad.minX + corner, tall = pad.minY + corner
         switch self {
-        case .edge(.left): return CGRect(x: 0, y: center.minY, width: side, height: center.height)
-        case .edge(.right): return CGRect(x: right, y: center.minY, width: side, height: center.height)
-        case .edge(.top): return CGRect(x: center.minX, y: 0, width: center.width, height: row)
-        case .edge(.bottom): return CGRect(x: center.minX, y: bottom, width: center.width, height: row)
-        case .corner(.topLeft): return CGRect(x: 0, y: 0, width: side, height: row)
-        case .corner(.topRight): return CGRect(x: right, y: 0, width: side, height: row)
-        case .corner(.bottomLeft): return CGRect(x: 0, y: bottom, width: side, height: row)
-        case .corner(.bottomRight): return CGRect(x: right, y: bottom, width: side, height: row)
-        case .flick(let edge):
-            let width = (center.width - gap) / 2, height = (center.height - Self.caption - gap) / 2
-            let (column, line): (Double, Double) = switch edge { case .top: (0, 0); case .bottom: (1, 0); case .left: (0, 1); case .right: (1, 1) }
-            return CGRect(x: center.minX + column * (width + gap), y: center.minY + Self.caption + line * (height + gap), width: width, height: height)
+        case .edge(.left), .edge(.right):
+            let width = pad.minX + edge
+            return CGRect(x: self == .edge(.left) ? 0 : size.width - width, y: tall + gap, width: width, height: size.height - 2 * (tall + gap))
+        case .edge(.top), .edge(.bottom):
+            let height = pad.minY + edge
+            return CGRect(x: wide + gap, y: self == .edge(.top) ? 0 : size.height - height, width: size.width - 2 * (wide + gap), height: height)
+        case .corner(let place):
+            let isLeft = place == .topLeft || place == .bottomLeft, isTop = place == .topLeft || place == .topRight
+            return CGRect(x: isLeft ? 0 : size.width - wide, y: isTop ? 0 : size.height - tall, width: wide, height: tall)
+        case .flick(let side):
+            let inner = pad.insetBy(dx: edge + gap, dy: edge + gap), half = (inner.width - gap) / 2, middle = 46.0, short = inner.width * 0.62
+            let height = (inner.height - middle) / 2 - Self.caption - gap
+            switch side {
+            case .top: return CGRect(x: inner.midX - short / 2, y: inner.minY, width: short, height: height)
+            case .bottom: return CGRect(x: inner.midX - short / 2, y: inner.maxY - height, width: short, height: height)
+            case .left, .right: return CGRect(x: side == .left ? inner.minX : inner.maxX - half, y: inner.midY - middle / 2, width: half, height: middle)
+            }
+        }
+    }
+
+    /// Dónde va el nombre.
+    func label(in size: CGSize) -> CGRect {
+        let frame = frame(in: size), pad = Self.pad(in: size), width = pad.minX - 8
+        switch self {
+        case .edge(.left), .edge(.right): return CGRect(x: self == .edge(.left) ? 0 : size.width - width, y: frame.midY - 22, width: width, height: 44)
+        case .edge(.top): return CGRect(x: frame.minX, y: 0, width: frame.width, height: Self.line)
+        case .edge(.bottom): return CGRect(x: frame.minX, y: size.height - Self.line, width: frame.width, height: Self.line)
+        case .corner(let place):
+            let isLeft = place == .topLeft || place == .bottomLeft, isTop = place == .topLeft || place == .topRight
+            return CGRect(x: isLeft ? 0 : size.width - width, y: isTop ? frame.maxY - 44 : frame.minY, width: width, height: 44)
+        case .flick: return frame
+        }
+    }
+
+    /// La marca sobre el trackpad: una franja en los bordes y un punto en las esquinas.
+    func mark(in size: CGSize) -> CGRect? {
+        let frame = frame(in: size), pad = Self.pad(in: size), inset = 7.0, strip = 7.0, dot = 14.0
+        switch self {
+        case .edge(.left): return CGRect(x: pad.minX + inset, y: frame.minY, width: strip, height: frame.height)
+        case .edge(.right): return CGRect(x: pad.maxX - inset - strip, y: frame.minY, width: strip, height: frame.height)
+        case .edge(.top): return CGRect(x: frame.minX, y: pad.minY + inset, width: frame.width, height: strip)
+        case .edge(.bottom): return CGRect(x: frame.minX, y: pad.maxY - inset - strip, width: frame.width, height: strip)
+        case .corner(let place):
+            let isLeft = place == .topLeft || place == .bottomLeft, isTop = place == .topLeft || place == .topRight
+            return CGRect(x: isLeft ? pad.minX + 9 : pad.maxX - 9 - dot, y: isTop ? pad.minY + 9 : pad.maxY - 9 - dot, width: dot, height: dot)
+        case .flick: return nil
         }
     }
 
