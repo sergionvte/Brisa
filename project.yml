@@ -40,7 +40,7 @@ targets:
         CODE_SIGN_ENTITLEMENTS: App/Brisa.entitlements
         ENABLE_APP_SANDBOX: NO
       configs:
-        # Los nombres internos ocupaban más que el programa; quedan aparte, en el `.dSYM`, para leer un fallo.
+        # En la copia instalada a mano, los nombres internos ocupaban más que el programa; quedan aparte, en el `.dSYM`, para leer un fallo.
         Release: { DEPLOYMENT_POSTPROCESSING: YES, STRIP_INSTALLED_PRODUCT: YES, STRIP_STYLE: all, DEBUG_INFORMATION_FORMAT: dwarf-with-dsym }
   BrisaTests:
     type: bundle.unit-test

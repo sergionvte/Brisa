@@ -12,7 +12,9 @@
   <img src="docs/imagenes/inicio.png" width="760" alt="Pantalla de inicio con lo que se puede liberar, el disco, las carpetas para ordenar, la memoria y el procesador y, a la derecha, lo que va a pasar">
 </p>
 
-Brisa es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. Solo se conecta a internet cuando le pides que busque actualizaciones o instale una (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
+Brisa nació el 22 de diciembre de 2026 para poner a punto un solo Mac: limpiarlo a fondo, liberar memoria y cerrar lo que no se usa, viendo siempre qué iba a pasar. Las utilidades llegaron al usarla, para no instalar una app por cada cosa pequeña. A cada cambio se le pide lo mismo: que gaste casi nada, que no estorbe y que se entienda a la primera.
+
+Es para cualquiera que quiera un Mac más ligero, sin tener que saber de informática. Si además programas, tiene herramientas para eso. Es una app nativa para macOS, escrita en SwiftUI y sin dependencias. Solo se conecta a internet cuando le pides que busque actualizaciones o instale una (si sincronizas tus notas, lo hace la app Notas), no pide la contraseña de administrador y no borra nada sin enseñarte la lista.
 
 ## Contenido
 
@@ -377,6 +379,8 @@ El script pasa los tests, compila, verifica la firma y crea `Brisa.dmg` para ins
 | Ventana abierta en Utilidades o Ajustes | hasta el 0,1 % de un núcleo; alrededor del 10 % mientras se ve la animación de un gesto | entre 45 y 77 MB |
 | «Notas en el borde» encendida, sin abrirlas | Sin actividad apreciable | incluida en «Ventana cerrada» |
 | «Historial del portapapeles» encendido | menos del 0,05 % de un núcleo | menos de 1 MB más, y lo que copies: hasta 3 MB de texto |
+| Abrir la ventana y analizar el Mac | alrededor de 0,5 s de un núcleo | incluida en las filas de la ventana |
+| Preparar 1.000 archivos para ordenarlos | unos 0,03 s de un núcleo | menos de 10 MB mientras lo hace |
 | Escribir en una nota | menos de 0,01 s de un núcleo por letra, también en notas de 400 líneas | entre 1 y 15 MB más mientras escribes, según lo larga que sea |
 | Teclado bloqueado | Sin actividad apreciable | menos de 1 MB más |
 | Sincronizar una nota con el iPhone | unos 0,01 s de un núcleo cada vez; cada 10 segundos solo si tienes Notas abierta tú | la app Notas ocupa unos 77 MB más los segundos que está abierta |

@@ -15,7 +15,7 @@
 <meta name="theme-color" content="#cde8e3" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#0a2529" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="../imagenes/icono.png">
-<link rel="stylesheet" href="../estilos.css?v=de72c587">
+<link rel="stylesheet" href="../estilos.css?v=0f72bdd4">
 <script src="../demo.js?v=d3fc6626" type="module"></script>
 <script src="../escenas.js?v=4b1f45dd" type="module"></script>
 </head>
@@ -30,7 +30,7 @@
   <div class="wrap hero">
     <div>
       <h1>Tu Mac, más ligero y más a mano</h1>
-      <p class="lead">Brisa limpia lo que sobra, ordena tus carpetas y convierte los bordes del trackpad y de la pantalla en atajos para lo que más usas.</p>
+      <p class="lead">Brisa limpia lo que sobra, ordena tus carpetas y te deja a mano lo que más usas. Todo en una sola app que casi no gasta.</p>
       <div class="actions"><a class="button" href="https://github.com/sergionvte/Brisa/releases/latest/download/Brisa.dmg">Descargar Brisa</a><a class="button quiet" href="https://github.com/sergionvte/Brisa"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>Ver en GitHub</a><a href="#install">Cómo se instala</a></div>
       <p class="fine">Gratis para uso personal. No se conecta a internet, salvo cuando tú decides actualizarla. Necesita macOS 26 o posterior.</p>
     </div>
@@ -60,6 +60,13 @@
     </div>
   </div>
 
+  <section class="weight" id="usage">
+    <div class="wrap split">
+      <div><h2>Una app para aligerar el Mac no puede pesarle</h2><p>Con la ventana cerrada usa alrededor del 0,03 % de un núcleo del procesador, ocupa entre 45 y 66 MB de memoria y no escribe nada en el disco. Lo que no enciendes no gasta nada.</p><p>Cada cambio se mide antes de darlo por bueno: procesador, batería, memoria y disco. <a href="https://github.com/sergionvte/Brisa/blob/main/README.es.md#consumo">Ver todas las medidas</a>.</p></div>
+      <div><h3>Lo que trabaja el procesador cada vez</h3><ul class="cost"><li><span>Preparar 1.000 archivos para ordenarlos</span><b>0,03 s</b><i style="--v:0.03"></i></li><li><span>Cambiar de ventana</span><b>0,07 s</b><i style="--v:0.07"></i></li><li><span>Abrir el panel de la barra de menús</span><b>0,10 s</b><i style="--v:0.1"></i></li><li><span>Abrir y cerrar una nota</span><b>0,12 s</b><i style="--v:0.12"></i></li><li><span>Abrir la ventana y analizar el Mac</span><b>0,50 s</b><i style="--v:0.5"></i></li></ul><p class="fine">La línea entera es un segundo de un núcleo. Medido en un MacBook con M2.</p></div>
+    </div>
+  </section>
+
   <section class="band" id="edges">
     <div class="wrap">
       <h2>Tú eliges qué hace cada borde</h2>
@@ -87,7 +94,7 @@
     <svg class="breeze" viewBox="1110 40 330 330" preserveAspectRatio="xMaxYMid meet" aria-hidden="true"><path pathLength="1" d="M-900 214H1180A74 74 0 1 0 1110 115" stroke="var(--accent)" stroke-width="44"/><path pathLength="1" d="M-900 284H930A32 32 0 1 1 900 326" stroke="var(--review)" stroke-width="25"/></svg>
     <div class="wrap">
       <h2>Todo lo demás que hace</h2>
-      <p class="intro">Todo está en la ventana y en la barra de menús. Enciendes solo lo que uses.</p>
+      <p class="intro">Todo está en la ventana y en la barra de menús.</p>
       <dl class="rest">
         <div class="tool"><dt>Limpiar</dt><dd>Borra cachés, registros y restos de apps. Antes ves qué se va y cuánto espacio ganas.</dd><div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet"><rect class="junk" style="--i:0" x="60" y="62" width="120" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:1" x="192" y="62" width="70" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:2" x="274" y="62" width="140" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:3" x="60" y="100" width="80" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:4" x="152" y="100" width="150" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:5" x="314" y="100" width="100" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:6" x="60" y="138" width="170" height="26" rx="8" fill="var(--chip)"/><rect class="junk" style="--i:7" x="242" y="138" width="90" height="26" rx="8" fill="var(--card2)"/><rect class="junk" style="--i:8" x="344" y="138" width="70" height="26" rx="8" fill="var(--chip)"/><path class="draw" pathLength="1" d="M-500 196H376A52 52 0 1 0 327 126" fill="none" stroke-linecap="round" stroke="var(--a)" stroke-width="30"/><path class="draw late" pathLength="1" d="M-500 240H220A24 24 0 1 1 197 272" fill="none" stroke-linecap="round" stroke="var(--r)" stroke-width="17"/><text class="after" x="56" y="100" font-size="50" font-weight="700" fill="#fff">3,23 GB</text><text class="after" x="58" y="134" font-size="20" fill="#fff" opacity=".8">libres otra vez</text></svg></div></div>
         <div class="tool"><dt>Organizar</dt><dd>Reparte Descargas, Escritorio o Documentos en carpetas por tipo. Si no te convence, lo deshaces.</dd><div class="scene" data-theme="brisa" data-follows aria-hidden="true"><svg viewBox="0 0 480 300" preserveAspectRatio="xMidYMid meet"><g transform="translate(0 -44)"><path d="M36 186a12 12 0 0 1 12-12h34l12 14h58a12 12 0 0 1 12 12v60h-128z" fill="var(--a)" opacity=".55"/><g class="file" style="--x:150px;--y:-130px;--t:-14deg;--i:0"><g class="" style="--i:0"><path d="M58 172a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="var(--a)"/><path d="M86 166v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><g class="file" style="--x:262px;--y:-66px;--t:12deg;--i:3"><g class="" style="--i:0"><path d="M100 164a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="var(--a)"/><path d="M128 158v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><rect x="36" y="206" width="128" height="64" rx="12" fill="var(--a)"/><text x="100" y="246" text-anchor="middle" font-size="19" font-weight="700" fill="var(--g)">Imágenes</text><path d="M176 186a12 12 0 0 1 12-12h34l12 14h58a12 12 0 0 1 12 12v60h-128z" fill="var(--r)" opacity=".55"/><g class="file" style="--x:-90px;--y:-112px;--t:9deg;--i:1"><g class="" style="--i:0"><path d="M198 172a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="var(--r)"/><path d="M226 166v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><g class="file" style="--x:60px;--y:-60px;--t:-20deg;--i:4"><g class="" style="--i:0"><path d="M240 164a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="var(--r)"/><path d="M268 158v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><rect x="176" y="206" width="128" height="64" rx="12" fill="var(--r)"/><text x="240" y="246" text-anchor="middle" font-size="19" font-weight="700" fill="var(--g)">Audio</text><path d="M316 186a12 12 0 0 1 12-12h34l12 14h58a12 12 0 0 1 12 12v60h-128z" fill="#ffd9a8" opacity=".55"/><g class="file" style="--x:-190px;--y:-138px;--t:20deg;--i:2"><g class="" style="--i:0"><path d="M338 172a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="#ffd9a8"/><path d="M366 166v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><g class="file" style="--x:-120px;--y:-58px;--t:-8deg;--i:5"><g class="" style="--i:0"><path d="M380 164a6 6 0 0 1 6-6h22l14 14v32a6 6 0 0 1-6 6h-30a6 6 0 0 1-6-6z" fill="#ffd9a8"/><path d="M408 158v8a6 6 0 0 0 6 6h8z" fill="#fff" opacity=".45"/></g></g><rect x="316" y="206" width="128" height="64" rx="12" fill="#ffd9a8"/><text x="380" y="246" text-anchor="middle" font-size="19" font-weight="700" fill="var(--g)">Videos</text></g></svg></div></div>
@@ -104,7 +111,7 @@
   <section class="all">
     <div class="wrap">
       <h2>Todas las utilidades</h2>
-      <p class="intro">Son once. Cada una se enciende y se apaga por separado, y las que no uses no gastan nada.</p>
+      <p class="intro">Son once, y cada una se enciende y se apaga por separado.</p>
       <div class="every">
         <div><h3>Trackpad y ratón</h3><dl><div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="M11 14h26v20H11zM17 20v8M31 20v8"/></svg>Bordes del trackpad</dt><dd>Desliza un dedo por un borde o toca dos veces una esquina para cambiar el volumen, el brillo, la música o las ventanas.</dd></div><div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="M24 11l-4 4M24 11l4 4M24 37l-4-4M24 37l4-4M11 24l4-4M11 24l4 4M37 24l-4-4M37 24l-4 4M24 24h.1"/></svg>Gestos con el ratón</dt><dd>Mantén pulsados los dos botones y mueve el ratón para cambiar de escritorio o abrir Mission Control.</dd></div><div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="M17 34V14l-5 5M17 14l5 5M31 14v20l-5-5M31 34l5-5"/></svg>Invertir el desplazamiento</dt><dd>Cambia el sentido de la rueda o del trackpad, cada uno por su lado.</dd></div><div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="M16 19a8 8 0 0 1 16 0v10a8 8 0 0 1-16 0zM24 17v5"/></svg>Clic central</dt><dd>Con tres dedos en el trackpad o con los dos botones del ratón. Abre enlaces en otra pestaña y cierra pestañas.</dd></div></dl></div>
         <div><h3>En el borde de la pantalla</h3><dl><div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="M12 12h18v24H12zM17 19h8M17 25h8M36 15v5M36 27v5"/></svg>Notas en el borde</dt><dd>Notas con casillas, listas y títulos, siempre a mano. Si quieres, también en tu iPhone.</dd></div><div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="M12 13h24v15l-12 8-12-8zM18 19h12"/></svg>Bolsillo de archivos</dt><dd>Deja archivos en el borde mientras cambias de carpeta o de app, y sácalos donde los necesites.</dd></div><div><dt><svg viewBox="8 7 32 32" aria-hidden="true"><path d="M17 16h14M15 12h18v19a3 3 0 0 1-3 3H18a3 3 0 0 1-3-3zM20 9h8v5h-8zM20 21h8M20 27h5"/></svg>Historial del portapapeles</dt><dd>Vuelve a copiar cualquiera de las 30 últimas cosas: textos, enlaces, imágenes o archivos.</dd></div></dl></div>
@@ -122,16 +129,30 @@
     </div>
   </section>
 
-  <section>
-    <div class="wrap split">
-      <div><h2>Casi no se nota que está</h2><svg class="core" viewBox="0 0 480 40" role="img" aria-label="Uso del procesador, casi a cero"><path d="M9 20H471" stroke="var(--card)"/><path d="M9 20H9.1" stroke="var(--accent)"/></svg><p>Con la ventana cerrada, el procesador casi no trabaja y Brisa ocupa entre 45 y 66 MB de memoria.</p><p>Medido en un MacBook con M2. <a href="https://github.com/sergionvte/Brisa/blob/main/README.es.md#consumo">Ver todas las medidas</a>.</p></div>
-      <div><h2>Funciona sin internet</h2><p>Brisa solo se conecta cuando tú pulsas para buscar una versión nueva o instalarla. El resto del tiempo no se conecta a nada, y nunca lo hace por su cuenta.</p><p>Todo se queda en tu Mac: no hay cuentas, anuncios ni analíticas. Si eliges tener las notas en el iPhone, las sincroniza la app Notas de Apple.</p><p>Los bordes y los gestos del ratón necesitan el permiso de Accesibilidad. Brisa recibe toques, clics y desplazamientos, no lo que escribes.</p></div>
+  <section id="story">
+    <div class="wrap">
+      <h2>Cómo empezó</h2>
+      <p class="intro">Brisa nació para poner a punto un solo Mac. Lo demás llegó al usarlo: cada vez que algo pequeño molestaba, acababa resuelto en la misma app.</p>
+      <ol class="story"><li><time datetime="2026-12-22">22 de diciembre de 2026</time><h3>Un Mac más ligero</h3><p>La idea era limpiar a fondo, liberar memoria y cerrar lo que no se usa, viendo siempre qué se iba a borrar.</p></li><li><time datetime="2026-12-23">23 de diciembre</time><h3>Las cosas pequeñas</h3><p>El clic central con los dos botones, como en Linux Mint, la rueda al revés y el Mac despierto, sin instalar una app para cada una.</p></li><li><time datetime="2026-12-26">26 de diciembre</time><h3>Los bordes del trackpad</h3><p>Subir el volumen o el brillo con un dedo, justo en el borde para que no salte mientras trabajas.</p></li><li><time datetime="2026-12-28">28 de diciembre</time><h3>Todo a mano</h3><p>Las ventanas en miniatura, como Alt + Tab en Windows, y las notas esperando en el borde de la pantalla.</p></li><li><time datetime="2027-01-01">1 de enero de 2027</time><h3>Un gesto y listo</h3><p>Pegar algo copiado o poner un temporizador sin levantar la mano del trackpad.</p></li></ol>
+      <h3 class="vow">Desde entonces, a cada cambio se le pide lo mismo</h3>
+      <div class="facts">
+        <div><h4>Que gaste casi nada</h4><p>Una utilidad que se queda encendida todo el día tiene que pasar desapercibida, también en la batería.</p></div>
+        <div><h4>Que no estorbe</h4><p>Los atajos están en los bordes, donde no molestan, y solo aparece lo que has encendido.</p></div>
+        <div><h4>Que se entienda a la primera</h4><p>Cada cosa se hace en un solo sitio, y siempre ves qué va a pasar antes de que pase.</p></div>
+      </div>
     </div>
   </section>
 
   <section class="band" id="install">
     <div class="wrap split">
-      <div><h2>Instalar Brisa</h2><ol><li>Descarga <code>Brisa.dmg</code> y ábrelo.</li><li>Arrastra Brisa a la carpeta Aplicaciones que sale al lado.</li><li>Ábrela, entra en Utilidades y enciende Bordes del trackpad. macOS te pedirá el permiso de Accesibilidad.</li></ol><p class="notice">Apple todavía no ha verificado Brisa, así que macOS puede bloquearla la primera vez. Para abrirla, ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente». Hazlo solo si la has descargado de esta página.</p><a class="button" href="https://github.com/sergionvte/Brisa/releases/latest/download/Brisa.dmg">Descargar Brisa</a></div>
+      <div><h2>Instalar Brisa</h2><ol><li>Descarga <code>Brisa.dmg</code> y ábrelo.</li><li>Arrastra Brisa a la carpeta Aplicaciones que sale al lado.</li><li>Ábrela, entra en Utilidades y enciende Bordes del trackpad. macOS te pedirá el permiso de Accesibilidad.</li></ol><a class="button" href="https://github.com/sergionvte/Brisa/releases/latest/download/Brisa.dmg">Descargar Brisa</a></div>
+      <div><h3>Si macOS no la deja abrir</h3><p>Apple todavía no ha verificado Brisa, así que puede pasar la primera vez. Ve a Ajustes del Sistema → Privacidad y seguridad y pulsa «Abrir igualmente».</p><p class="notice">Hazlo solo si la has descargado de esta página.</p></div>
+    </div>
+  </section>
+
+  <section>
+    <div class="wrap split">
+      <div><h2>Funciona sin internet</h2><p>Brisa solo se conecta cuando tú pulsas para buscar una versión nueva o instalarla. El resto del tiempo no se conecta a nada, y nunca lo hace por su cuenta.</p><p>Todo se queda en tu Mac: no hay cuentas, anuncios ni analíticas. Si eliges tener las notas en el iPhone, las sincroniza la app Notas de Apple.</p><p>Los bordes y los gestos del ratón necesitan el permiso de Accesibilidad. Brisa recibe toques, clics y desplazamientos, no lo que escribes.</p></div>
       <div><h2>Código disponible</h2><p>Puedes leer el código, modificarlo y compartir gratis tu versión, siempre para fines no comerciales.</p><p>¿La quieres usar en una empresa? <a href="https://github.com/sergionvte/Brisa/issues">Pide permiso</a>. Los detalles están en la <a href="https://github.com/sergionvte/Brisa/blob/main/LICENSE.md">licencia</a>, en inglés.</p><a class="button quiet" href="https://github.com/sergionvte/Brisa"><svg viewBox="0 0 16 16" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>Ver en GitHub</a></div>
     </div>
   </section>

@@ -12,6 +12,8 @@
   <img src="docs/imagenes/home.png" width="760" alt="Home screen with the space you can free up, the disk, the folders to organize, the memory and processor and, on the right, what will happen">
 </p>
 
+Brisa began on December 22, 2026 to tune up a single Mac: clean it thoroughly, free up memory and close what isn’t in use, always seeing what was going to happen. The utilities came from using it, to avoid installing an app for every small thing. Every change has to meet the same three rules: it uses next to nothing, it stays out of the way and it makes sense right away.
+
 Brisa is for anyone who wants a lighter Mac without having to know about computers. If you also write code, it has tools for that. It’s a native macOS app, written in SwiftUI with no dependencies. It only connects to the internet when you ask it to check for updates or install one (if you sync your notes, the Notes app does that), doesn’t ask for the administrator password and doesn’t delete anything without showing you the list.
 
 ## Contents
@@ -334,6 +336,8 @@ The script runs the tests, builds, verifies the signature and creates `Brisa.dmg
 | Window open in Utilities or Settings | up to 0.1% of one core; around 10% while a gesture animation is in view | between 45 and 77 MB |
 | “Edge notes” on, without opening them | No noticeable activity | included in “Window closed” |
 | “Clipboard history” on | less than 0.05% of one core | less than 1 MB more, plus what you copy: up to 3 MB of text |
+| Opening the window and scanning the Mac | around 0.5 s of one core | included in the window rows |
+| Preparing 1,000 files to organize them | about 0.03 s of one core | less than 10 MB while it does it |
 | Writing in a note | less than 0.01 s of one core per letter, even in 400-line notes | 1 to 15 MB more while you write, depending on how long it is |
 | Keyboard locked | No noticeable activity | less than 1 MB more |
 | Syncing a note with your iPhone | about 0.01 s of one core each time; every 10 seconds only if you have Notes open yourself | the Notes app takes about 77 MB more for the seconds it’s open |

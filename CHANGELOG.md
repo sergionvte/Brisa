@@ -19,6 +19,7 @@ Paste something you copied and set a timer from a trackpad edge, and gestures th
 - Moving a finger in from an edge towards the center is no longer experimental. It tells the gesture from moving the pointer by how your finger lifts: still moving, or after slowing down. It accepts a less straight line, lets your finger rest on the edge for a moment first, and the pointer no longer travels with your finger: it’s hidden for that instant and comes back where it was.
 - Sliding along an edge no longer stops halfway if your finger drifts in a little.
 - While you slide, Brisa only puts the pointer back when it’s needed instead of at every movement, which was the most expensive part of the gesture.
+- Looking for what can be cleaned takes about a third of the processor and battery it did, and preparing a folder to organize it, about half.
 
 ### Fixed
 - The durations of Keep awake, in the menu bar panel, appeared without their names.
