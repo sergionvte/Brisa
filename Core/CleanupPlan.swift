@@ -38,8 +38,8 @@ struct CleanupPlan: Equatable, Sendable {
 
     var title: String? { freed == 0 ? String(localized: "\(trashed.asSize) irán a la papelera") : nil }
     var note: String {
-        if freed == 0 { return String(localized: "El espacio se libera cuando la vacíes.") }
-        return trashed == 0 ? String(localized: "Se borra al momento, sin pasar por la papelera.") : String(localized: "Lo que va a la papelera se puede recuperar; lo demás se borra al momento.")
+        if freed == 0 { return String(localized: "Se puede recuperar hasta que vacíes la papelera. El espacio se libera entonces.") }
+        return trashed == 0 ? String(localized: "Se borra al momento, sin pasar por la papelera. Brisa no lo puede devolver.") : String(localized: "Lo que va a la papelera se puede recuperar; lo demás se borra al momento.")
     }
     var isDanger: Bool { risks.contains(where: \.isDanger) }
 
@@ -50,15 +50,16 @@ struct CleanupPlan: Equatable, Sendable {
         func total(_ fate: CleanupFate) -> Int64 { items.filter { $0.fate == fate }.bytes }
         let fates = Set(items.map(\.fate)), lost = total(.lost)
         (freed, trashed) = (total(.freed) + lost, total(.trashed))
-        lines = fates == [.trashed] ? [] : [.init(label: String(localized: "Se vuelve a crear solo"), bytes: total(.freed)), .init(label: String(localized: "Irá a la papelera"), bytes: trashed)]
-            + (fates.contains(.lost) ? [] : [.init(label: String(localized: "Se pierde para siempre"), bytes: 0)])
+        // Solo dos destinos: lo que las apps vuelven a crear también se borra del todo.
+        lines = fates == [.trashed] ? [] : [.init(label: String(localized: "No se puede recuperar"), bytes: freed)]
+            + (fates.contains(.trashed) ? [.init(label: String(localized: "Irá a la papelera"), bytes: trashed)] : [])
         risks = [
             Risk(String(localized: "Se pierde para siempre"), rows { $0.fate == .lost }, isDanger: true) {
                 $0 == 1 ? String(localized: "Entiendo que ese elemento no se podrá recuperar") : String(localized: "Entiendo que \($0) elementos no se podrán recuperar")
             },
             Risk(String(localized: "Puede haber datos tuyos"), rows { $0.category == .orphans }, isDanger: false) { _ in String(localized: "He comprobado que no necesito los datos de esas apps") },
         ].compactMap(\.self)
-        action = fates.contains(.lost) ? String(localized: "Borrar para siempre") : fates.contains(.freed) ? String(localized: "Liberar \(freed.asSize)") : String(localized: "Mover a la papelera")
+        action = fates.contains(.lost) ? String(localized: "Borrar para siempre") : fates.contains(.freed) ? String(localized: "Borrar \(freed.asSize)") : String(localized: "Mover a la papelera")
     }
 
     /// Las carpetas de proyectos van siempre a la papelera, pero un `.git` se lleva el historial.

@@ -39,6 +39,8 @@ struct CleanupItem: Identifiable, Hashable, Sendable {
         case .temporary, .orphans: .trashed
         }
     }
+    /// Mientras no se vacíe la papelera.
+    var isRecoverable: Bool { fate == .trashed }
     /// Solo viene marcado lo que se libera sin riesgo: así la cifra de Inicio es la que se recupera.
     var isSuggested: Bool { blockedReason == nil && !needsThought && fate == .freed }
 }

@@ -211,6 +211,11 @@ Se activan en la sección Utilidades o desde la barra de menús. Haz clic en una
 
 ## Qué limpia exactamente
 
+> [!CAUTION]
+> **Procede con precaución.** Lo que en esta tabla es **Definitivo** se borra al momento y no se puede recuperar. Lo que va a la papelera se puede recuperar hasta que la vacíes. Brisa lo dice en cada grupo antes de que marques nada; revísalo y, si dudas de algo, no lo marques. Ten una copia de seguridad, por ejemplo con Time Machine.
+>
+> Tú eliges qué se borra. Brisa se ofrece tal cual, sin garantía, y hasta donde permite la ley su autor no responde por los daños que cause su uso: lo dice la [licencia](LICENSE.md#no-liability).
+
 | Categoría | Dónde | ¿Marcado? | Destino |
 |---|---|---|---|
 | Cachés | `~/Library/Caches`, `~/.npm/_cacache` | Sí | **Definitivo**; las apps las vuelven a crear |
@@ -299,6 +304,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **2.10.0** | macOS 26 o posterior | Al limpiar, cada grupo dice si se puede recuperar: [ver cambios](CHANGELOG.md#2100) |
 | **2.9.0** | macOS 26 o posterior | Escribir a soporte desde Ajustes o el menú Ayuda: [ver cambios](CHANGELOG.md#290) |
 | **2.8.1** | macOS 26 o posterior | Copiar texto de las notas vuelve a funcionar: [ver cambios](CHANGELOG.md#281) |
 | **2.8.0** | macOS 26 o posterior | Una alarma que se oye por encima de la música, y quitar el temporizador con un gesto: [ver cambios](CHANGELOG.md#280) |

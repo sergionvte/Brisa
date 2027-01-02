@@ -219,6 +219,7 @@ def page(L):
       </dl>
       <h2 class="also">{L['h2o']}</h2>
       <p class="intro">{L['io']}</p>
+      <p class="notice">{L['care']}</p>
       <dl class="rest">{dl(L['tidy'])}
       </dl>
     </div>
@@ -307,7 +308,7 @@ es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del col
  more=[('middle','Clic central','Con tres dedos en el trackpad o con los dos botones del mouse. Abre enlaces en otra pestaña y cierra pestañas.'),
   ('bar','Esconder íconos de la barra','Guarda los que nunca miras y sácalos con un clic en la flecha.'),
   ('awake','Mantener despierta','Tu Mac no se duerme durante el tiempo que elijas. Mientras tanto gasta más batería, así que apágala al terminar.')],
- h2o='También limpia y ordena',io='Siempre ves lo que va a pasar antes de que pase.',
+ care='<strong>Limpia con precaución.</strong> Las cachés, los registros y los simuladores se borran para siempre. Lo que va a la papelera se puede recuperar hasta que la vacíes. Brisa te dice cuál es cuál antes de que marques nada.',h2o='También limpia y ordena',io='Siempre ves lo que va a pasar antes de que pase.',
  tidy=[('clean','Limpiar','Quita cachés, registros y restos de apps que ya no tienes. Antes ves qué se va y cuánto espacio ganas.'),
   ('organize','Organizar','Pon en orden Descargas, Escritorio o Documentos, con cada tipo de archivo en su carpeta. Si no te convence, lo deshaces.')],
  h2c='Hecha para gastar poco',light=['Las utilidades apagadas no gastan nada. Las encendidas esperan, casi sin trabajo para el procesador, hasta que las usas.','Brisa ocupa unos 19 MB al arrancar con la Mac, y entre 45 y 66 MB con la ventana cerrada después de usarla. Con la ventana cerrada no escribe nada en el disco.',f'Medido en una MacBook con M2. <a href="{B}README.es.md#consumo">Ver todas las mediciones</a>.'],
@@ -349,7 +350,7 @@ en=dict(ids=IDS,stage='Trackpad showing the chosen gesture and what it does',h2t
  more=[('middle','Middle click','Tap with three fingers or press both mouse buttons to open links in a new tab and close tabs.'),
   ('bar','Hide menu bar icons','Tuck away the ones you never look at. Click the arrow to bring them back.'),
   ('awake','Keep awake','Your Mac stays up for as long as you say. That uses more battery, so switch it off when you’re done.')],
- h2o='It cleans and tidies, too',io='You always see what’s going to happen before it does.',
+ care='<strong>Clean with caution.</strong> Caches, logs and simulators are deleted forever. What goes to the Trash can be recovered until you empty it. Brisa tells you which is which before you select anything.',h2o='It cleans and tidies, too',io='You always see what’s going to happen before it does.',
  tidy=[('clean','Clean','Clear out caches, logs and leftovers from apps you no longer have. You see what goes, and how much space you get, first.'),
   ('organize','Organize','Sort Downloads, Desktop or Documents into folders by type. Not what you wanted? Undo it.')],
  h2c='Easy on your Mac',light=['Tools you turn off use nothing. The ones you turn on sit quietly, with next to no work for the processor, until you need them.','Brisa takes about 19 MB when it starts with your Mac, and between 45 and 66 MB with the window closed after you’ve used it. With the window closed it writes nothing to disk.',f'Measured on a MacBook with M2. <a href="{B}README.md#resource-usage">See all the measurements</a>.'],

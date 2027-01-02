@@ -819,16 +819,6 @@
         }
       }
     },
-    "Antes de limpiar u ordenar, ves la lista de lo que va a pasar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Before cleaning or organizing, you see the list of what’s going to happen."
-          }
-        }
-      }
-    },
     "Apagado": {
       "localizations": {
         "en": {
@@ -2441,16 +2431,6 @@
         }
       }
     },
-    "El espacio se libera cuando la vacíes.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "The space is freed when you empty it."
-          }
-        }
-      }
-    },
     "El reloj, el Centro de control y los avisos de cámara y micrófono no se pueden esconder.": {
       "localizations": {
         "en": {
@@ -3671,16 +3651,6 @@
         }
       }
     },
-    "Liberar %@": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Free up %@"
-          }
-        }
-      }
-    },
     "Limpiar": {
       "localizations": {
         "en": {
@@ -4307,16 +4277,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Nada se mueve hasta que tú lo confirmes."
-          }
-        }
-      }
-    },
-    "Nadie los ha tocado en 3 días. Van a la papelera.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nobody has touched them in 3 days. They go to the Trash."
           }
         }
       }
@@ -5877,16 +5837,6 @@
         }
       }
     },
-    "Se borra al momento, sin pasar por la papelera.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It’s deleted right away, without going through the Trash."
-          }
-        }
-      }
-    },
     "Se borra solo al salir de Brisa.": {
       "localizations": {
         "en": {
@@ -6159,32 +6109,12 @@
         }
       }
     },
-    "Se vacía del todo y no se puede recuperar.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "It’s emptied completely and can’t be recovered."
-          }
-        }
-      }
-    },
     "Se verá al volver a abrir Brisa.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
             "value": "You’ll see it when Brisa reopens."
-          }
-        }
-      }
-    },
-    "Se vuelve a crear solo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Comes back by itself"
           }
         }
       }
@@ -8383,6 +8313,106 @@
           "stringUnit": {
             "state": "translated",
             "value": "Email support"
+          }
+        }
+      }
+    },
+    "Se puede recuperar hasta que vacíes la papelera. El espacio se libera entonces.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It can be recovered until you empty the Trash. That’s when the space is freed."
+          }
+        }
+      }
+    },
+    "Se borra al momento, sin pasar por la papelera. Brisa no lo puede devolver.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s deleted right away, without going through the Trash. Brisa can’t bring it back."
+          }
+        }
+      }
+    },
+    "No se puede recuperar": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can’t be recovered"
+          }
+        }
+      }
+    },
+    "Se puede recuperar de la papelera": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Can be recovered from the Trash"
+          }
+        }
+      }
+    },
+    "Borrar %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete %@"
+          }
+        }
+      }
+    },
+    "Nadie los ha tocado en 3 días.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nobody has touched them in 3 days."
+          }
+        }
+      }
+    },
+    "Se vacía entera, con todo lo que tenga dentro.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "It’s emptied completely, with everything in it."
+          }
+        }
+      }
+    },
+    "Procede con precaución": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proceed with caution"
+          }
+        }
+      }
+    },
+    "Cada grupo dice si se puede recuperar. Lo que no, se borra para siempre. Si dudas de algo, no lo marques.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Each group says whether it can be recovered. What can’t is deleted forever. If you’re not sure about something, don’t select it."
+          }
+        }
+      }
+    },
+    "Antes de limpiar u ordenar, ves la lista de lo que va a pasar y qué no se puede recuperar. Revísala: lo que se borra para siempre no vuelve.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before cleaning or organizing, you see the list of what’s going to happen and what can’t be recovered. Check it: what’s deleted forever doesn’t come back."
           }
         }
       }

@@ -131,6 +131,7 @@ section { padding-block: clamp(3.5rem, 7vw, 6rem); }
 .split ol { margin-top: 1rem; padding-left: 1.4rem; }
 .split li { padding: .3rem 0 .3rem .3rem; max-width: 58ch; }
 .notice { background: var(--chip); border-radius: 14px; padding: 1.1rem 1.3rem; }
+.intro + .notice { margin-top: 1.25rem; }
 .split .button { display: inline-block; margin-top: 1.75rem; }
 .split .quiet { display: inline-flex; }
 footer { padding-block: 2.5rem; font-size: 1rem; color: var(--soft); display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }

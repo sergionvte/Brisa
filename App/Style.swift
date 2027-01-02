@@ -42,17 +42,30 @@ extension CleanupCategory {
     func note(isReview: Bool) -> RowNote {
         switch self {
         case .caches: isReview ? .init(String(localized: "De la carpeta oculta .cache. Algunos programas guardan ahí claves o modelos: revisa cada uno."), .caution) : .init(String(localized: "Cachés: sirven para ir más rápido y vuelven a crearse solos."))
-        case .temporary: .init(String(localized: "Nadie los ha tocado en 3 días. Van a la papelera."))
+        case .temporary: .init(String(localized: "Nadie los ha tocado en 3 días."))
         case .logs: .init(String(localized: "Notas que dejan las apps sobre su funcionamiento."))
         case .xcode: isReview ? .init(String(localized: "Versiones archivadas de tus apps: Xcode no puede volver a crearlas."), .caution) : .init(String(localized: "Xcode los vuelve a crear al compilar."))
         case .simulators: .init(String(localized: "Se borran del todo, con las apps y datos que tengan dentro."), .danger)
         case .runtimes: .init(String(localized: "Sus simuladores no funcionarán hasta que los descargues otra vez en Xcode."), .caution)
         case .orphans: .init(String(localized: "Puede haber datos tuyos, como partidas guardadas. Revisa cada uno."), .caution)
-        case .trash: .init(String(localized: "Se vacía del todo y no se puede recuperar."), .danger)
+        case .trash: .init(String(localized: "Se vacía entera, con todo lo que tenga dentro."), .danger)
         }
     }
     /// Solo le interesan a quien programa.
     var isForDevelopers: Bool { self == .xcode || self == .simulators || self == .runtimes }
+}
+
+/// Si algo se podrá recuperar después de limpiarlo. Se lee antes de marcarlo, y no depende del color.
+struct RecoveryLine: View {
+    let isRecoverable: Bool
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 5) {
+            Image(systemName: isRecoverable ? "arrow.uturn.backward" : "xmark.octagon.fill").font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(isRecoverable ? Palette.muted : Palette.danger).accessibilityHidden(true)
+            Text(isRecoverable ? String(localized: "Se puede recuperar de la papelera") : String(localized: "No se puede recuperar")).lettering(.caption).fontWeight(.semibold)
+                .foregroundStyle(Palette.ink)
+        }
+    }
 }
 
 /// Lo que se dice bajo el nombre de una fila que se despliega. El color va solo en el icono: el texto se lee igual.
@@ -608,6 +621,8 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
     var isMeasuring = false
     var isMuted = false
     var note: RowNote?
+    /// Al limpiar: si lo de esta fila se podrá recuperar.
+    var isRecoverable: Bool?
     /// Cuánto pesa frente a lo más grande de su lista. Solo donde sobra ancho.
     var share: Share?
     @Binding var isExpanded: Bool
@@ -626,6 +641,7 @@ struct DisclosureRow<Checkbox: View, Lead: View>: View {
                         if let note {
                             if note.tone == .plain { Text(note.text).lettering(.caption).foregroundStyle(Palette.muted) } else { CautionLine(text: note.text, isDanger: note.tone == .danger) }
                         }
+                        if let isRecoverable { RecoveryLine(isRecoverable: isRecoverable) }
                     }
                     .multilineTextAlignment(.leading).padding(.vertical, note == nil ? 0 : 8)
                     Spacer(minLength: 0)

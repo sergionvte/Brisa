@@ -211,6 +211,11 @@ Turn them on in the Utilities section or from the menu bar. Click one to see its
 
 ## What exactly it cleans
 
+> [!CAUTION]
+> **Proceed with caution.** What this table calls **Permanent** is deleted right away and can’t be recovered. What goes to the Trash can be recovered until you empty it. Brisa says so in each group before you select anything; check it, and if you’re not sure about something, don’t select it. Keep a backup, for example with Time Machine.
+>
+> You choose what gets deleted. Brisa comes as is, without any warranty, and as far as the law allows its author isn’t liable for damages arising from its use: see the [license](LICENSE.md#no-liability).
+
 | Category | Where | Selected? | Destination |
 |---|---|---|---|
 | Caches | `~/Library/Caches`, `~/.npm/_cacache` | Yes | **Permanent**; apps create them again |

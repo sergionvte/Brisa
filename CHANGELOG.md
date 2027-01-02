@@ -2,6 +2,18 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.10.0]
+
+Cleaning now says plainly what you can get back and what you can’t.
+
+### Added
+- **Clean** opens with a reminder to proceed with caution, and each group says whether it can be recovered from the Trash or can’t be recovered, before you select it.
+
+### Changed
+- The summary next to the button only has two destinations, “Can’t be recovered” and “Goes to the Trash”. Caches and logs used to be listed as “Comes back by itself”: apps do create them again, but what’s deleted can’t be recovered.
+- The button for caches and logs says “Delete” instead of “Free up”.
+- The welcome window also mentions it.
+
 ## [2.9.0]
 
 A direct way to ask for help.

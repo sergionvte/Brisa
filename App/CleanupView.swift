@@ -22,6 +22,7 @@ struct CleanupView: View {
                         HeaderTools(isDisabled: model.isWorking) { Task { await model.scan() } } tabs: { CleanTabs() }
                     }
                 } content: {
+                    if hasChoices { CleanWarning() }
                     if !split.ready.isEmpty {
                         Block(String(localized: "Listo para limpiar"), value: split.ready.bytes.asSize, isOverRows: true) {
                             LazyVStack(spacing: 0) { CategoryRows(items: split.ready, selection: selection, expanded: $expandedReady, showsShare: isWide) }.rowsCard()
@@ -89,6 +90,22 @@ struct CleanupView: View {
     }
 }
 
+/// Siempre a la vista: no se cierra ni se aprende a ignorar en una ventana aparte.
+private struct CleanWarning: View {
+    var body: some View {
+        ColumnBox {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                CautionIcon()
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Procede con precaución").lettering(.strong)
+                    Text("Cada grupo dice si se puede recuperar. Lo que no, se borra para siempre. Si dudas de algo, no lo marques.")
+                }
+            }
+            .accessibilityElement(children: .combine)
+        }
+    }
+}
+
 private extension CleanupItem {
     var url: URL? { if case .file(let url) = target { url } else { nil } }
 }
@@ -107,7 +124,7 @@ private struct CategoryRows: View {
         let categories = CleanupCategory.allCases.filter { groups[$0] != nil }, largest = groups.values.map(\.bytes).max() ?? 0
         ForEach(categories) { category in
             let items = groups[category] ?? []
-            DisclosureRow(title: category.title(isReview: isReview), value: items.bytes.asSize, note: category.note(isReview: isReview),
+            DisclosureRow(title: category.title(isReview: isReview), value: items.bytes.asSize, note: category.note(isReview: isReview), isRecoverable: items.allSatisfy(\.isRecoverable),
                           share: showsShare ? Share(value: Double(items.bytes) / Double(max(largest, 1)), isReview: isReview) : nil, isExpanded: $expanded.has(category)) {
                 GroupCheckbox(title: String(localized: "Marcar \(category.title(isReview: isReview))"), ids: Set(items.map(\.id)), selection: $selection)
             } lead: {

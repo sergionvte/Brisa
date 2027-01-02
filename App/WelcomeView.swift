@@ -30,7 +30,7 @@ struct WelcomeView: View {
             VStack(alignment: .leading, spacing: 18) {
                 point(.clean, String(localized: "Recupera espacio y memoria"), String(localized: "Quita lo que sobra y cierra lo que no usas."))
                 point(.organize, String(localized: "Ordena tus carpetas"), String(localized: "Si no te gusta, lo deshaces."))
-                point(.documents, String(localized: "Tú decides"), String(localized: "Antes de limpiar u ordenar, ves la lista de lo que va a pasar."))
+                point(.documents, String(localized: "Tú decides"), String(localized: "Antes de limpiar u ordenar, ves la lista de lo que va a pasar y qué no se puede recuperar. Revísala: lo que se borra para siempre no vuelve."))
                 point(.shield, String(localized: "Todo ocurre en tu Mac"), String(localized: "Brisa no envía nada a internet. Solo se conecta cuando tú buscas o descargas una versión nueva."))
                 point(.notes, String(localized: "Las notas, donde tú quieras"), String(localized: "Se guardan en este Mac. Si eliges verlas en el iPhone, Brisa se las pasa a la app Notas, que puede subirlas a tu iCloud."))
             }

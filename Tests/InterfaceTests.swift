@@ -49,8 +49,9 @@ final class InterfaceTests: XCTestCase {
         let freed = try XCTUnwrap(CleanupPlan(items: [item("a", 9_000_000)]))
         XCTAssertNil(freed.title)
         XCTAssertEqual(freed.freed, 9_000_000)
-        XCTAssertEqual(freed.action, "Liberar \(Int64(9_000_000).asSize)")
-        XCTAssertEqual(freed.lines.map(\.bytes), [9_000_000, 0, 0])
+        XCTAssertEqual(freed.action, "Borrar \(Int64(9_000_000).asSize)")
+        // Las cachés vuelven a crearse, pero lo borrado no se recupera: hay que decirlo.
+        XCTAssertEqual(freed.lines, [.init(label: "No se puede recuperar", bytes: 9_000_000)])
         XCTAssertTrue(freed.risks.isEmpty)
 
         // Lo que va a la papelera sigue ocupando.
@@ -62,6 +63,12 @@ final class InterfaceTests: XCTestCase {
         XCTAssertEqual(mixed.action, freed.action)
         XCTAssertEqual(mixed.freed, 9_000_000)
         XCTAssertEqual(mixed.trashed, 5_000_000)
+        XCTAssertEqual(mixed.lines.map(\.bytes), [9_000_000, 5_000_000])
+    }
+
+    /// Lo que la pantalla promete recuperar es justo lo que `Cleaner` manda a la papelera.
+    func testOnlyWhatGoesToTheTrashIsRecoverable() {
+        XCTAssertEqual(CleanupCategory.allCases.filter { item("x", 1, $0).isRecoverable }, [.temporary, .orphans])
     }
 
     func testPlanNamesWhatIsLostAndAsksToAcceptIt() throws {
