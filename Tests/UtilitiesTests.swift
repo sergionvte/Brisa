@@ -568,6 +568,50 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertNil(none.chosen)
     }
 
+    /// Con ⌥, segundos a partir de los minutos que ya había; al soltarla, lo afinado se queda.
+    func testOptionTunesTheSecondsOfTheChosenMinutes() {
+        for way in [1, -1] {
+            var time = TimerPick()
+            time.move(way, isFine: false)
+            time.move(6 * way, isFine: false)
+            XCTAssertEqual(time.seconds, 480)
+            // Pulsarla y soltarla sin moverse no cambia nada.
+            time.refine(true)
+            XCTAssertEqual(time.fine, 480)
+            time.refine(false)
+            XCTAssertNil(time.fine)
+            XCTAssertEqual(time.seconds, 480)
+            time.move(5 * way, isFine: true)
+            XCTAssertEqual(time.seconds, 505)
+            time.refine(false)
+            XCTAssertEqual(time.seconds, 505, "Soltar ⌥ antes de levantar el dedo no pierde los segundos")
+            var back = time
+            time.move(way, isFine: false)
+            XCTAssertEqual(time.seconds, 600)
+            back.move(-way, isFine: false)
+            XCTAssertEqual(back.seconds, 480)
+            back.move(-way, isFine: true)
+            XCTAssertEqual(back.seconds, 475, "También hacia atrás")
+            back.move(-999 * way, isFine: true)
+            XCTAssertEqual(back.seconds, TimerPick.step, "Con ⌥ no se quita el temporizador")
+            back.move(-way, isFine: false)
+            XCTAssertNil(back.seconds)
+            back.refine(true)
+            XCTAssertNil(back.seconds)
+            back.move(way, isFine: true)
+            XCTAssertEqual(back.seconds, 60)
+            back.move(9999 * way, isFine: true)
+            XCTAssertEqual(back.seconds, 5400)
+            back.move(way, isFine: false)
+            XCTAssertEqual(back.seconds, 5400)
+        }
+        var held = TimerPick()
+        held.move(1, isFine: true)
+        XCTAssertEqual(held.seconds, 60, "El primer paso enseña el primer minuto")
+        held.move(1, isFine: true)
+        XCTAssertEqual(held.seconds, 65)
+    }
+
     @MainActor func testEveryTimerSoundHasItsOwnNameAndAlwaysSoundsSomething() {
         XCTAssertEqual(Set(TimerSound.allCases.map(\.name)).count, TimerSound.allCases.count)
         for sound in TimerSound.allCases { XCTAssertEqual(sound.load() == nil, sound == .none, sound.rawValue) }
@@ -578,20 +622,21 @@ final class UtilitiesTests: XCTestCase {
         XCTAssertEqual([0.0, 1, 60, 61, 480].map { Countdown.minutes(until: now + $0, from: now) }, [0, 1, 1, 2, 8])
         XCTAssertEqual(Countdown.choices, Countdown.choices.sorted())
         XCTAssertTrue(Countdown.text(90, locale: Locale(identifier: "es_ES")).contains("30"))
+        XCTAssertEqual([5, 505, 3600, 5395].map(Countdown.clock), ["0:05", "8:25", "1:00:00", "1:29:55"])
         let countdown = Countdown()
         var ended: [Int] = []
         countdown.finished = { ended.append($0) }
-        countdown.start(seconds: 0.2, minutes: 1)
+        countdown.start(seconds: 45, in: 0.2)
         XCTAssertEqual(countdown.minutesLeft, 1)
         // Uno nuevo sustituye al anterior, y quitado no suena.
-        countdown.start(seconds: 0.3, minutes: 2)
+        countdown.start(seconds: 505, in: 0.3)
         try await Task.sleep(for: .seconds(0.8))
-        XCTAssertEqual(ended, [2])
+        XCTAssertEqual(ended, [505])
         XCTAssertNil(countdown.end)
-        countdown.start(seconds: 0.2, minutes: 3)
+        countdown.start(seconds: 180, in: 0.2)
         countdown.stop()
         try await Task.sleep(for: .seconds(0.5))
-        XCTAssertEqual(ended, [2])
+        XCTAssertEqual(ended, [505])
     }
 
     func testSpeedChangesTheStepAndOptionMakesItFine() {

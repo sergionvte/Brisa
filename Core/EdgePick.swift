@@ -20,6 +20,50 @@ struct EdgePick: Equatable, Sendable {
         if way == 0 { (way, index) = (steps.signum(), abs(steps) - 1) } else { index += steps * way }
         index = min(max(index, -1), count - 1)
     }
+    /// El más cercano a donde se está, sin moverse.
+    fileprivate mutating func settle(at place: Int) { index = min(max(place, -1), count - 1) }
+}
+
+/// Lo que se elige para el temporizador: minutos y, con ⌥, los segundos a partir de los que ya había.
+struct TimerPick: Equatable, Sendable {
+    /// De cuánto en cuánto van los segundos, y hasta dónde llegan: lo mismo que los minutos.
+    static let step = 5, longest = Countdown.choices.last! * 60
+    private(set) var minutes = EdgePick(count: Countdown.choices.count)
+    /// Nulo mientras se eligen minutos.
+    private(set) var fine: Int?
+
+    /// Lo elegido, en segundos; nulo si no se quiere ninguno.
+    var seconds: Int? { fine ?? minutes.chosen.map { Countdown.choices[$0] * 60 } }
+
+    /// Al pulsar o soltar ⌥. Lo afinado se queda; si no se ha tocado, vuelve a los minutos.
+    mutating func refine(_ isOn: Bool) {
+        if isOn { fine = fine ?? seconds } else if let fine, let same = Countdown.choices.firstIndex(of: fine / 60), fine % 60 == 0 {
+            minutes.settle(at: same)
+            self.fine = nil
+        }
+    }
+
+    mutating func move(_ steps: Int, isFine: Bool) {
+        // El primer paso enseña el primer minuto, también con ⌥.
+        guard steps != 0, minutes.way != 0 else {
+            minutes.move(steps)
+            return refine(isFine)
+        }
+        if isFine {
+            refine(true)
+            if let fine { self.fine = min(max(fine + steps * minutes.way * Self.step, Self.step), Self.longest) } else { minutes.move(steps) }
+            return
+        }
+        var steps = steps
+        if let fine {
+            // De vuelta a los minutos: el primer paso va al más cercano hacia donde va el dedo.
+            let isUp = steps * minutes.way > 0
+            minutes.settle(at: isUp ? Countdown.choices.firstIndex { $0 * 60 > fine } ?? Countdown.choices.count - 1 : Countdown.choices.lastIndex { $0 * 60 < fine } ?? -1)
+            self.fine = nil
+            steps -= steps.signum()
+        }
+        minutes.move(steps)
+    }
 }
 
 /// El temporizador del borde. Solo hay uno, y se pierde al salir de Brisa.
@@ -32,18 +76,17 @@ struct EdgePick: Equatable, Sendable {
     private(set) var end: Date?
     /// Los que quedan, contando el que está a medias. Solo cambia una vez por minuto.
     private(set) var minutesLeft = 0
-    @ObservationIgnored var finished: (_ minutes: Int) -> Void = { _ in }
+    @ObservationIgnored var finished: (_ seconds: Int) -> Void = { _ in }
     @ObservationIgnored private var waiting: Task<Void, Never>?
 
     init() {}
 
     nonisolated static func minutes(until end: Date, from now: Date) -> Int { max(0, Int((end.timeIntervalSince(now) / 60).rounded(.up))) }
 
-    func start(minutes: Int) { start(seconds: Double(minutes) * 60, minutes: minutes) }
-    /// Aparte, para las pruebas.
-    func start(seconds: Double, minutes: Int) {
+    /// `time` es lo que tarda, aparte para las pruebas.
+    func start(seconds: Int, in time: Double? = nil) {
         stop()
-        let end = Date.now.addingTimeInterval(seconds)
+        let end = Date.now.addingTimeInterval(time ?? Double(seconds))
         (self.end, minutesLeft) = (end, Self.minutes(until: end, from: .now))
         waiting = Task { [weak self] in
             // Se despierta una vez por minuto, para el número de la barra de menús. Si el Mac duerme, suena al despertar.
@@ -57,7 +100,7 @@ struct EdgePick: Equatable, Sendable {
             }
             guard let self, !Task.isCancelled else { return }
             stop()
-            finished(minutes)
+            finished(seconds)
         }
     }
     func stop() {
@@ -65,8 +108,13 @@ struct EdgePick: Equatable, Sendable {
         (waiting, end, minutesLeft) = (nil, nil, 0)
     }
 
-    /// «8 min» o «1 h 30 min», como lo escribe cada idioma.
-    nonisolated static func text(_ minutes: Int, locale: Locale = .current) -> String {
-        Duration.seconds(minutes * 60).formatted(.units(allowed: [.hours, .minutes], width: .abbreviated).locale(locale))
+    /// «8 min» o «1 h y 30 min», como lo escribe cada idioma.
+    nonisolated static func text(_ minutes: Int, locale: Locale = .current) -> String { text(seconds: minutes * 60, locale: locale) }
+    nonisolated static func text(seconds: Int, locale: Locale = .current) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes, .seconds], width: .abbreviated).locale(locale))
+    }
+    /// «8:25» o «1:10:05»: con segundos se lee mejor como en un reloj, y no cambia de ancho.
+    nonisolated static func clock(_ seconds: Int) -> String {
+        Duration.seconds(seconds).formatted(.time(pattern: seconds < 3600 ? .minuteSecond : .hourMinuteSecond))
     }
 }

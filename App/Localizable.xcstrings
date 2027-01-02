@@ -7561,12 +7561,12 @@
         }
       }
     },
-    "El temporizador empieza al levantar el dedo. Lo que queda se ve en la barra de menús, y se pierde si sales de Brisa.": {
+    "El temporizador empieza al levantar el dedo. Mantén ⌥ mientras deslizas para afinar los segundos. Lo que queda se ve en la barra de menús, y se pierde si sales de Brisa.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The timer starts when you lift your finger. The time left shows in the menu bar, and it’s lost if you quit Brisa."
+            "value": "The timer starts when you lift your finger. Hold ⌥ while you slide to fine-tune the seconds. The time left shows in the menu bar, and it’s lost if you quit Brisa."
           }
         }
       }

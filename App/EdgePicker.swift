@@ -16,7 +16,7 @@ import SwiftUI
         fileprivate(set) var replaces = false
 
         var clip: Clip? { pick.chosen.flatMap { clips.indices.contains($0) ? clips[$0] : nil } }
-        var minutes: Int? { pick.chosen.map { Countdown.choices[$0] } }
+        fileprivate(set) var time = TimerPick()
     }
 
     let model = Model()
@@ -25,15 +25,16 @@ import SwiftUI
     private var isPicking = false
     /// Con Esc: el resto del gesto ya no cuenta.
     private var isCancelled = false
-    private var closing: Task<Void, Never>?
+    private var closing: Task<Void, Never>?, watching: Task<Void, Never>?
+    private let isFine: () -> Bool
     private lazy var escape = GlobalShortcut(.cancelPick) { [weak self] in self?.cancel() }
 
-    init(store: ClipStore = .shared, countdown: Countdown = .shared) { (self.store, self.countdown) = (store, countdown) }
+    init(store: ClipStore = .shared, countdown: Countdown = .shared, isFine: @escaping () -> Bool = EdgeControl.isOptionDown) { (self.store, self.countdown, self.isFine) = (store, countdown, isFine) }
 
     func slide(_ kind: Kind, _ steps: Int) {
         if !isPicking { begin(kind) }
         guard !isCancelled else { return }
-        model.pick.move(steps)
+        if kind == .timer { model.time.move(steps, isFine: isFine()) } else { model.pick.move(steps) }
         show()
         announce()
     }
@@ -52,11 +53,11 @@ import SwiftUI
             store.raise(clip.id)
             if pastes { Shortcuts.paste() }
         case .timer:
-            guard let minutes = model.minutes else {
+            guard let seconds = model.time.seconds else {
                 countdown.stop()
                 return close()
             }
-            countdown.start(minutes: minutes)
+            countdown.start(seconds: seconds)
             model.startedUntil = countdown.end
             announce()
             // El tiempo justo de ver a qué hora acaba.
@@ -69,6 +70,7 @@ import SwiftUI
 
     private func begin(_ kind: Kind) {
         closing?.cancel()
+        watching?.cancel()
         (isPicking, isCancelled) = (true, false)
         (model.kind, model.problem, model.startedUntil, model.replaces) = (kind, nil, nil, countdown.end != nil)
         switch kind {
@@ -85,9 +87,23 @@ import SwiftUI
             }
         case .timer:
             model.clips = []
-            model.pick = EdgePick(count: Countdown.choices.count)
+            model.time = TimerPick()
+            followOption()
         }
         _ = escape.set(SwitchShortcut(keyCode: UInt16(kVK_Escape), modifiers: []))
+    }
+    /// Con el dedo quieto también cambia al pulsar ⌥. Solo mira mientras dura el gesto: avisar de las teclas pediría permiso de Accesibilidad.
+    private func followOption() {
+        watching = Task { [weak self] in
+            while (try? await Task.sleep(for: .milliseconds(50))) != nil {
+                guard let self, isPicking, !isCancelled else { return }
+                var time = model.time
+                time.refine(isFine())
+                guard time != model.time else { continue }
+                model.time = time
+                announce()
+            }
+        }
     }
     private func take() {
         model.clips = store.items
@@ -144,7 +160,7 @@ struct EdgePickerView: View {
             if let problem = model.problem { message(problem) } else if model.kind == .clips { clips } else { timer }
         }
         .padding(16).background(theme.card, in: shape).contrastBorder(shape).environment(\.isOnCard, true).fixedSize()
-        .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: model.pick.index)
+        .animation(reduceMotion ? nil : .snappy(duration: 0.16), value: model.pick.index).animation(reduceMotion ? nil : .snappy(duration: 0.16), value: model.time)
         .accessibilityElement(children: .ignore).accessibilityLabel(Self.spoken(model))
     }
 
@@ -200,18 +216,19 @@ struct EdgePickerView: View {
     private var timer: some View {
         VStack(spacing: 14) {
             VStack(spacing: 2) {
-                Text(title).lettering(.title).lineLimit(1)
+                Text(title).lettering(.title).monospacedDigit().lineLimit(1)
                 Text(line).foregroundStyle(Palette.muted).lineLimit(1)
             }
-            if model.startedUntil == nil { MinutesRuler(index: model.pick.index, isMirrored: model.pick.way < 0) } else { MinutesRuler.full(theme.accent) }
+            if model.startedUntil == nil { TimeRuler(model.time).id(model.time.fine == nil) } else { TimeRuler.full(theme.accent) }
         }
         .padding(.vertical, 2)
     }
-    private var title: String { model.minutes.map { Countdown.text($0) } ?? String(localized: "Sin temporizador") }
+    private var title: String { model.time.fine.map(Countdown.clock) ?? name }
+    private var name: String { model.time.seconds.map { Countdown.text(seconds: $0) } ?? String(localized: "Sin temporizador") }
     private var line: String {
         if let end = model.startedUntil { return String(localized: "En marcha. Acaba: \(Self.hour(end))") }
         // Lo que de verdad se quiere saber al elegir los minutos.
-        if let minutes = model.minutes { return String(localized: "Acaba: \(Self.hour(.now + Double(minutes) * 60))") }
+        if let seconds = model.time.seconds { return String(localized: "Acaba: \(Self.hour(.now + Double(seconds)))") }
         return model.replaces ? String(localized: "Levanta el dedo para quitarlo") : String(localized: "Levanta el dedo para dejarlo")
     }
     private static func hour(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
@@ -234,34 +251,53 @@ struct EdgePickerView: View {
     static func spoken(_ model: EdgePicker.Model) -> String {
         if let problem = model.problem { return text(problem) }
         let view = EdgePickerView(model: model)
-        if model.kind == .timer { return model.startedUntil == nil ? view.title : view.title + ". " + view.line }
+        if model.kind == .timer { return model.startedUntil == nil ? view.name : view.name + ". " + view.line }
         return model.clip.map { $0.preview.isEmpty ? detail($0) : $0.preview } ?? String(localized: "Nada")
     }
 }
 
-/// Los minutos pasan bajo una marca fija: se ve cuáles vienen después. Hacia donde va el dedo están los siguientes.
-private struct MinutesRuler: View {
+/// El tiempo pasa bajo una marca fija: se ve qué viene después. Hacia donde va el dedo está lo siguiente.
+private struct TimeRuler: View {
     static let size = CGSize(width: 288, height: 46)
     private static let step = 42.0
     @Environment(\.theme) private var theme
-    let index: Int, isMirrored: Bool
+    let places: ClosedRange<Int>, index: Int, isMirrored: Bool
+    /// Nulo: sin temporizador.
+    let name: (Int) -> String?
+
+    init(_ pick: TimerPick) {
+        isMirrored = pick.minutes.way < 0
+        if let fine = pick.fine {
+            (places, index) = (1...TimerPick.longest / TimerPick.step, fine / TimerPick.step)
+            // El minuto entero, cuando toca; entre medias bastan los segundos.
+            name = { place in
+                let (minutes, seconds) = (place * TimerPick.step).quotientAndRemainder(dividingBy: 60)
+                return seconds == 0 ? "\(minutes):00" : ":" + (seconds < 10 ? "0" : "") + "\(seconds)"
+            }
+        } else {
+            // Delante del primer minuto, no poner ninguno.
+            (places, index) = (-1...Countdown.choices.count - 1, pick.minutes.index)
+            name = { $0 < 0 ? nil : "\(Countdown.choices[$0])" }
+        }
+    }
 
     var body: some View {
-        // Delante del primer minuto, no poner ninguno.
-        let all = Array(-1..<Countdown.choices.count), side = isMirrored ? -1.0 : 1
+        // Solo las que caben, y alguna más para que entren ya puestas: los segundos son más de mil.
+        let near = Array(places.clamped(to: index - 7...index + 7)), side = isMirrored ? -1.0 : 1
         ZStack(alignment: .top) {
-            ForEach(all, id: \.self) { place in
+            ForEach(near, id: \.self) { place in
                 let isChosen = place == index
-                VStack(spacing: 6) {
-                    Capsule().fill(Palette.muted).frame(width: 2, height: 12)
-                    Group { if place < 0 { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(height: 15) } else { Text(verbatim: "\(Countdown.choices[place])") } }
-                        .font(.system(size: isChosen ? 15 : 12, weight: isChosen ? .semibold : .regular)).monospacedDigit().foregroundStyle(isChosen ? theme.accent : Palette.muted).frame(height: 18)
+                ZStack(alignment: .top) {
+                    VStack(spacing: 6) {
+                        Capsule().fill(Palette.muted).frame(width: 2, height: 12)
+                        Group { if let name = name(place) { Text(verbatim: name) } else { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(height: 15) } }
+                            .font(.system(size: isChosen ? 15 : 12, weight: isChosen ? .semibold : .regular)).monospacedDigit().foregroundStyle(isChosen ? theme.accent : Palette.muted).fixedSize().frame(height: 18)
+                    }
+                    if place < places.upperBound {
+                        HStack(spacing: Self.step / 4 - 2) { ForEach(0..<3, id: \.self) { _ in Capsule().fill(Palette.muted.opacity(0.35)).frame(width: 2, height: 7) } }.offset(x: Self.step / 2 * side)
+                    }
                 }
-                .offset(x: Double(place - index) * Self.step * side)
-                if place < all.last! {
-                    HStack(spacing: Self.step / 4 - 2) { ForEach(0..<3, id: \.self) { _ in Capsule().fill(Palette.muted.opacity(0.35)).frame(width: 2, height: 7) } }
-                        .offset(x: (Double(place - index) + 0.5) * Self.step * side)
-                }
+                .frame(width: Self.step).offset(x: Double(place - index) * Self.step * side).transition(.identity)
             }
         }
         .padding(.top, 5).frame(width: Self.size.width, height: Self.size.height, alignment: .top)
@@ -282,7 +318,7 @@ private struct MinutesRuler: View {
     static let shared = CountdownAlert()
     private var panel: NSPanel?
 
-    func show(minutes: Int) {
+    func show(seconds: Int) {
         close()
         guard let screen = NSScreen.main else { return }
         let panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: true)
@@ -290,9 +326,9 @@ private struct MinutesRuler: View {
         panel.collectionBehavior = [.canJoinAllSpaces, .fullScreenAuxiliary, .ignoresCycle]
         (panel.isOpaque, panel.backgroundColor, panel.hasShadow) = (false, .clear, true)
         (panel.isReleasedWhenClosed, panel.hidesOnDeactivate, panel.animationBehavior) = (false, false, .utilityWindow)
-        let view = NSHostingView(rootView: CountdownAlertView(minutes: minutes, more: { [weak self] in
+        let view = NSHostingView(rootView: CountdownAlertView(seconds: seconds, more: { [weak self] in
             self?.close()
-            Countdown.shared.start(minutes: 5)
+            Countdown.shared.start(seconds: 300)
         }, close: { [weak self] in self?.close() }).themed()), size = view.fittingSize, area = screen.visibleFrame
         panel.contentView = view
         // Donde salen los avisos de macOS.
@@ -313,7 +349,7 @@ private struct MinutesRuler: View {
 
 struct CountdownAlertView: View {
     @Environment(\.theme) private var theme
-    let minutes: Int
+    let seconds: Int
     let more: () -> Void, close: () -> Void
 
     var body: some View {
@@ -321,7 +357,7 @@ struct CountdownAlertView: View {
         VStack(spacing: 14) {
             VStack(spacing: 2) {
                 Text("Se acabó el tiempo").lettering(.section)
-                Text("Temporizador de \(Countdown.text(minutes))").foregroundStyle(Palette.muted)
+                Text("Temporizador de \(Countdown.text(seconds: seconds))").foregroundStyle(Palette.muted)
             }
             HStack(spacing: 8) {
                 Button("5 min más", action: more).buttonStyle(.pill).controlSize(.large)

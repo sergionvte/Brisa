@@ -227,7 +227,7 @@ final class Utilities {
         if clipboard { ClipStore.shared.start() }
         applyEdges()
         applyShortcuts()
-        Countdown.shared.finished = { CountdownAlert.shared.show(minutes: $0) }
+        Countdown.shared.finished = { CountdownAlert.shared.show(seconds: $0) }
         MenuBarIcons.shared.launch()
     }
 
