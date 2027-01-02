@@ -30,6 +30,7 @@ struct BrisaApp: App {
                     UserDefaults.standard.set(false, forKey: "welcomed")
                     AppDelegate.open(nil)
                 }
+                Button("Escribir a soporte") { Support.write() }
             }
             CommandMenu("Ir") {
                 ForEach(Array(AppSection.main.enumerated()), id: \.element) { index, section in

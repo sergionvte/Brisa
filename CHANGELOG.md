@@ -2,6 +2,13 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.9.0]
+
+A direct way to ask for help.
+
+### Added
+- **Support**, in Settings and in the Help menu: it opens a new email to brisa.support@icloud.com with your Brisa and macOS versions in the subject. Nothing is sent until you send it.
+
 ## [2.8.1]
 
 Copying text from your notes works again.

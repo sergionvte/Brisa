@@ -299,6 +299,7 @@ Las versiones publicadas aparecen en la pestaña **Releases** del repositorio, y
 
 | Versión | Requisitos | Contenido |
 |---|---|---|
+| **2.9.0** | macOS 26 o posterior | Escribir a soporte desde Ajustes o el menú Ayuda: [ver cambios](CHANGELOG.md#290) |
 | **2.8.1** | macOS 26 o posterior | Copiar texto de las notas vuelve a funcionar: [ver cambios](CHANGELOG.md#281) |
 | **2.8.0** | macOS 26 o posterior | Una alarma que se oye por encima de la música, y quitar el temporizador con un gesto: [ver cambios](CHANGELOG.md#280) |
 | **2.7.0** | macOS 26 o posterior | Pegar algo copiado y poner un temporizador desde un borde, y gestos que aciertan más: [ver cambios](CHANGELOG.md#270) |
@@ -488,7 +489,7 @@ Devuélvelo desde la papelera o usa el comando que Brisa muestra junto a cada ca
 Si pertenece al administrador, Brisa no tiene permiso. Arrástrala a la papelera desde Finder.
 
 **¿Dónde pido ayuda?**
-Escribe a [brisa.support@icloud.com](mailto:brisa.support@icloud.com).
+Escribe a [brisa.support@icloud.com](mailto:brisa.support@icloud.com) o usa **Escribir a soporte** en Ajustes o en el menú Ayuda.
 
 ## Licencia
 

@@ -443,7 +443,7 @@ Put it back from the Trash or use the command Brisa shows next to each folder.
 If it belongs to the administrator, Brisa doesn’t have permission. Drag it to the Trash from Finder.
 
 **Where do I ask for help?**
-Write to [brisa.support@icloud.com](mailto:brisa.support@icloud.com).
+Write to [brisa.support@icloud.com](mailto:brisa.support@icloud.com), or use **Email support** in Settings or the Help menu.
 
 ## License
 

@@ -29,11 +29,26 @@ struct SettingsView: View {
                         Toggle("Opciones para programar", isOn: $isDeveloper).labelsHidden().toggleStyle(.gust)
                     }
                     UpdatesRow()
+                    SettingRow(String(localized: "Soporte"), Support.address) {
+                        Button("Escribir a soporte") { Support.write() }.buttonStyle(.pill)
+                    }
                 }
                 .rowsCard()
             }
         }
         .onChange(of: appearance) { appearance.apply() }
+    }
+}
+
+/// Abre un correo nuevo en la app que use la persona. El asunto lleva las versiones, que es lo primero que hace falta saber; nada más, y se ve antes de enviarlo.
+@MainActor enum Support {
+    static let address = "brisa.support@icloud.com"
+    static func write() {
+        let system = ProcessInfo.processInfo.operatingSystemVersion, version = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? ""
+        var mail = URLComponents()
+        (mail.scheme, mail.path) = ("mailto", address)
+        mail.queryItems = [URLQueryItem(name: "subject", value: "Brisa \(version), macOS \(system.majorVersion).\(system.minorVersion)")]
+        if let url = mail.url { NSWorkspace.shared.open(url) }
     }
 }
 
