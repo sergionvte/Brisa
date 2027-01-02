@@ -60,14 +60,14 @@ struct Organizer: Sendable {
         try validate(folder)
         let keys: Set<URLResourceKey> = [.isDirectoryKey, .isRegularFileKey, .isPackageKey]
         let children = try FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: Array(keys), options: .skipsHiddenFiles)
-            .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
-        let names = children.map(\.lastPathComponent)
+            // El nombre se saca una vez: pedirlo en cada comparación era la mitad del trabajo.
+            .map { (url: $0, name: $0.lastPathComponent) }
+            .sorted { $0.name.localizedStandardCompare($1.name) == .orderedAscending }
         var plan = Plan()
         var taken: Set<String> = []
 
-        for child in children {
+        for (child, name) in children {
             let values = try child.resourceValues(forKeys: keys)
-            let name = child.lastPathComponent
             let group: String
             switch mode {
             case .files:
@@ -84,7 +84,7 @@ struct Organizer: Sendable {
                     continue
                 }
                 // En macOS "go" y "Go" son la misma carpeta: no se meten proyectos dentro de otro.
-                let clashes = names.contains { $0 != kind && $0.caseInsensitiveCompare(kind) == .orderedSame }
+                let clashes = children.contains { $0.name != kind && $0.name.caseInsensitiveCompare(kind) == .orderedSame }
                 group = clashes ? String(localized: "Proyectos \(kind)") : kind
             }
             let target = freeURL(in: folder.appending(path: group), name: name, taken: taken)

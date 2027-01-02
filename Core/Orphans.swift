@@ -40,8 +40,9 @@ struct Orphans: Sendable {
 
     func allows(_ url: URL, policy: SafetyPolicy) -> Bool {
         let id = url.pathExtension == "savedState" ? url.deletingPathExtension().lastPathComponent : url.lastPathComponent
-        guard policy.allowsUninstall(url), let maker = Self.maker(id) else { return false }
-        return !makers.contains(maker) && locations(id).allSatisfy { isLeftover($0, of: maker, home: policy.home) }
+        // Lo barato, primero: casi todo lo que hay es de apps instaladas.
+        guard let maker = Self.maker(id), !makers.contains(maker), policy.allowsUninstall(url) else { return false }
+        return locations(id).allSatisfy { isLeftover($0, of: maker, home: policy.home) }
     }
 
     /// Una copia en la papelera o dentro de los propios restos, como un instalador a medias, no es una app instalada.

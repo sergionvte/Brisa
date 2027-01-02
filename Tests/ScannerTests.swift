@@ -44,6 +44,24 @@ final class ScannerTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(byName["com.foo.app"]!.bytes, 200_000)
     }
 
+    /// Basta con algo reciente muy adentro para no ofrecer la carpeta; un enlace viejo no lleva fuera de ella.
+    func testRecentFileDeepInsideKeepsTemporaryFolder() throws {
+        let tmp = home.appending(path: "tmp"), deep = tmp.appending(path: "obra/a/b/c"), old = Date.now.addingTimeInterval(-10 * 86_400)
+        try FileManager.default.createDirectory(at: deep, withIntermediateDirectories: true)
+        try Data("x".utf8).write(to: deep.appending(path: "dentro"))
+        try FileManager.default.createSymbolicLink(at: tmp.appending(path: "obra/fuera"), withDestinationURL: URL(filePath: "/no/existe"))
+        // Lo que se acaba de crear es viejo para quien mire dentro de diez días.
+        let later = SafetyPolicy(home: home, temporaryRoots: [tmp], now: { .now.addingTimeInterval(10 * 86_400) })
+        XCTAssertTrue(later.allowsTemporary(tmp.appending(path: "obra")))
+        try FileManager.default.setAttributes([.modificationDate: Date.now.addingTimeInterval(9 * 86_400)], ofItemAtPath: deep.appending(path: "dentro").path)
+        XCTAssertFalse(later.allowsTemporary(tmp.appending(path: "obra")))
+        try FileManager.default.setAttributes([.modificationDate: old], ofItemAtPath: deep.appending(path: "dentro").path)
+        XCTAssertTrue(later.allowsTemporary(tmp.appending(path: "obra")))
+        // Un canal de comunicación entre programas no es un archivo: la carpeta se queda.
+        XCTAssertEqual(mkfifo(deep.appending(path: "canal").path, 0o600), 0)
+        XCTAssertFalse(later.allowsTemporary(tmp.appending(path: "obra")))
+    }
+
     func testOnlyOldTemporaryFilesAreOffered() throws {
         let tmp = home.appending(path: "tmp")
         try write("tmp/viejo/a"); try write("tmp/mixto/viejo"); try write("tmp/mixto/nuevo"); try write("tmp/nuevo"); try write("tmp/studentd/a", bytes: 0)

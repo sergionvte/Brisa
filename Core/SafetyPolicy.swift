@@ -48,24 +48,31 @@ struct SafetyPolicy: Sendable {
 
     /// Solo temporales tuyos que llevan días sin tocarse.
     func allowsTemporary(_ url: URL) -> Bool {
+        // La fecha, antes que la carpeta: descarta casi todo y cuesta mucho menos.
         !Self.isApple(url.lastPathComponent)
-            && temporaryRoots.contains { isDirectChild(url, of: $0, "") }
             && isStale(url)
+            && temporaryRoots.contains { isDirectChild(url, of: $0, "") }
     }
 
     /// Nada dentro se ha modificado ni ha llegado en 3 días y todo son archivos o carpetas del usuario.
     private func isStale(_ url: URL, days: Double = 3) -> Bool {
-        let limit = Int(now().timeIntervalSince1970 - days * 86_400)
-        func isOld(_ path: String) -> Bool {
-            var info = stat()
-            guard lstat(path, &info) == 0, [S_IFREG, S_IFDIR, S_IFLNK].contains(info.st_mode & S_IFMT), info.st_uid == getuid() else { return false }
-            // Lo copiado hoy conserva su fecha de siempre, pero no la de cambio.
-            return max(info.st_mtimespec.tv_sec, info.st_ctimespec.tv_sec) < limit
+        let limit = Int(now().timeIntervalSince1970 - days * 86_400), owner = getuid()
+        // Con `fts`, como al medir: cada archivo se mira una sola vez y se para en el primero reciente.
+        guard let path = strdup(url.path(percentEncoded: false)) else { return false }
+        defer { free(path) }
+        var paths: [UnsafeMutablePointer<CChar>?] = [path, nil]
+        guard let tree = fts_open(&paths, FTS_PHYSICAL | FTS_NOCHDIR, nil) else { return false }
+        defer { fts_close(tree) }
+        while let entry = fts_read(tree) {
+            switch Int32(entry.pointee.fts_info) {
+            case FTS_DP: continue
+            case FTS_D, FTS_DNR, FTS_F, FTS_SL, FTS_SLNONE:
+                let info = entry.pointee.fts_statp.pointee
+                // Lo copiado hoy conserva su fecha de siempre, pero no la de cambio.
+                guard info.st_uid == owner, max(info.st_mtimespec.tv_sec, info.st_ctimespec.tv_sec) < limit else { return false }
+            default: return false
+            }
         }
-        let root = url.path(percentEncoded: false)
-        guard isOld(root) else { return false }
-        guard let files = FileManager.default.enumerator(atPath: root) else { return true }
-        for case let file as String in files where !isOld(root + "/" + file) { return false }
         return true
     }
 

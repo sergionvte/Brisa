@@ -105,6 +105,7 @@ struct BrisaError: LocalizedError {
 
 extension URL {
     var existsWithoutFollowingLinks: Bool {
-        (try? FileManager.default.attributesOfItem(atPath: path(percentEncoded: false))) != nil
+        var info = stat()
+        return lstat(path(percentEncoded: false), &info) == 0
     }
 }
