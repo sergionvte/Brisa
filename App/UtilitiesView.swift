@@ -265,9 +265,9 @@ private struct UtilityOptions: View {
         case .notes:
             HowTo(scene: .notes(onLeft: utilities.notesOnLeft))
             sidePicker($utilities.notesOnLeft)
-            note(String(localized: "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota."))
+            note(String(localized: "Para cambiar el orden, arrastra un punto o usa «Subir» y «Bajar» en el menú de la nota."))
             ShortcutField(shortcut: $utilities.notesShortcut, others: [utilities.switcherShortcut, utilities.clipboardShortcut])
-            note(String(localized: "Saca las pestañas desde cualquier app. Elige con las flechas, abre con Intro y ciérralas con Esc."))
+            note(String(localized: "Saca la barra desde cualquier app. Elige con las flechas, abre con Intro y ciérrala con Esc."))
             fullScreenToggle
             Toggle("Verlas también en el iPhone, con la app Notas", isOn: $store.isSyncing)
             if store.isSyncing {

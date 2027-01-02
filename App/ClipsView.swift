@@ -2,12 +2,9 @@ import SwiftUI
 
 /// Lo último que se ha copiado. Un clic lo vuelve a copiar.
 struct ClipsView: View {
-    static let size = CGSize(width: 340, height: 400)
-
     @Environment(\.theme) private var theme
     let store: ClipStore
     let model: EdgeNotes.Model
-    let pin: () -> Void
     let close: () -> Void
     /// La elegida, con el puntero o con las flechas.
     @State private var chosen: Clip.ID?
@@ -16,37 +13,7 @@ struct ClipsView: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        VStack(alignment: .leading, spacing: 12) {
-            header
-            if store.isDenied { denied } else if store.items.isEmpty { empty } else { list }
-        }
-        .padding(EdgeInsets(top: 14, leading: 20, bottom: 10, trailing: 14))
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.isOnCard, true)
-        .background(theme.card, in: shape).contrastBorder(shape)
-        .frame(width: Self.size.width, height: Self.size.height)
-    }
-
-    private var header: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "clipboard").foregroundStyle(theme.accent).accessibilityHidden(true)
-            Text("Portapapeles").lettering(.section).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            HStack(spacing: 0) {
-                Button(model.isPinned ? "Soltar" : "Dejar a la vista", systemImage: model.isPinned ? "pin.fill" : "pin", action: pin)
-                    .contentTransition(.symbolEffect(.replace)).animation(.snappy(duration: 0.25), value: model.isPinned)
-                    .help(model.isPinned ? "Soltar" : "Dejar a la vista")
-                Menu {
-                    Button("Borrar el historial", action: store.clear).disabled(store.items.isEmpty)
-                    Text("Se borra solo al salir de Brisa.")
-                } label: { Label("Más opciones", systemImage: "ellipsis") }
-                    .menuStyle(.button).menuIndicator(.hidden)
-                Button("Cerrar tarjeta", systemImage: "xmark", action: close).help("Cerrar tarjeta")
-            }
-            .modifier(ButtonGroup())
-        }
-        .buttonStyle(IconStyle())
+        if store.isDenied { denied } else if store.items.isEmpty { empty } else { list }
     }
 
     private var empty: some View {

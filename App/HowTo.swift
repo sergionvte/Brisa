@@ -29,8 +29,8 @@ enum GestureScene: Hashable, Sendable {
     /// Lo que lee VoiceOver, si no lo cuenta ya el texto de al lado.
     var text: String? {
         switch self {
-        case .notes(true): String(localized: "Lleva el puntero al borde izquierdo: salen las pestañas. Con un clic se abre la nota.")
-        case .notes(false): String(localized: "Lleva el puntero al borde derecho: salen las pestañas. Con un clic se abre la nota.")
+        case .notes(true): String(localized: "Lleva el puntero al borde izquierdo: sale una barra con un punto por nota. Con un clic se abre.")
+        case .notes(false): String(localized: "Lleva el puntero al borde derecho: sale una barra con un punto por nota. Con un clic se abre.")
         case .clipboard: String(localized: "Lleva el puntero al borde y abre «Portapapeles». Con un clic vuelves a copiar lo que elijas.")
         case .pocket: String(localized: "Arrastra archivos hacia el borde: el bolsillo se abre solo. Suéltalos dentro.")
         default: nil

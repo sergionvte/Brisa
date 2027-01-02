@@ -3551,26 +3551,6 @@
         }
       }
     },
-    "Lleva el puntero al borde derecho: salen las pestañas. Con un clic se abre la nota.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move the pointer to the right edge: the tabs come out. Click one to open the note."
-          }
-        }
-      }
-    },
-    "Lleva el puntero al borde izquierdo: salen las pestañas. Con un clic se abre la nota.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Move the pointer to the left edge: the tabs come out. Click one to open the note."
-          }
-        }
-      }
-    },
     "Lleva el puntero al borde y abre «Portapapeles». Con un clic vuelves a copiar lo que elijas.": {
       "localizations": {
         "en": {
@@ -4771,16 +4751,6 @@
         }
       }
     },
-    "Para cambiar el orden, arrastra una pestaña o usa «Subir» y «Bajar» en el menú de la nota.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "To change the order, drag a tab or use “Move up” and “Move down” in the note’s menu."
-          }
-        }
-      }
-    },
     "Para desbloquearlo, apaga este interruptor o pulsa «Teclado» en el panel de la barra de menús.": {
       "localizations": {
         "en": {
@@ -5447,16 +5417,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fast"
-          }
-        }
-      }
-    },
-    "Saca las pestañas desde cualquier app. Elige con las flechas, abre con Intro y ciérralas con Esc.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Brings out the tabs from any app. Choose with the arrows, open with Return and close them with Esc."
           }
         }
       }
@@ -7747,6 +7707,46 @@
           "stringUnit": {
             "state": "translated",
             "value": "Ends: %@"
+          }
+        }
+      }
+    },
+    "Lleva el puntero al borde izquierdo: sale una barra con un punto por nota. Con un clic se abre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the left edge: a bar comes out with a dot for each note. Click one to open it."
+          }
+        }
+      }
+    },
+    "Lleva el puntero al borde derecho: sale una barra con un punto por nota. Con un clic se abre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Move the pointer to the right edge: a bar comes out with a dot for each note. Click one to open it."
+          }
+        }
+      }
+    },
+    "Para cambiar el orden, arrastra un punto o usa «Subir» y «Bajar» en el menú de la nota.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To change the order, drag a dot or use “Move up” and “Move down” in the note’s menu."
+          }
+        }
+      }
+    },
+    "Saca la barra desde cualquier app. Elige con las flechas, abre con Intro y ciérrala con Esc.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brings out the bar from any app. Choose with the arrows, open with Return and close it with Esc."
           }
         }
       }

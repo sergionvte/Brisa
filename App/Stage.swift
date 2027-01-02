@@ -409,7 +409,7 @@ import SwiftUI
             over.box(90, 104, 60, 9, 4.5, .white, opacity: 0.35)
         case .notes:
             documentWindow()
-            for (index, tint) in Self.notes.enumerated() { box(mix(242, 200, eased(0.4 + Double(index) * 0.04, 0.56 + Double(index) * 0.04)), 38 + Double(index) * 24, 60, 19, 5, theme.color(tint)) }
+            edgeBar(out: eased(0.4, 0.56), false)
         }
     }
 
@@ -551,20 +551,49 @@ import SwiftUI
     /// Las medidas son para el lado derecho; esto las pasa al izquierdo.
     private func side(_ x: Double, _ width: Double = 0, _ onLeft: Bool) -> Double { onLeft ? 240 - x - width : x }
 
+    /// La barra del borde: un punto por nota, el bolsillo y el portapapeles. En reposo, rayas.
+    private func edgeBar(out: Double, pointed: Int? = nil, _ onLeft: Bool) {
+        let x = side(mix(236, 220, out), 30, onLeft), step = 13.0, top = 41.0
+        box(x, top, 30, 5 * step + 6, 7, theme.pane)
+        for index in 0..<5 {
+            let y = top + 3 + (Double(index) + 0.5) * step, middle = side(mix(246, 230, out), 0, onLeft), mark = side(237.2, 1.8, onLeft), color = index < 3 ? theme.color(Self.notes[index]) : theme.line
+            if pointed == index { box(middle - 6, y - 6, 12, 12, 3.5, theme.line, opacity: 0.22 * out) }
+            if index < 3 { box(middle - 2.8, y - 2.8, 5.6, 5.6, 2.8, color, opacity: out) } else { symbol(index == 3 ? "tray" : "clipboard", middle, y, size: 7, color, opacity: out) }
+            let height = index < 3 ? 8.0 : 3.5
+            box(mark, y - height / 2, 1.8, height, 0.9, color, opacity: 1 - out)
+        }
+    }
+    /// La tarjeta con su barra; `showing` es lo que enseña, en el mismo orden que en el borde. Devuelve dónde está.
+    private func edgeCard(_ out: Double, showing: Int, _ onLeft: Bool) -> Double {
+        let width = 104.0, x = side(mix(244, 130, out), width, onLeft)
+        box(x, 16, width, 110, 12, theme.pane)
+        box(x + 7, 22, width - 14, 13, 4.5, theme.line, opacity: 0.14)
+        var at = x + 9
+        for index in 0..<5 {
+            let isOpen = index == showing, wide = isOpen ? 36.0 : 12
+            if index == 3 { at = x + width - 9 - (showing > 2 ? 48 : 24) }
+            if isOpen {
+                box(at, 23.5, wide, 10, 3.5, theme.pane)
+                box(at + 13, 27, 18, 3, 1.5, theme.line, opacity: 0.85)
+            }
+            if index < 3 { box(at + 3.6, 26.1, 4.8, 4.8, 2.4, theme.color(Self.notes[index])) } else { symbol(index == 3 ? "tray" : "clipboard", at + 6, 28.5, size: 6.5, theme.line) }
+            at += wide
+        }
+        return x
+    }
+
     private func notes(_ onLeft: Bool) {
         window(side(16, 112, onLeft), 16, 112, 108) { $0.moved(12, 14, scale: 0.79).article() }
         let near = eased(0.06, 0.32), open = eased(0.58, 0.8)
-        for (index, tint) in Self.notes.enumerated() {
-            let out = eased(0.26 + Double(index) * 0.03, 0.44 + Double(index) * 0.03) * (1 - open), isPointed = index == 1 && time > 0.3
-            box(side(mix(242, isPointed ? 204 : 212, out), 60, onLeft), 38 + Double(index) * 23, 60, 18, 5, theme.color(tint))
-        }
-        let x = side(mix(242, 136, open), 98, onLeft)
-        box(x, 22, 98, 96, 11, theme.color(.blue))
+        edgeBar(out: eased(0.26, 0.42) * (1 - open), pointed: time > 0.3 ? 1 : nil, onLeft)
+        let x = edgeCard(open, showing: 1, onLeft)
+        lines(x + 10, 42, [44], height: 4, opacity: 1)
         for (index, width) in [56.0, 40, 50].enumerated() {
-            box(x + 11, 39 + Double(index) * 21, 11, 11, 3, .white, opacity: 0.95)
-            box(x + 28, 41.5 + Double(index) * 21, width, 6, 3, .white, opacity: 0.8)
+            let y = 55 + Double(index) * 18
+            if index == 0 { box(x + 10, y, 11, 11, 3, theme.accent) } else { ring(x + 10, y, 11, 11, 3, theme.line.opacity(0.6), line: 1.4) }
+            lines(x + 27, y + 4, [width], height: 3.4)
         }
-        pointer(CGPoint(x: side(mix(96, 222, near), 0, onLeft), y: mix(122, 69, near)), press: press(at: 0.54))
+        pointer(CGPoint(x: side(mix(96, 222, near), 0, onLeft), y: mix(122, 61, near)), press: press(at: 0.54))
     }
 
     private func pocket(_ onLeft: Bool) {
@@ -573,20 +602,14 @@ import SwiftUI
             for index in [0, 1, 2, 5] { inside.moved(0, opacity: 0.45).card(Figure.allCases[index % 4], 12 + Double(index % 3) * 32, 16 + Double(index / 3) * 42, 25) }
         }
         let carry = eased(0.1, 0.56), out = eased(0.34, 0.52), drop = eased(0.62, 0.7), leave = eased(0.74, 0.92)
-        // La pestaña con su costura: en reposo, rayas; al acercarse, sale, y se recoge cuando llega la tarjeta.
-        let peek = eased(0.2, 0.34), edge = mix(mix(236, 212, peek), 242, eased(0.4, 0.48)), tab = side(edge, 60, onLeft)
-        box(tab, 61, 60, 18, 5, theme.pane)
-        for index in 0..<4 { box(side(edge, 4, onLeft), 61 + Double(index) * 4.9, 4, 3.3, 0.5, theme.ink, opacity: 1 - peek) }
-        context.stroke(path(tab + 2.4, 63.4, 55.2, 13.2, 3), with: .color(theme.ink.opacity(0.75 * peek)), style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2.6, 3]))
-        let x = side(mix(242, 148, out), 86, onLeft)
-        box(x, 18, 86, 104, 12, theme.pane)
-        lines(x + 12, 29, [32], height: 4)
+        edgeBar(out: eased(0.2, 0.34) * (1 - eased(0.4, 0.48)), pointed: 3, onLeft)
+        let x = edgeCard(out, showing: 3, onLeft)
         // Mientras lleva algo encima, el bolsillo se marca.
-        if drop < 1 { ring(x + 1.2, 19.2, 83.6, 101.6, 11, theme.accent, line: 2.4) }
+        if drop < 1, out > 0 { ring(side(mix(244, 130, out), 104, onLeft) + 1.2, 17.2, 101.6, 107.6, 11, theme.accent, line: 2.4) }
         let hand = CGPoint(x: mix(60, 196, carry), y: mix(94, 76, carry))
         for (index, kind) in [(1, Figure.square), (0, .circle)] {
             // Van juntos y, al soltarlos, cada uno a su sitio.
-            let stacked = CGPoint(x: side(hand.x, 0, onLeft) - 14 + Double(index) * 6, y: hand.y - 18 - Double(index) * 6), placed = CGPoint(x: x + 11 + Double(index) * 34, y: 48)
+            let stacked = CGPoint(x: side(hand.x, 0, onLeft) - 14 + Double(index) * 6, y: hand.y - 18 - Double(index) * 6), placed = CGPoint(x: x + 14 + Double(index) * 40, y: 50)
             let place = mix(stacked, placed, drop)
             ring(place.x, place.y, 30, 30, 2, theme.line.opacity(0.4), line: 1)
             card(kind, place.x, place.y, 30)
@@ -595,26 +618,23 @@ import SwiftUI
     }
 
     private func clipboard(_ onLeft: Bool) {
-        let near = eased(0.04, 0.22), peek = eased(0.16, 0.28), open = eased(0.36, 0.5) * (1 - eased(0.78, 0.9)), pasted = eased(0.9, 0.97), edge = mix(mix(236, 212, peek), 242, eased(0.36, 0.42))
+        let near = eased(0.04, 0.22), open = eased(0.36, 0.5) * (1 - eased(0.78, 0.9)), pasted = eased(0.9, 0.97)
         window(side(16, 112, onLeft), 16, 112, 108) { inside in
             inside.lines(12, 18, [74, 86, 62])
             inside.box(12, 42, 84 * pasted, 14, 3, theme.accent)
             inside.lines(12, 64, [80, 52])
         }
-        let tab = side(edge, 60, onLeft)
-        box(tab, 61, 60, 18, 5, theme.pane)
-        box(side(edge, 4, onLeft), 61, 4, 18, 1.5, theme.ink)
-        let x = side(mix(242, 142, open), 92, onLeft)
-        box(x, 20, 92, 100, 12, theme.pane)
+        edgeBar(out: eased(0.16, 0.28) * (1 - eased(0.36, 0.42)), pointed: time > 0.2 ? 4 : nil, onLeft)
+        let x = edgeCard(open, showing: 4, onLeft)
         let isPicked = time > 0.68
-        if isPicked { box(x + 6, 55, 80, 22, 5, theme.accent, opacity: 0.35) }
+        if isPicked { box(x + 6, 67, 92, 24, 5, theme.accent, opacity: 0.35) }
         for (index, width) in [50.0, 42, 48].enumerated() {
-            let y = 30 + Double(index) * 27
+            let y = 44 + Double(index) * 27
             box(x + 11, y + 1, 13, 13, 3, index == 1 ? theme.accent : theme.line, opacity: index == 1 ? 1 : 0.5)
             lines(x + 30, y + 3, [width, width * 0.6])
         }
-        let tabPoint = mix(CGPoint(x: 96, y: 122), CGPoint(x: 224, y: 71), near)
-        let hand = mix(tabPoint, CGPoint(x: 190, y: 70), eased(0.5, 0.64))
+        let tabPoint = mix(CGPoint(x: 96, y: 122), CGPoint(x: 228, y: 100), near)
+        let hand = mix(tabPoint, CGPoint(x: 190, y: 80), eased(0.5, 0.64))
         pointer(CGPoint(x: side(hand.x, 0, onLeft), y: hand.y), press: max(press(at: 0.34), press(at: 0.7)))
     }
 }

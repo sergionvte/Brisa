@@ -4,13 +4,9 @@ import SwiftUI
 
 /// La tarjeta del bolsillo: miniaturas que se arrastran a donde hagan falta.
 struct ShelfView: View {
-    static let size = CGSize(width: 340, height: 350)
-
     @Environment(\.theme) private var theme
     let store: ShelfStore
     let model: EdgeNotes.Model
-    let pin: () -> Void
-    let close: () -> Void
     /// Verdadero al empezar a sacar algo y falso al soltarlo.
     let dragging: (Bool) -> Void
     /// Verdadero al empezar un recuadro y falso al terminarlo.
@@ -27,18 +23,10 @@ struct ShelfView: View {
     fileprivate static let columns = 3, gap = 8.0
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
         VStack(alignment: .leading, spacing: 14) {
-            header
             grid
             footer
         }
-        .padding(EdgeInsets(top: 14, leading: 20, bottom: 14, trailing: 14))
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-        .environment(\.isOnCard, true)
-        .background(theme.card, in: shape).contrastBorder(shape)
-        .overlay { if model.isReceiving { shape.strokeBorder(theme.accent, lineWidth: 2) } }
-        .frame(width: Self.size.width, height: Self.size.height)
         .onChange(of: selection) { notice = nil }
         .onChange(of: pointed) { notice = nil }
         .onChange(of: store.items.map(\.id)) { if notice != nil { notice = nil } }
@@ -54,29 +42,6 @@ struct ShelfView: View {
             notice = text
             AccessibilityNotification.Announcement(text).post()
         }
-    }
-
-    private var header: some View {
-        HStack(spacing: 9) {
-            Image(systemName: "tray.full").foregroundStyle(theme.accent).accessibilityHidden(true)
-            Text("Bolsillo").lettering(.section).accessibilityAddTraits(.isHeader)
-            Spacer(minLength: 0)
-            HStack(spacing: 0) {
-                Button(model.isPinned ? "Soltar" : "Dejar a la vista", systemImage: model.isPinned ? "pin.fill" : "pin", action: pin)
-                    .contentTransition(.symbolEffect(.replace)).animation(.snappy(duration: 0.25), value: model.isPinned)
-                    .help(model.isPinned ? "Soltar" : "Dejar a la vista")
-                Menu {
-                    let lost = store.items.filter { $0.state != .here }
-                    if !lost.isEmpty && lost.count < store.items.count { Button("Quitar los que no están") { store.remove(Set(lost.map(\.id))) } }
-                    Button("Vaciar el bolsillo") { store.remove(Set(store.items.map(\.id))) }.disabled(store.items.isEmpty)
-                    Text("Los archivos se quedan donde están.")
-                } label: { Label("Más opciones", systemImage: "ellipsis") }
-                    .menuStyle(.button).menuIndicator(.hidden)
-                Button("Cerrar tarjeta", systemImage: "xmark", action: close).help("Cerrar tarjeta")
-            }
-            .modifier(ButtonGroup())
-        }
-        .buttonStyle(IconStyle())
     }
 
     private var empty: some View {
