@@ -111,6 +111,20 @@ struct EdgeSlide {
     }
 }
 
+/// Al levantar el dedo casi siempre rueda un poco, y a veces cambiaba lo que se llevaba un rato mirando. Un paso en el último instante
+/// no cuenta si antes el dedo estaba quieto; deslizando rápido, sí.
+struct LiftSlip: Equatable {
+    /// Menos de lo que se tarda en ver algo y decidir levantar el dedo.
+    static let instant = 0.08, rest = 0.25
+    private var last: TimeInterval?, before: TimeInterval?
+
+    mutating func stepped(at time: TimeInterval) { (before, last) = (last, time) }
+    func happened(liftingAt time: TimeInterval) -> Bool {
+        guard let last, let before else { return false }
+        return time - last < Self.instant && last - before >= Self.rest
+    }
+}
+
 /// Hace lo que se haya elegido para cada borde y cada esquina. El volumen, el brillo y la música son las mismas teclas que las del
 /// teclado, así que macOS enseña su indicador y elige la salida de sonido, la pantalla y la app. Lo llama el hilo del trackpad.
 final class EdgeControl: Sendable {
@@ -121,6 +135,8 @@ final class EdgeControl: Sendable {
         case seek(Int), desktop(Int), windows(Int), windowsEnd, lastWindow, missionControl, lockScreen, notes
         case tabs(Int), undo(Int), cursor(Int, byLines: Bool)
         case clips(Int), timer(Int), pickEnd(isLifted: Bool)
+        /// El último paso fue sin querer: se vuelve a lo de antes. Llega justo antes de terminar.
+        case slipped
         /// En puntos; positivo sube.
         case scroll(Int)
     }
@@ -144,6 +160,7 @@ final class EdgeControl: Sendable {
         var picksWindow = false
         /// Algo que se hace al levantar el dedo, y solo entonces.
         var picks = false
+        var slip = LiftSlip()
         /// Lo que queda por desplazar y no llega a un punto.
         var scrollRest = 0.0
     }
@@ -249,6 +266,8 @@ final class EdgeControl: Sendable {
             case .end:
                 hold(nil)
                 state.heldAt = -.infinity
+                if state.slide.isLifted, state.slip.happened(liftingAt: time) { perform(.slipped) }
+                state.slip = LiftSlip()
                 if state.picksWindow { perform(.windowsEnd) }
                 if state.picks { perform(.pickEnd(isLifted: state.slide.isLifted)) }
                 (state.isSpent, state.picksWindow, state.picks, state.scrollRest) = (false, false, false, 0)
@@ -263,7 +282,10 @@ final class EdgeControl: Sendable {
                 guard let action = actions.edges[edge] else { break }
                 if action == .scroll { scroll(edge, &state) }
                 // Una sola vibración aunque un deslizamiento rápido junte varios pasos.
-                else if steps != 0, slid(action, steps, edge, &state) { vibrate?(.step) }
+                else if steps != 0, slid(action, steps, edge, &state) {
+                    vibrate?(.step)
+                    if state.picks || state.picksWindow { state.slip.stepped(at: time) }
+                }
             }
         }
     }

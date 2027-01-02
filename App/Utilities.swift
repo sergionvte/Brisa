@@ -377,6 +377,7 @@ final class Utilities {
             switcher.endSlide()
         case .clips(let steps): picker.slide(.clips, steps)
         case .timer(let steps): picker.slide(.timer, steps)
+        case .slipped: if isPickingWindow { switcher.takeBackStep() } else { picker.takeBackStep() }
         // Con el teclado bloqueado se copia, pero no se pega.
         case .pickEnd(let isLifted): picker.end(isLifted: isLifted, pastes: !isKeyboardLocked)
         case .lastWindow:

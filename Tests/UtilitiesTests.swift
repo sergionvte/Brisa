@@ -1,3 +1,4 @@
+import AVFoundation
 import IOKit.pwr_mgt
 import Synchronization
 import XCTest
@@ -593,28 +594,111 @@ final class UtilitiesTests: XCTestCase {
             back.move(-way, isFine: true)
             XCTAssertEqual(back.seconds, 475, "También hacia atrás")
             back.move(-999 * way, isFine: true)
-            XCTAssertEqual(back.seconds, TimerPick.step, "Con ⌥ no se quita el temporizador")
+            XCTAssertNil(back.seconds, "Atrás del todo es no poner ninguno, como con los minutos")
+            back.move(way, isFine: true)
+            XCTAssertEqual(back.seconds, TimerPick.step, "Y desde ahí se sigue de 5 en 5, sin saltar a un minuto")
+            var minute = back
+            minute.move(way, isFine: false)
+            XCTAssertEqual(minute.seconds, 60)
             back.move(-way, isFine: false)
             XCTAssertNil(back.seconds)
             back.refine(true)
+            XCTAssertEqual(back.fine, 0)
             XCTAssertNil(back.seconds)
-            back.move(way, isFine: true)
-            XCTAssertEqual(back.seconds, 60)
+            back.refine(false)
+            XCTAssertNil(back.fine)
+            XCTAssertNil(back.seconds)
             back.move(9999 * way, isFine: true)
             XCTAssertEqual(back.seconds, 5400)
             back.move(way, isFine: false)
             XCTAssertEqual(back.seconds, 5400)
         }
-        var held = TimerPick()
-        held.move(1, isFine: true)
-        XCTAssertEqual(held.seconds, 60, "El primer paso enseña el primer minuto")
-        held.move(1, isFine: true)
-        XCTAssertEqual(held.seconds, 65)
+        // Empezando con ⌥, cuenta desde cero: así se llega a menos de un minuto sin tener que retroceder.
+        for way in [1, -1] {
+            var held = TimerPick()
+            held.refine(true)
+            XCTAssertNil(held.fine, "Sin moverse no hay nada que afinar")
+            var seen: [Int?] = []
+            for _ in 0..<13 { held.move(way, isFine: true); seen.append(held.seconds) }
+            XCTAssertEqual(seen, (1...13).map { $0 * 5 })
+            held.move(-7 * way, isFine: true)
+            XCTAssertEqual(held.seconds, 30)
+            held.refine(false)
+            XCTAssertEqual(held.seconds, 30, "Soltar ⌥ antes de levantar el dedo no lo cambia")
+            held.move(way, isFine: false)
+            XCTAssertEqual(held.seconds, 60)
+            var quick = TimerPick()
+            quick.move(3 * way, isFine: true)
+            XCTAssertEqual(quick.seconds, 15)
+        }
     }
 
     @MainActor func testEveryTimerSoundHasItsOwnNameAndAlwaysSoundsSomething() {
         XCTAssertEqual(Set(TimerSound.allCases.map(\.name)).count, TimerSound.allCases.count)
-        for sound in TimerSound.allCases { XCTAssertEqual(sound.load() == nil, sound == .none, sound.rawValue) }
+        for sound in TimerSound.allCases {
+            guard let url = sound.url else { XCTAssertEqual(sound, .none); continue }
+            XCTAssertTrue(FileManager.default.fileExists(atPath: url.path), sound.rawValue)
+        }
+    }
+
+    /// La alarma se oye por encima de la música, que suele ir a unos −14 dB, y no se rompe.
+    func testAlarmTonesAreRaisedWithoutClipping() throws {
+        for sound in TimerSound.allCases {
+            guard let url = sound.url else { continue }
+            let player = try AVAudioPlayer(data: XCTUnwrap(Loudness.wave(of: url)))
+            XCTAssertGreaterThan(player.duration, 1, sound.rawValue)
+            let file = try AVAudioFile(forReading: url), buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length)))
+            try file.read(into: buffer)
+            let rate = buffer.format.sampleRate, channels = (0..<Int(buffer.format.channelCount)).map { Array(UnsafeBufferPointer(start: buffer.floatChannelData![$0], count: Int(buffer.frameLength))) }
+            let loud = Loudness.raise(channels, rate: rate), before = Loudness.level(channels, rate: rate), after = Loudness.level(loud, rate: rate)
+            print("TONO", sound.rawValue, before, after)
+            XCTAssertGreaterThan(after, -12, sound.rawValue)
+            XCTAssertLessThanOrEqual(loud.flatMap { $0 }.lazy.map(abs).max()!, Loudness.ceiling + 0.001)
+        }
+        XCTAssertEqual(Loudness.raise([[0, 0, 0]], rate: 44100), [[0, 0, 0]])
+        XCTAssertEqual(Loudness.raise([], rate: 44100), [])
+    }
+
+    /// Solo reanuda lo que se paró por la alarma.
+    @MainActor func testAlarmOnlyResumesWhatItPaused() async {
+        for (isPlaying, stops, expected) in [(true, true, [false, true]), (true, false, [false]), (false, false, [])] {
+            var now: Set<pid_t> = isPlaying ? [1, 2] : [], sent: [Bool] = []
+            let others = OtherAudio(pause: .milliseconds(1), tries: 5, playing: { now }) { sent.append($0); if !$0, stops { now = [2] } }
+            await others.resume()?.value
+            XCTAssertEqual(sent, expected)
+        }
+    }
+
+    /// El dedo rueda al levantarse: ese último paso no cuenta si antes estaba quieto.
+    func testStepWhileLiftingIsTakenBack() {
+        func commands(_ moves: [(Double, Double)], liftAt: Double) -> [EdgeControl.Command] {
+            let done = Mutex<[EdgeControl.Command]>([])
+            let control = EdgeControl(.init(edges: [.left: .timer]), canStart: { true }, press: { _ in }, perform: { command in done.withLock { $0.append(command) } }, hold: { _ in }, pointer: { .zero })
+            for (time, y) in moves { control.touchesChanged([.init(id: 1, x: 0.01, y: y)], at: time) }
+            control.touchesChanged([], at: liftAt)
+            return done.withLock { $0.filter { if case .timer = $0 { false } else { true } } }
+        }
+        let start = [(0.0, 0.2), (0.1, 0.28), (0.2, 0.34)]
+        XCTAssertEqual(commands(start + [(0.7, 0.40)], liftAt: 0.75), [.slipped, .pickEnd(isLifted: true)])
+        XCTAssertEqual(commands(start + [(0.7, 0.40)], liftAt: 0.9), [.pickEnd(isLifted: true)], "Se ha visto: cuenta")
+        XCTAssertEqual(commands(start + [(0.25, 0.40)], liftAt: 0.28), [.pickEnd(isLifted: true)], "Deslizando rápido, también")
+        XCTAssertEqual(commands([(0, 0.2), (0.5, 0.28)], liftAt: 0.52), [.pickEnd(isLifted: true)], "El primer paso cuenta siempre")
+    }
+
+    /// Con uno en marcha, lo primero es quitarlo.
+    func testRunningTimerIsRemovedFirst() {
+        for way in [1, -1] {
+            var time = TimerPick(replaces: true)
+            time.move(way, isFine: false)
+            XCTAssertNil(time.seconds)
+            time.move(way, isFine: false)
+            XCTAssertEqual(time.seconds, 60)
+            var fine = TimerPick(replaces: true)
+            fine.move(way, isFine: true)
+            XCTAssertNil(fine.seconds)
+            fine.move(way, isFine: true)
+            XCTAssertEqual(fine.seconds, 5)
+        }
     }
 
     @MainActor func testCountdownCountsMinutesAndEndsOnce() async throws {

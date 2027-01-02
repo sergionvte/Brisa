@@ -116,14 +116,21 @@ private struct MenuHomePage: View {
 
 private struct Status: View {
     @Environment(Monitor.self) private var monitor
+    private let countdown = Countdown.shared
+    private var timer: Date? { monitor.pressure.isTight ? nil : countdown.end }
     @Environment(\.openInBrisa) private var open
 
     var body: some View {
         // El título tiene el ancho entero: «La memoria está al límite» no cabe junto al botón.
-        PressureHeading(pressure: monitor.pressure)
+        Group {
+            // Con la memoria justa, ese aviso va antes; el temporizador sigue en «Más opciones».
+            if let end = timer { MenuHeading(title: String(localized: "Temporizador: \(Countdown.text(countdown.minutesLeft))"), line: String(localized: "Acaba: \(end.formatted(date: .omitted, time: .shortened))")) } else { PressureHeading(pressure: monitor.pressure) }
+        }
             .frame(maxWidth: .infinity, minHeight: 50, maxHeight: 50, alignment: .topLeading)
             .overlay(alignment: .bottomTrailing) {
-                if monitor.pressure.isTight { Button("Ver apps") { MenuPanel.shared.showsApps = true }.buttonStyle(.pill) }
+                if monitor.pressure.isTight { Button("Ver apps") { MenuPanel.shared.showsApps = true }.buttonStyle(.pill) } else if timer != nil {
+                    Button("Quitar") { countdown.stop() }.buttonStyle(.pill).accessibilityLabel("Quitar el temporizador")
+                }
             }
             .overlay(alignment: .topTrailing) {
                 Menu("Más opciones", systemImage: "ellipsis") {

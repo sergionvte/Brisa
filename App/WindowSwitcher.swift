@@ -132,6 +132,8 @@ import SwiftUI
 
     // MARK: Con la tecla mantenida
 
+    private var lastStep = 0
+
     /// Desde un borde del trackpad: cada paso avanza una ventana, y al levantar el dedo se va a la elegida. No necesita el atajo.
     func slide(_ step: Int, isFirst: Bool) {
         if isFirst {
@@ -140,7 +142,13 @@ import SwiftUI
         }
         // Se pudo cancelar con Esc sin levantar el dedo.
         guard session?.isSlide == true else { return }
+        lastStep = step
         if session?.isLoaded == true { move(step) } else { session?.pending += step }
+    }
+    /// El último paso fue al levantar el dedo, sin querer.
+    func takeBackStep() {
+        guard session?.isSlide == true else { return }
+        if session?.isLoaded == true { move(-lastStep) } else { session?.pending -= lastStep }
     }
     func endSlide() {
         guard session?.isSlide == true else { return }

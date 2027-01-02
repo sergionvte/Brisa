@@ -7983,16 +7983,6 @@
         }
       }
     },
-    "Levanta el dedo para quitarlo": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lift your finger to remove it"
-          }
-        }
-      }
-    },
     "Levanta el dedo para dejarlo": {
       "localizations": {
         "en": {
@@ -8073,12 +8063,12 @@
         }
       }
     },
-    "El temporizador empieza al levantar el dedo. Mantén ⌥ mientras deslizas para afinar los segundos. Lo que queda se ve en la barra de menús, y se pierde si sales de Brisa.": {
+    "El temporizador empieza al levantar el dedo. Mantén ⌥ mientras deslizas para afinar los segundos; para menos de un minuto, mantenla desde el principio. Lo que queda se ve en la barra de menús, y se pierde si sales de Brisa.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The timer starts when you lift your finger. Hold ⌥ while you slide to fine-tune the seconds. The time left shows in the menu bar, and it’s lost if you quit Brisa."
+            "value": "The timer starts when you lift your finger. Hold ⌥ while you slide to fine-tune the seconds; for less than a minute, hold it from the start. The time left shows in the menu bar, and it’s lost if you quit Brisa."
           }
         }
       }
@@ -8323,6 +8313,36 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saca la barra desde cualquier app. Elige con las flechas, abre con Return y ciérrala con Esc."
+          }
+        }
+      }
+    },
+    "Quedan %@. Levanta el dedo": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ left. Lift your finger"
+          }
+        }
+      }
+    },
+    "Temporizador quitado": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer removed"
+          }
+        }
+      }
+    },
+    "Temporizador: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timer: %@"
           }
         }
       }

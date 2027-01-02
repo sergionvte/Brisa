@@ -2,6 +2,22 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.8.0]
+
+A timer you can hear over your music, easier to remove, and edges that keep what you chose.
+
+### Added
+- With a timer running, the menu bar panel shows when it ends and a button to remove it. While memory is tight, that notice comes first and the option stays in the ⋯ menu.
+
+### Changed
+- The timer’s alarm is louder: the macOS tones are recorded about 10 dB below today’s music, and Brisa raises them without distortion and without touching your volume. While it rings, it pauses what’s playing and resumes it when you close the card.
+- With a timer running, sliding along its edge starts at removing it, and shows how long is left. Keep sliding to set a new one.
+- Lifting your finger no longer changes what you chose by accident: a last step as you lift doesn’t count if your finger was still. It applies to the timer, to pasting and to switching windows.
+
+### Fixed
+- Holding Option from the start of the gesture now counts from 5 seconds up. Before, the first step always jumped to 1 minute, and there was rarely enough edge left behind your finger to go below it.
+- With Option, sliding all the way back also leaves the timer unset, as it does with minutes. It used to stop at 5 seconds.
+
 ## [2.7.0]
 
 Paste something you copied and set a timer from a trackpad edge, and gestures that understand you better.

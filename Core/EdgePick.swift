@@ -8,8 +8,10 @@ struct EdgePick: Equatable, Sendable {
     private(set) var index = 0
     /// 1 si avanza hacia la derecha o hacia arriba, y -1 si es al revés. Cero, sin empezar.
     private(set) var way = 0
+    /// El primer paso enseña «ninguno», y desde ahí se sigue: con un temporizador en marcha, quitarlo es lo más a mano.
+    let startsEmpty: Bool
 
-    init(count: Int) { self.count = count }
+    init(count: Int, startsEmpty: Bool = false) { (self.count, self.startsEmpty) = (count, startsEmpty) }
 
     /// Nulo si se ha vuelto atrás del todo, o si no hay nada que elegir.
     var chosen: Int? { (0..<count).contains(index) ? index : nil }
@@ -17,41 +19,48 @@ struct EdgePick: Equatable, Sendable {
     mutating func move(_ steps: Int) {
         guard steps != 0 else { return }
         // El primer paso solo lo enseña, con lo primero ya elegido.
-        if way == 0 { (way, index) = (steps.signum(), abs(steps) - 1) } else { index += steps * way }
+        if way == 0 { (way, index) = (steps.signum(), abs(steps) - (startsEmpty ? 2 : 1)) } else { index += steps * way }
         index = min(max(index, -1), count - 1)
     }
     /// El más cercano a donde se está, sin moverse.
     fileprivate mutating func settle(at place: Int) { index = min(max(place, -1), count - 1) }
 }
 
-/// Lo que se elige para el temporizador: minutos y, con ⌥, los segundos a partir de los que ya había.
+/// Lo que se elige para el temporizador: minutos y, con ⌥, los segundos a partir de los que ya había. Si se empieza con ⌥, desde cero:
+/// bajar de un minuto hacia atrás pide más borde del que suele quedar detrás del dedo.
 struct TimerPick: Equatable, Sendable {
     /// De cuánto en cuánto van los segundos, y hasta dónde llegan: lo mismo que los minutos.
     static let step = 5, longest = Countdown.choices.last! * 60
-    private(set) var minutes = EdgePick(count: Countdown.choices.count)
-    /// Nulo mientras se eligen minutos.
+    private(set) var minutes: EdgePick
+    /// Nulo mientras se eligen minutos; cero es no poner ninguno.
     private(set) var fine: Int?
 
+    /// `replaces` es si ya hay uno en marcha.
+    init(replaces: Bool = false) { minutes = EdgePick(count: Countdown.choices.count, startsEmpty: replaces) }
+
     /// Lo elegido, en segundos; nulo si no se quiere ninguno.
-    var seconds: Int? { fine ?? minutes.chosen.map { Countdown.choices[$0] * 60 } }
+    var seconds: Int? { fine.map { $0 == 0 ? nil : $0 } ?? minutes.chosen.map { Countdown.choices[$0] * 60 } }
 
     /// Al pulsar o soltar ⌥. Lo afinado se queda; si no se ha tocado, vuelve a los minutos.
     mutating func refine(_ isOn: Bool) {
-        if isOn { fine = fine ?? seconds } else if let fine, let same = Countdown.choices.firstIndex(of: fine / 60), fine % 60 == 0 {
+        guard minutes.way != 0 else { return }
+        if isOn { fine = fine ?? seconds ?? 0 } else if let fine, let same = fine == 0 ? -1 : Countdown.choices.firstIndex(of: fine / 60), fine % 60 == 0 {
             minutes.settle(at: same)
             self.fine = nil
         }
     }
 
     mutating func move(_ steps: Int, isFine: Bool) {
-        // El primer paso enseña el primer minuto, también con ⌥.
-        guard steps != 0, minutes.way != 0 else {
+        guard steps != 0 else { return refine(isFine) }
+        // El primer paso enseña lo primero: un minuto o, con ⌥, cinco segundos.
+        guard minutes.way != 0 else {
             minutes.move(steps)
-            return refine(isFine)
+            if isFine { fine = min((abs(steps) - (minutes.startsEmpty ? 1 : 0)) * Self.step, Self.longest) }
+            return
         }
         if isFine {
             refine(true)
-            if let fine { self.fine = min(max(fine + steps * minutes.way * Self.step, Self.step), Self.longest) } else { minutes.move(steps) }
+            fine = fine.map { min(max($0 + steps * minutes.way * Self.step, 0), Self.longest) }
             return
         }
         var steps = steps

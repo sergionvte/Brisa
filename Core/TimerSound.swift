@@ -31,34 +31,5 @@ enum TimerSound: String, CaseIterable {
         }
     }
 
-    /// Si una versión futura de macOS los cambia de sitio, suena uno de los de siempre.
-    @MainActor func load() -> NSSound? {
-        guard self != .none else { return nil }
-        let url = URL(filePath: "/System/Library/PrivateFrameworks/ToneLibrary.framework/Versions/A/Resources/Ringtones/\(file).m4r")
-        return NSSound(contentsOf: url, byReference: true) ?? NSSound(named: "Glass")?.copy() as? NSSound
-    }
-}
-
-/// Uno cada vez: el que avisa o el que se está probando.
-@MainActor enum Ringer {
-    private static var sound: NSSound?
-    private static var ending: Task<Void, Never>?
-
-    /// Se repite hasta pararlo, y como mucho esos segundos.
-    static func play(_ tone: TimerSound, for seconds: Double) {
-        stop()
-        guard let new = tone.load() else { return }
-        new.loops = true
-        new.play()
-        sound = new
-        ending = Task {
-            guard (try? await Task.sleep(for: .seconds(seconds))) != nil else { return }
-            stop()
-        }
-    }
-    static func stop() {
-        ending?.cancel()
-        sound?.stop()
-        (ending, sound) = (nil, nil)
-    }
+    var url: URL? { self == .none ? nil : URL(filePath: "/System/Library/PrivateFrameworks/ToneLibrary.framework/Versions/A/Resources/Ringtones/\(file).m4r") }
 }

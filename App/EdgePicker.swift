@@ -13,6 +13,10 @@ import SwiftUI
         fileprivate(set) var problem: Problem?
         /// El temporizador acaba de empezar: a qué hora acaba.
         fileprivate(set) var startedUntil: Date?
+        /// Se acaba de quitar el que había.
+        fileprivate(set) var isRemoved = false
+        /// Los minutos que le quedan al que está en marcha.
+        fileprivate(set) var left = 0
         fileprivate(set) var replaces = false
 
         var clip: Clip? { pick.chosen.flatMap { clips.indices.contains($0) ? clips[$0] : nil } }
@@ -23,6 +27,8 @@ import SwiftUI
     private let store: ClipStore, countdown: Countdown
     private var panel: NSPanel?
     private var isPicking = false
+    /// Lo elegido antes del último paso.
+    private var before: (pick: EdgePick, time: TimerPick)?
     /// Con Esc: el resto del gesto ya no cuenta.
     private var isCancelled = false
     private var closing: Task<Void, Never>?, watching: Task<Void, Never>?
@@ -34,9 +40,16 @@ import SwiftUI
     func slide(_ kind: Kind, _ steps: Int) {
         if !isPicking { begin(kind) }
         guard !isCancelled else { return }
+        before = (model.pick, model.time)
         if kind == .timer { model.time.move(steps, isFine: isFine()) } else { model.pick.move(steps) }
         show()
         announce()
+    }
+
+    /// El último paso fue al levantar el dedo, sin querer.
+    func takeBackStep() {
+        guard isPicking, !isCancelled, let before else { return }
+        (model.pick, model.time) = before
     }
 
     /// Solo elige al levantar el dedo. Apartarlo del borde o apoyar otro es arrepentirse. `pastes` es si se puede escribir ahora.
@@ -54,17 +67,23 @@ import SwiftUI
             if pastes { Shortcuts.paste() }
         case .timer:
             guard let seconds = model.time.seconds else {
+                guard countdown.end != nil else { return close() }
                 countdown.stop()
-                return close()
+                model.isRemoved = true
+                announce()
+                return close(after: 1)
             }
             countdown.start(seconds: seconds)
             model.startedUntil = countdown.end
             announce()
             // El tiempo justo de ver a qué hora acaba.
-            closing = Task { [weak self] in
-                guard (try? await Task.sleep(for: .seconds(1.6))) != nil else { return }
-                self?.close()
-            }
+            close(after: 1.6)
+        }
+    }
+    private func close(after seconds: Double) {
+        closing = Task { [weak self] in
+            guard (try? await Task.sleep(for: .seconds(seconds))) != nil else { return }
+            self?.close()
         }
     }
 
@@ -73,6 +92,7 @@ import SwiftUI
         watching?.cancel()
         (isPicking, isCancelled) = (true, false)
         (model.kind, model.problem, model.startedUntil, model.replaces) = (kind, nil, nil, countdown.end != nil)
+        (model.isRemoved, model.left, before) = (false, countdown.minutesLeft, nil)
         switch kind {
         case .clips:
             store.look()
@@ -87,7 +107,7 @@ import SwiftUI
             }
         case .timer:
             model.clips = []
-            model.time = TimerPick()
+            model.time = TimerPick(replaces: model.replaces)
             followOption()
         }
         _ = escape.set(SwitchShortcut(keyCode: UInt16(kVK_Escape), modifiers: []))
@@ -219,17 +239,20 @@ struct EdgePickerView: View {
                 Text(title).lettering(.title).monospacedDigit().lineLimit(1)
                 Text(line).foregroundStyle(Palette.muted).lineLimit(1)
             }
-            if model.startedUntil == nil { TimeRuler(model.time).id(model.time.fine == nil) } else { TimeRuler.full(theme.accent) }
+            if model.startedUntil != nil { TimeRuler.full(theme.accent) } else if model.isRemoved { TimeRuler.full(Palette.muted.opacity(0.35)) } else { TimeRuler(model.time).id(model.time.fine == nil) }
         }
         .padding(.vertical, 2)
     }
-    private var title: String { model.time.fine.map(Countdown.clock) ?? name }
-    private var name: String { model.time.seconds.map { Countdown.text(seconds: $0) } ?? String(localized: "Sin temporizador") }
+    private var title: String { model.time.fine == nil ? name : model.time.seconds.map(Countdown.clock) ?? name }
+    private var name: String { model.time.seconds.map { Countdown.text(seconds: $0) }
+        ?? (model.isRemoved ? String(localized: "Temporizador quitado") : model.replaces ? String(localized: "Quitar el temporizador") : String(localized: "Sin temporizador")) }
     private var line: String {
         if let end = model.startedUntil { return String(localized: "En marcha. Acaba: \(Self.hour(end))") }
+        // Un espacio, para que no cambie de alto.
+        if model.isRemoved { return " " }
         // Lo que de verdad se quiere saber al elegir los minutos.
         if let seconds = model.time.seconds { return String(localized: "Acaba: \(Self.hour(.now + Double(seconds)))") }
-        return model.replaces ? String(localized: "Levanta el dedo para quitarlo") : String(localized: "Levanta el dedo para dejarlo")
+        return model.replaces ? String(localized: "Quedan \(Countdown.text(model.left)). Levanta el dedo") : String(localized: "Levanta el dedo para dejarlo")
     }
     private static func hour(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 
@@ -268,9 +291,11 @@ private struct TimeRuler: View {
     init(_ pick: TimerPick) {
         isMirrored = pick.minutes.way < 0
         if let fine = pick.fine {
-            (places, index) = (1...TimerPick.longest / TimerPick.step, fine / TimerPick.step)
+            // Delante de los primeros segundos, no poner ninguno.
+            (places, index) = (0...TimerPick.longest / TimerPick.step, fine / TimerPick.step)
             // El minuto entero, cuando toca; entre medias bastan los segundos.
             name = { place in
+                guard place > 0 else { return nil }
                 let (minutes, seconds) = (place * TimerPick.step).quotientAndRemainder(dividingBy: 60)
                 return seconds == 0 ? "\(minutes):00" : ":" + (seconds < 10 ? "0" : "") + "\(seconds)"
             }
@@ -337,7 +362,7 @@ private struct TimeRuler: View {
         self.panel = panel
         NSAccessibility.post(element: panel, notification: .announcementRequested, userInfo: [.announcement: String(localized: "Se acabó el tiempo"), .priority: NSAccessibilityPriorityLevel.high.rawValue])
         // Como el Reloj, hasta que se cierra; si no hay nadie, un minuto.
-        Ringer.play(.current, for: 60)
+        Ringer.play(.current, for: 60, isAlarm: true)
     }
     func close() {
         Ringer.stop()

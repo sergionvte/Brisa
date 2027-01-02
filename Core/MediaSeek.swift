@@ -23,6 +23,9 @@ enum MediaSeek {
         }
     }
 
+    /// Pausar o reanudar lo que haya en «Ahora suena». Pausar lo que ya está en pausa no hace nada.
+    static func play(_ plays: Bool) { queue.async { _ = send?(plays ? 0 : 1, nil, nil, nil, 0, .global(qos: .userInitiated)) { _, _ in } } }
+
     /// Lo contesta la app que suena. Si tarda, se da por hecho: insistir por otro lado movería dos veces.
     private static func ask(_ seconds: Double) -> Bool {
         final class Answer: @unchecked Sendable { var isAccepted = true }
