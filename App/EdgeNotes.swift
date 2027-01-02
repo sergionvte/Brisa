@@ -1835,6 +1835,16 @@ struct NoteEditor: NSViewRepresentable {
         }
         override var readablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
         override var writablePasteboardTypes: [NSPasteboard.PasteboardType] { [.string] }
+        /// Lo seleccionado, sin las fotos ni las tablas, que aquí no son texto.
+        private var selectedText: String {
+            let all = string as NSString
+            return selectedRanges.map { all.substring(with: $0.rangeValue) }.joined(separator: "\n").replacing(String(NoteText.object), with: "")
+        }
+        /// Limitado a texto sin formato, AppKit anunciaba la copia y la dejaba vacía: se escribe aquí.
+        override func writeSelection(to pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool { pasteboard.setString(selectedText, forType: .string) }
+        /// Sin texto elegido, lo que ya estaba copiado se queda.
+        override func copy(_ sender: Any?) { if !selectedText.isEmpty { super.copy(sender) } }
+        override func cut(_ sender: Any?) { if !selectedText.isEmpty { super.cut(sender) } }
         /// Al pegar y al soltar: los saltos de línea de otros sistemas pasan a ser los de aquí, y una lista no repite la marca que ya tiene la línea.
         override func readSelection(from pasteboard: NSPasteboard, type: NSPasteboard.PasteboardType) -> Bool {
             guard type == .string, let text = pasteboard.string(forType: .string) else { return super.readSelection(from: pasteboard, type: type) }

@@ -2,6 +2,13 @@
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow [SemVer](https://semver.org).
 
+## [2.8.1]
+
+Copying text from your notes works again.
+
+### Fixed
+- Copying, cutting or dragging text out of an edge note no longer leaves the clipboard empty. With nothing selected, what you had copied stays there.
+
 ## [2.8.0]
 
 A timer you can hear over your music, easier to remove, and edges that keep what you chose.
