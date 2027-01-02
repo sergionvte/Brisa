@@ -7471,16 +7471,6 @@
         }
       }
     },
-    "Levanta el dedo para empezar": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Lift your finger to start"
-          }
-        }
-      }
-    },
     "Levanta el dedo para quitarlo": {
       "localizations": {
         "en": {
@@ -7747,6 +7737,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Move one finger in from the edge towards the center, quickly and in a straight line, and lift it without slowing down. The pointer goes back to where it was."
+          }
+        }
+      }
+    },
+    "Acaba: %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends: %@"
           }
         }
       }

@@ -198,29 +198,23 @@ struct EdgePickerView: View {
     // MARK: Temporizador
 
     private var timer: some View {
-        let minutes = model.minutes, part = model.startedUntil != nil ? 1 : Double(model.pick.index + 1) / Double(max(model.pick.count, 1))
-        return HStack(spacing: 20) {
-            ZStack {
-                Circle().stroke(theme.track, lineWidth: 9)
-                Circle().trim(from: 0, to: part).stroke(theme.accent, style: StrokeStyle(lineWidth: 9, lineCap: .round)).rotationEffect(.degrees(-90))
-                Image(systemName: minutes == nil ? "xmark" : model.startedUntil == nil ? "timer" : "checkmark").font(.system(size: 24, weight: .semibold)).foregroundStyle(theme.accent)
-            }
-            .frame(width: 78, height: 78)
-            VStack(alignment: .leading, spacing: 2) {
+        VStack(spacing: 14) {
+            VStack(spacing: 2) {
                 Text(title).lettering(.title).lineLimit(1)
                 Text(line).foregroundStyle(Palette.muted).lineLimit(1)
             }
-            // El mismo ancho con un minuto que con hora y media.
-            .frame(width: 230, alignment: .leading)
+            if model.startedUntil == nil { MinutesRuler(index: model.pick.index, isMirrored: model.pick.way < 0) } else { MinutesRuler.full(theme.accent) }
         }
-        .padding(6)
+        .padding(.vertical, 2)
     }
     private var title: String { model.minutes.map { Countdown.text($0) } ?? String(localized: "Sin temporizador") }
     private var line: String {
-        if let end = model.startedUntil { return String(localized: "En marcha. Acaba: \(end.formatted(date: .omitted, time: .shortened))") }
-        if model.minutes != nil { return String(localized: "Levanta el dedo para empezar") }
+        if let end = model.startedUntil { return String(localized: "En marcha. Acaba: \(Self.hour(end))") }
+        // Lo que de verdad se quiere saber al elegir los minutos.
+        if let minutes = model.minutes { return String(localized: "Acaba: \(Self.hour(.now + Double(minutes) * 60))") }
         return model.replaces ? String(localized: "Levanta el dedo para quitarlo") : String(localized: "Levanta el dedo para dejarlo")
     }
+    private static func hour(_ date: Date) -> String { date.formatted(date: .omitted, time: .shortened) }
 
     private func message(_ problem: EdgePicker.Problem) -> some View {
         HStack(spacing: 12) {
@@ -242,6 +236,42 @@ struct EdgePickerView: View {
         let view = EdgePickerView(model: model)
         if model.kind == .timer { return model.startedUntil == nil ? view.title : view.title + ". " + view.line }
         return model.clip.map { $0.preview.isEmpty ? detail($0) : $0.preview } ?? String(localized: "Nada")
+    }
+}
+
+/// Los minutos pasan bajo una marca fija: se ve cuáles vienen después. Hacia donde va el dedo están los siguientes.
+private struct MinutesRuler: View {
+    static let size = CGSize(width: 288, height: 46)
+    private static let step = 42.0
+    @Environment(\.theme) private var theme
+    let index: Int, isMirrored: Bool
+
+    var body: some View {
+        // Delante del primer minuto, no poner ninguno.
+        let all = Array(-1..<Countdown.choices.count), side = isMirrored ? -1.0 : 1
+        ZStack(alignment: .top) {
+            ForEach(all, id: \.self) { place in
+                let isChosen = place == index
+                VStack(spacing: 6) {
+                    Capsule().fill(Palette.muted).frame(width: 2, height: 12)
+                    Group { if place < 0 { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).frame(height: 15) } else { Text(verbatim: "\(Countdown.choices[place])") } }
+                        .font(.system(size: isChosen ? 15 : 12, weight: isChosen ? .semibold : .regular)).monospacedDigit().foregroundStyle(isChosen ? theme.accent : Palette.muted).frame(height: 18)
+                }
+                .offset(x: Double(place - index) * Self.step * side)
+                if place < all.last! {
+                    HStack(spacing: Self.step / 4 - 2) { ForEach(0..<3, id: \.self) { _ in Capsule().fill(Palette.muted.opacity(0.35)).frame(width: 2, height: 7) } }
+                        .offset(x: (Double(place - index) + 0.5) * Self.step * side)
+                }
+            }
+        }
+        .padding(.top, 5).frame(width: Self.size.width, height: Self.size.height, alignment: .top)
+        .mask { LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 0.14), .init(color: .black, location: 0.86), .init(color: .clear, location: 1)], startPoint: .leading, endPoint: .trailing) }
+        .overlay(alignment: .top) { Capsule().fill(theme.accent).frame(width: 4, height: 21) }
+    }
+
+    /// Entera y encendida: ya está en marcha.
+    static func full(_ color: Color) -> some View {
+        HStack(spacing: 8) { ForEach(0..<27, id: \.self) { Capsule().fill(color).frame(width: 2.5, height: $0 % 4 == 1 ? 21 : 13) } }.frame(width: size.width, height: size.height)
     }
 }
 
@@ -288,20 +318,16 @@ struct CountdownAlertView: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 14) {
-                Image(systemName: "timer").font(.system(size: 26, weight: .semibold)).foregroundStyle(theme.accent).accessibilityHidden(true)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text("Se acabó el tiempo").lettering(.section)
-                    Text("Temporizador de \(Countdown.text(minutes))").foregroundStyle(Palette.muted)
-                }
+        VStack(spacing: 14) {
+            VStack(spacing: 2) {
+                Text("Se acabó el tiempo").lettering(.section)
+                Text("Temporizador de \(Countdown.text(minutes))").foregroundStyle(Palette.muted)
             }
             HStack(spacing: 8) {
-                Button("5 min más", action: more)
-                Button("Listo", action: close)
+                Button("5 min más", action: more).buttonStyle(.pill).controlSize(.large)
+                Button("Listo", action: close).buttonStyle(.primaryPill)
             }
-            .buttonStyle(.pill)
         }
-        .padding(18).frame(minWidth: 270, alignment: .leading).background(theme.card, in: shape).contrastBorder(shape).environment(\.isOnCard, true).fixedSize()
+        .padding(18).frame(minWidth: 270).background(theme.card, in: shape).contrastBorder(shape).environment(\.isOnCard, true).fixedSize()
     }
 }

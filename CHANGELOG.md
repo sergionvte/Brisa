@@ -8,7 +8,7 @@ Paste something you copied and set a timer from a trackpad edge, and gestures th
 
 ### Added
 - **Paste something you copied**, from a trackpad edge: slide to go through your clipboard history and lift your finger to paste the one you chose where you’re typing. It needs Clipboard history on.
-- **Set a timer**, from a trackpad edge: slide to choose from 1 minute to an hour and a half, and lift your finger to start. The time left shows in the menu bar. When it ends, a card stays on screen until you close it or add 5 minutes, and it rings for up to a minute. Choose from eleven tones of the macOS Clock, or no sound.
+- **Set a timer**, from a trackpad edge: the minutes pass along a ruler as you slide, from 1 to an hour and a half, and you see when it will end. Lift your finger to start. The time left shows in the menu bar. When it ends, a card stays on screen until you close it or add 5 minutes, and it rings for up to a minute. Choose from eleven tones of the macOS Clock, or no sound.
 - To change your mind in either, slide all the way back, move your finger away from the edge or press Esc.
 
 ### Changed

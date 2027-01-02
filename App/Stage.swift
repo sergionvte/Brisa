@@ -351,15 +351,18 @@ import SwiftUI
             moved(0, opacity: 1 - eased(0.88, 0.93)).clipStrip(at: place)
         case .timer:
             documentWindow()
-            box(72, 46, 96, 54, 12, theme.bar)
-            ring(72, 46, 96, 54, 12, theme.line.opacity(0.3), line: 0.8)
-            context.stroke(Path { $0.addArc(center: CGPoint(x: 99, y: 73), radius: 15, startAngle: .zero, endAngle: .degrees(360), clockwise: false) }, with: .color(theme.line.opacity(0.25)), lineWidth: 5)
-            context.stroke(Path { $0.addArc(center: CGPoint(x: 99, y: 73), radius: 15, startAngle: .degrees(-90), endAngle: .degrees(-90 + 300 * slide), clockwise: false) },
-                           with: .color(theme.accent), style: StrokeStyle(lineWidth: 5, lineCap: .round))
-            symbol("timer", 99, 73, size: 11, theme.line)
-            // Como si subieran los minutos: la barra crece con el dedo.
-            box(123, 64, mix(8, 34, slide), 8, 3, theme.line)
-            box(123, 77, 26, 4, 2, theme.line, opacity: 0.5)
+            box(66, 46, 108, 56, 12, theme.bar)
+            ring(66, 46, 108, 56, 12, theme.line.opacity(0.3), line: 0.8)
+            box(106, 54, 28, 8, 3, theme.line)
+            box(100, 66, 40, 4, 2, theme.line, opacity: 0.5)
+            // La regla pasa bajo la marca, de una raya larga en una.
+            let along = (slide * 20).rounded() * 7
+            let window = moved(0, clip: path(72, 74, 96, 24, 2))
+            for index in 0..<34 {
+                let isLong = index % 4 == 0
+                window.box(119 + Double(index) * 7 - along, 78, 2, isLong ? 12 : 7, 1, theme.line, opacity: isLong ? 0.9 : 0.45)
+            }
+            box(118, 75, 4, 20, 2, theme.accent)
         case .cursor:
             main { inside in
                 inside.lines(20, 22, [90, 70], height: 4, opacity: 1)
