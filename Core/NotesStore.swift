@@ -137,6 +137,10 @@ import Observation
         book.paint(id, tint)
         saveSoon()
     }
+    func paint(_ id: Note.ID, emoji: String) {
+        book.paint(id, emoji: emoji)
+        saveSoon()
+    }
     func move(_ id: Note.ID, to row: Int) {
         book.move(id, to: row)
         save()

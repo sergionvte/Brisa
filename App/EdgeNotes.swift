@@ -17,11 +17,8 @@ extension Note.Tint {
         }
     }
 }
-extension Note {
-    var name: String {
-        if !content.title.allSatisfy(\.isWhitespace) { return content.title }
-        return content.text.split(separator: "\n").first.map(String.init) ?? String(localized: "Nota nueva")
-    }
+extension NoteBook {
+    var names: [Note.ID: String] { names(untitled: String(localized: "Nota nueva")) }
 }
 
 /// Lo que puede asomar por un borde, de arriba abajo.
@@ -29,15 +26,16 @@ enum EdgePart { case notes, shelf, clips }
 
 /// Lo que se ve en el borde y en la barra de la tarjeta, en el mismo orden.
 enum EdgeRow: Identifiable {
-    case note(Note), more, new, shelf, clips
+    /// Con el nombre que la distingue de las que se llaman igual.
+    case note(Note, name: String), more, new, shelf, clips
 
     static func all(_ parts: Set<EdgePart>, _ book: NoteBook) -> [EdgeRow] {
-        let hasNotes = parts.contains(.notes)
-        return (hasNotes ? book.onEdge.map(EdgeRow.note) + (book.others.isEmpty ? [] : [.more]) + [.new] : []) + (parts.contains(.shelf) ? [.shelf] : []) + (parts.contains(.clips) ? [.clips] : [])
+        let hasNotes = parts.contains(.notes), names = hasNotes ? book.names : [:]
+        return (hasNotes ? book.onEdge.map { .note($0, name: names[$0.id] ?? "") } + (book.others.isEmpty ? [] : [.more]) + [.new] : []) + (parts.contains(.shelf) ? [.shelf] : []) + (parts.contains(.clips) ? [.clips] : [])
     }
     var id: String {
         switch self {
-        case .note(let note): "\(note.id)"
+        case .note(let note, _): "\(note.id)"
         case .more: "more"
         case .new: "new"
         case .shelf: "shelf"
@@ -46,14 +44,14 @@ enum EdgeRow: Identifiable {
     }
     var name: String {
         switch self {
-        case .note(let note): note.name
+        case .note(_, let name): name
         case .more: String(localized: "Más…")
         case .new: String(localized: "Nueva")
         case .shelf: String(localized: "Bolsillo")
         case .clips: String(localized: "Portapapeles")
         }
     }
-    /// Una nota es un punto de su color; lo demás, un icono.
+    /// Una nota es un punto de su color o su emoji; lo demás, un icono.
     var symbol: String? {
         switch self {
         case .note: nil
@@ -65,7 +63,7 @@ enum EdgeRow: Identifiable {
     }
     @MainActor var card: EdgeCard.Open? {
         switch self {
-        case .note(let note): .note(note.id)
+        case .note(let note, _): .note(note.id)
         case .more, .new: nil
         case .shelf: .shelf
         case .clips: .clips
@@ -89,6 +87,10 @@ enum EdgeRow: Identifiable {
         var isShelfOpen: Bool { card == .shelf }
         /// Se pregunta antes de borrar la nota abierta.
         fileprivate(set) var isDeleting = false
+        /// Se elige el color o el emoji de la nota abierta.
+        fileprivate(set) var isMarking = false { didSet { if !isMarking { isBrowsing = false } } }
+        /// Con la ventana de emojis de macOS a la vista, que puede quedarse con el teclado.
+        fileprivate(set) var isBrowsing = false
         /// Hay archivos encima, a punto de soltarse.
         fileprivate(set) var isReceiving = false
         /// Se eligen con el teclado: la elegida lleva aro, que sin puntero hace falta.
@@ -413,7 +415,7 @@ enum EdgeRow: Identifiable {
         case .cancel: reveal(false)
         case .open:
             switch rows[row] {
-            case .note(let note): open(.note(note.id))
+            case .note(let note, _): open(.note(note.id))
             case .new: add()
             case .shelf: open(.shelf)
             case .clips: open(.clips)
@@ -434,9 +436,9 @@ enum EdgeRow: Identifiable {
 
     private func showOthers(_ row: Int) {
         guard let view = tabs?.contentView else { return }
-        let menu = NSMenu(), others = others, picker = MenuPicker()
+        let menu = NSMenu(), others = others, names = store.book.names, picker = MenuPicker()
         for (index, note) in others.enumerated() {
-            let item = NSMenuItem(title: note.name, action: #selector(MenuPicker.pick), keyEquivalent: "")
+            let item = NSMenuItem(title: names[note.id] ?? "", action: #selector(MenuPicker.pick), keyEquivalent: "")
             (item.target, item.tag) = (picker, index)
             menu.addItem(item)
         }
@@ -677,7 +679,7 @@ enum EdgeRow: Identifiable {
         // Lo que se estaba escribiendo se guarda.
         if model.card != nil { note?.makeFirstResponder(nil) }
         model.card = nil
-        (model.isDeleting, model.isReceiving, isTakingOut, isVisiting, isSweeping, isPointed) = (false, false, false, false, false, false)
+        (model.isDeleting, model.isMarking, model.isReceiving, isTakingOut, isVisiting, isSweeping, isPointed) = (false, false, false, false, false, false, false)
         doors = []
         if openID != nil { store.closed() }
     }
@@ -693,8 +695,8 @@ enum EdgeRow: Identifiable {
         panel.isMovableByWindowBackground = true
         // Casi siempre hay otra app delante.
         panel.allowsToolTipsWhenApplicationIsInactive = true
-        panel.leave = { [weak self] in if self?.model.isPinned == false, self?.isTakingOut == false { self?.close() } }
-        panel.cancel = { [weak self] in self?.close() }
+        panel.leave = { [weak self] in if self?.model.isPinned == false, self?.isTakingOut == false, self?.model.isBrowsing == false { self?.close() } }
+        panel.cancel = { [weak self] in if self?.model.isMarking == true { self?.model.isMarking = false } else { self?.close() } }
         panel.contentView = host
         let place = NSRect(x: isOnLeft ? area.minX + 18 : area.maxX - size.width - 18, y: (area.midY - size.height / 2).rounded(), width: size.width, height: size.height)
         panel.setFrame(place, display: false)
@@ -1059,7 +1061,7 @@ struct EdgeTabs: View {
 
     @ViewBuilder private func cell(_ row: EdgeRow, at index: Int, of rows: [EdgeRow]) -> some View {
         switch row {
-        case .note(let note):
+        case .note(let note, let name):
             Button { open(.note(note.id)) } label: { face(row, at: index) }
                 .accessibilityActions {
                     if index > 0 { Button("Subir") { move(note.id, index - 1) } }
@@ -1068,10 +1070,9 @@ struct EdgeTabs: View {
                 // Un clic la abre; en cuanto se mueve un poco, es arrastrarla.
                 .highPriorityGesture(DragGesture(minimumDistance: 5, coordinateSpace: .global).onChanged { drag(note.id, $0.translation.height) }.onEnded { _ in drop() })
                 .modifier(Moved(drag: model.drag, id: note.id, index: index))
-                .modifier(Named(name: note.name, isOpen: isOpen(row)))
+                .modifier(Named(name: name, isOpen: isOpen(row)))
         case .more:
-            Menu { ForEach(store.book.others) { note in Button(note.name) { open(.note(note.id)) } } } label: { face(row, at: index) }
-                .menuStyle(.button).menuIndicator(.hidden).modifier(Named(name: row.name, isOpen: false))
+            OtherNotes(book: store.book, open: open) { face(row, at: index) }.modifier(Named(name: row.name, isOpen: false))
         case .new: Button(action: add) { face(row, at: index) }.modifier(Named(name: row.name, isOpen: false))
         case .shelf: Button { open(.shelf) } label: { face(row, at: index) }.modifier(Named(name: shelf.spoken, isOpen: isOpen(row)))
         case .clips: Button { open(.clips) } label: { face(row, at: index) }.modifier(Named(name: row.name, isOpen: isOpen(row)))
@@ -1090,7 +1091,7 @@ struct EdgeTabs: View {
     /// En reposo: una raya de color por nota, y más corta para lo demás.
     @ViewBuilder private func mark(_ row: EdgeRow) -> some View {
         switch row {
-        case .note(let note): Capsule().fill(note.tint.color).frame(width: 3, height: 20).animation(.easeOut(duration: 0.25), value: note.tint)
+        case .note(let note, _): Capsule().fill(note.tint.color).frame(width: 3, height: 20).animation(.easeOut(duration: 0.25), value: note.tint)
         case .shelf, .clips: Capsule().fill(Palette.muted).frame(width: 3, height: 8)
         // Sin notas, para enseñar dónde están.
         case .new where store.book.notes.isEmpty: Capsule().fill(theme.accent).frame(width: 3, height: 20)
@@ -1135,9 +1136,20 @@ struct EdgeTabs: View {
 private struct EdgeMark: View {
     let row: EdgeRow, isFull: Bool
     var body: some View {
-        if case .note(let note) = row { Circle().fill(note.tint.color).frame(width: 12, height: 12).animation(.easeOut(duration: 0.25), value: note.tint) } else if let symbol = row.symbol {
+        if case .note(let note, _) = row {
+            if let emoji = note.emoji { Text(verbatim: emoji).font(.system(size: 15)).fixedSize() } else { Circle().fill(note.tint.color).frame(width: 12, height: 12).animation(.easeOut(duration: 0.25), value: note.tint) }
+        } else if let symbol = row.symbol {
             Image(systemName: row.card == .shelf && isFull ? "tray.full" : symbol).font(.system(size: 13, weight: .semibold)).foregroundStyle(row.card == nil ? Palette.muted : Palette.ink)
         }
+    }
+}
+/// Las que no caben, en un menú.
+private struct OtherNotes<Face: View>: View {
+    let book: NoteBook, open: (EdgeCard.Open) -> Void
+    @ViewBuilder let face: Face
+    var body: some View {
+        let names = book.names
+        Menu { ForEach(book.others) { note in Button(names[note.id] ?? "") { open(.note(note.id)) } } } label: { face }.menuStyle(.button).menuIndicator(.hidden)
     }
 }
 extension ShelfStore {
@@ -1179,6 +1191,10 @@ struct EdgeCard: View {
                 }
             }
             .padding(.leading, 6).frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            .overlay(alignment: .top) {
+                if model.isMarking, case .note(let id) = model.card, let note = store.book[id] { NoteMarkPicker(note: note, store: store, model: model).transition(.opacity) }
+            }
+            .animation(.easeOut(duration: 0.15), value: model.isMarking)
         }
         .padding(14)
         .environment(\.isOnCard, true)
@@ -1222,10 +1238,7 @@ struct EdgeCard: View {
         }
     }
     @ViewBuilder private func options(_ note: Note) -> some View {
-        Picker("Color", selection: Binding { note.tint } set: { store.paint(note.id, $0) }) {
-            ForEach(Note.Tint.allCases, id: \.self) { Label($0.name, systemImage: $0 == note.tint ? "checkmark.circle.fill" : "circle.fill").tint($0.color) }
-        }
-        .pickerStyle(.palette).paletteSelectionEffect(.custom)
+        Button("Color o emoji…", systemImage: "face.smiling") { model.isMarking = true }
         let edge = store.book.onEdge
         if edge.count > 1, let row = edge.firstIndex(where: { $0.id == note.id }) {
             Button("Subir", systemImage: "arrow.up") { actions.move(note.id, -1) }.disabled(row == 0)
@@ -1238,7 +1251,7 @@ struct EdgeCard: View {
     }
 }
 
-/// Lo mismo que en el borde, en fila. Lo que se está viendo va en una pastilla, con su nombre si cabe.
+/// Lo mismo que en el borde, en fila. Lo que se está viendo va en una pastilla; su nombre ya es el título de la tarjeta.
 private struct EdgeCardBar: View {
     @Environment(\.theme) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -1250,44 +1263,101 @@ private struct EdgeCardBar: View {
     /// Lo que queda junto a los botones, sin el margen de dentro.
     private static let room = EdgeCard.size.width - 28 - 8 - 88 - 6, cell = 26.0
 
-    /// El nombre de una nota puede cortarse; «Bolsillo», no.
-    private static func width(of name: String) -> Double { (name as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: 13, weight: .semibold)]).width + 46 }
-
     private var rows: [EdgeRow] {
         var rows = EdgeRow.all(model.parts, store.book)
         // La de «Más…» que se esté viendo también sale, detrás de las demás.
-        if case .note(let id) = model.card, let note = store.book[id], !rows.contains(where: { $0.card == model.card }) { rows.insert(.note(note), at: store.book.onEdge.count) }
+        if case .note(let id) = model.card, let note = store.book[id], !rows.contains(where: { $0.card == model.card }) { rows.insert(.note(note, name: store.book.names[id] ?? ""), at: store.book.onEdge.count) }
         return rows
     }
 
     var body: some View {
-        let rows = rows, others = Double(rows.count - 1), cell = min(Self.cell, Self.room / (others + 1)), left = Self.room - others * cell
+        let rows = rows, cell = min(Self.cell, Self.room / Double(rows.count))
         HStack(spacing: 0) {
             ForEach(rows) { row in
                 if row.card == .shelf || row.card == .clips && !model.parts.contains(.shelf) { Spacer(minLength: 0) }
-                item(row, width: cell, isNamed: left >= (row.card == .shelf || row.card == .clips ? Self.width(of: row.name) : 74))
+                item(row, width: cell)
             }
         }
         .frame(width: Self.room, height: 26, alignment: .leading).padding(3).background(theme.chip, in: .rect(cornerRadius: 11, style: .continuous))
         .animation(reduceMotion ? nil : .snappy(duration: 0.25), value: model.card)
     }
 
-    @ViewBuilder private func item(_ row: EdgeRow, width: Double, isNamed: Bool) -> some View {
+    @ViewBuilder private func item(_ row: EdgeRow, width: Double) -> some View {
         let isOpen = row.card != nil && row.card == model.card, name = row.card == .shelf ? shelf.spoken : row.name
-        let face = HStack(spacing: 6) {
-            EdgeMark(row: row, isFull: !shelf.items.isEmpty)
-            if isOpen, isNamed { Text(row.name).lettering(.strong).lineLimit(1) }
-        }
-        .padding(.horizontal, isOpen && isNamed ? 9 : 0).frame(minWidth: width, minHeight: 26, maxHeight: 26)
-        .background { if isOpen { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.card).matchedGeometryEffect(id: "pastilla", in: space) } }
-        .contentShape(.rect)
+        let isMarkable = if case .note = row { isOpen } else { false }
+        let face = EdgeMark(row: row, isFull: !shelf.items.isEmpty).frame(width: width, height: 26)
+            .background { if isOpen { RoundedRectangle(cornerRadius: 8, style: .continuous).fill(theme.card).matchedGeometryEffect(id: "pastilla", in: space) } }
+            .contentShape(.rect)
         Group {
-            if case .more = row { Menu { ForEach(store.book.others) { note in Button(note.name) { actions.open(.note(note.id)) } } } label: { face }.menuStyle(.button).menuIndicator(.hidden) } else {
-                // Lo que ya se ve no se cierra desde aquí: para eso está la cruz.
-                Button { if let card = row.card { if !isOpen { actions.open(card) } } else { actions.add() } } label: { face }
+            if case .more = row { OtherNotes(book: store.book, open: actions.open) { face } } else {
+                // Lo que ya se ve no se cierra desde aquí: para eso está la cruz. En una nota, se elige con qué se señala.
+                Button {
+                    if isMarkable { model.isMarking.toggle() } else if let card = row.card { if !isOpen { actions.open(card) } } else { actions.add() }
+                } label: { face }
             }
         }
-        .buttonStyle(BareStyle()).help(row.name).accessibilityLabel(name).accessibilityAddTraits(isOpen ? .isSelected : [])
+        .buttonStyle(BareStyle()).help(isMarkable ? String(localized: "Cambiar color o emoji") : row.name).accessibilityLabel(name).accessibilityAddTraits(isOpen ? .isSelected : [])
+    }
+}
+
+/// Con qué se señala una nota en el borde: un color o un emoji.
+private struct NoteMarkPicker: View {
+    private static let emojis = ["📌", "⭐️", "❤️", "✅", "🔥", "💡", "📝", "📚", "💼", "🏠", "🛒", "💰", "✈️", "🎁", "🎸", "🎬", "📷", "🍽️", "☕️", "💪", "🌱", "🐶", "🎮", "💻"]
+    @Environment(\.theme) private var theme
+    let note: Note
+    let store: NotesStore
+    let model: EdgeNotes.Model
+    @State private var typed = ""
+    @FocusState private var isTyping: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        ZStack(alignment: .top) {
+            // Un clic fuera lo quita.
+            Color.clear.contentShape(.rect).onTapGesture { model.isMarking = false }.accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 4) {
+                    ForEach(Note.Tint.allCases, id: \.self) { tint in
+                        cell(isChosen: note.emoji == nil && note.tint == tint) { store.paint(note.id, tint) } face: { Circle().fill(tint.color).frame(width: 16, height: 16) }
+                            .help(tint.name).accessibilityLabel(tint.name)
+                    }
+                }
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(32), spacing: 4), count: 8), spacing: 4) {
+                    ForEach(Self.emojis, id: \.self) { emoji in
+                        cell(isChosen: note.emoji == emoji) { store.paint(note.id, emoji: emoji) } face: { Text(verbatim: emoji).font(.system(size: 18)) }
+                    }
+                }
+                HStack(spacing: 8) {
+                    TextField("Escribe o pega otro", text: $typed).textFieldStyle(.plain).focused($isTyping)
+                        .onChange(of: typed) { _, new in
+                            guard let emoji = Note.emoji(in: new) else { return }
+                            store.paint(note.id, emoji: emoji)
+                            model.isMarking = false
+                        }
+                    Button("Todos los emojis", systemImage: "face.smiling") {
+                        (isTyping, model.isBrowsing) = (true, true)
+                        // Escribe donde esté el cursor, y el campo tarda un instante en tenerlo.
+                        Task { NSApp.orderFrontCharacterPalette(nil) }
+                    }
+                    .help("Todos los emojis").buttonStyle(IconStyle())
+                }
+                .padding(.leading, 10).background(theme.chip, in: .rect(cornerRadius: 11, style: .continuous))
+            }
+            .padding(10)
+            // La sombra es del fondo: si fuera de todo, la tendría también cada emoji.
+            .background { shape.fill(theme.card).shadow(color: .black.opacity(0.25), radius: 10, y: 4) }
+            .contrastBorder(shape).overlay { shape.strokeBorder(theme.chip, lineWidth: 1).allowsHitTesting(false) }
+        }
+    }
+
+    private func cell(isChosen: Bool, choose: @escaping () -> Void, @ViewBuilder face: () -> some View) -> some View {
+        Button {
+            choose()
+            model.isMarking = false
+        } label: {
+            face().frame(width: 32, height: 32).overlay { if isChosen { RoundedRectangle(cornerRadius: 9, style: .continuous).strokeBorder(theme.accent, lineWidth: 2) } }.contentShape(.rect)
+        }
+        .buttonStyle(BareStyle()).accessibilityAddTraits(isChosen ? .isSelected : [])
     }
 }
 
@@ -1325,8 +1395,12 @@ struct NoteView: View {
     }
 
     private func header(_ note: Note) -> some View {
-        TextField("Título", text: Binding { note.content.title } set: { new in store.edit(id) { $0.title = new } })
-            .textFieldStyle(.plain).lettering(.section).disabled(note.isReadOnly).onSubmit { editor.focus() }
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
+            TextField("Título", text: Binding { note.content.title } set: { new in store.edit(id) { $0.title = new } })
+                .textFieldStyle(.plain).lettering(.section).disabled(note.isReadOnly).onSubmit { editor.focus() }
+            // Hay otra con el mismo título. Solo se enseña: no se escribe en la nota.
+            if !note.content.title.allSatisfy(\.isWhitespace), let number = store.book.numbers[id] { Text(verbatim: "#\(number)").lettering(.strong).foregroundStyle(Palette.muted) }
+        }
     }
 
     private func footer(_ note: Note) -> some View {

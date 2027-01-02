@@ -508,8 +508,9 @@ private struct TimerSoundRow: View {
         HStack(spacing: 12) {
             Text("Sonido del temporizador").accessibilityHidden(true)
             PillMenu(name: sound.name, symbol: sound == .none ? "speaker.slash" : "speaker.wave.2", label: String(localized: "Sonido del temporizador") + ": " + sound.name) {
-                Picker("Sonido del temporizador", selection: Binding { sound } set: { choose($0) }) { ForEach(TimerSound.allCases, id: \.self) { Text($0.name) } }
-                    .pickerStyle(.inline).labelsHidden()
+                // Sin etiqueta en vez de `labelsHidden`, que con el tema puesto deja en blanco también los nombres.
+                Picker(selection: Binding { sound } set: { choose($0) }) { ForEach(TimerSound.allCases, id: \.self) { Text($0.name) } } label: { EmptyView() }
+                    .pickerStyle(.inline)
             }
             if sound != .none { Button("Escuchar") { choose(sound) }.buttonStyle(.pill) }
         }

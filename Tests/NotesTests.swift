@@ -371,6 +371,34 @@ final class NotesTests: XCTestCase {
     }
     private func names(beside file: URL) throws -> [String] { try FileManager.default.contentsOfDirectory(atPath: file.deletingLastPathComponent().path).sorted() }
 
+    func testNotesWithTheSameTitleAreNumbered() {
+        var book = NoteBook()
+        let ids = ["Compra", "compra ", "Viaje", "Compra", "", ""].map { title in let id = book.add(); book.edit(id, .init(title: title)); return id }
+        book.edit(ids[4], .init(text: "Viaje\nsalida"))
+        let names = book.names(untitled: "Nueva")
+        XCTAssertEqual(ids.map { names[$0] }, ["Compra", "compra #2", "Viaje", "Compra #3", "Viaje #2", "Nueva"])
+        XCTAssertEqual(book[ids[1]]?.content.title, "compra ")
+        book.remove(ids[0])
+        XCTAssertEqual(book.numbers, [ids[3]: 2, ids[4]: 2])
+    }
+
+    func testAnEmojiReplacesTheColorUntilAnotherIsChosen() throws {
+        XCTAssertEqual(["🛒", "a🛒", "👩🏽‍🚀", "🇲🇽", "❤️", "1️⃣", "🛒🎁"].map { Note.emoji(in: $0) }, ["🛒", "🛒", "👩🏽‍🚀", "🇲🇽", "❤️", "1️⃣", "🎁"])
+        for text in ["", "a", "1", "#", "©", "ñ"] { XCTAssertNil(Note.emoji(in: text), text) }
+        var book = NoteBook()
+        let id = book.add()
+        book.paint(id, .green)
+        book.paint(id, emoji: "🛒")
+        // Se guarda, y las notas de antes, que no lo llevan, se siguen leyendo.
+        let saved = try JSONEncoder().encode(book), read = try JSONDecoder().decode(NoteBook.self, from: saved)
+        XCTAssertEqual(read[id]?.emoji, "🛒")
+        XCTAssertEqual(read[id]?.tint, .green)
+        let old = try JSONDecoder().decode(NoteBook.self, from: Data(String(decoding: saved, as: UTF8.self).replacingOccurrences(of: "\"emoji\":\"🛒\",", with: "").utf8))
+        XCTAssertNil(old[id]?.emoji)
+        book.paint(id, .blue)
+        XCTAssertNil(book[id]?.emoji)
+    }
+
     /// Una nota que no se entiende no se lleva a las demás, y el archivo de antes sigue entero.
     @MainActor func testOneDamagedNoteDoesNotLoseTheRest() throws {
         let file = try place()

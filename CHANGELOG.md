@@ -10,6 +10,8 @@ Paste something you copied and set a timer from a trackpad edge, and gestures th
 - **Paste something you copied**, from a trackpad edge: slide to go through your clipboard history and lift your finger to paste the one you chose where you’re typing. It needs Clipboard history on.
 - **Set a timer**, from a trackpad edge: the minutes pass along a ruler as you slide, from 1 to an hour and a half, and you see when it will end. Hold Option while you slide to fine-tune the seconds, 5 at a time, from the minutes you chose. Lift your finger to start. The time left shows in the menu bar. When it ends, a card stays on screen until you close it or add 5 minutes, and it rings for up to a minute. Choose from eleven tones of the macOS Clock, or no sound.
 - To change your mind in either, slide all the way back, move your finger away from the edge or press Esc.
+- Mark an edge note with an emoji instead of a color: click its dot at the top of the card.
+- Notes with the same title are numbered (#2, #3…), so you can tell them apart. The number only shows in Brisa: the note doesn’t change.
 
 ### Changed
 - Edge notes, the file pocket and the clipboard history share one card when they’re on the same side. Switch between them from the top of it, without going back to the edge; if you pinned it, it stays in place.
@@ -19,6 +21,7 @@ Paste something you copied and set a timer from a trackpad edge, and gestures th
 - While you slide, Brisa only puts the pointer back when it’s needed instead of at every movement, which was the most expensive part of the gesture.
 
 ### Fixed
+- The durations of Keep awake, in the menu bar panel, appeared without their names.
 - Pressing Esc to cancel switching windows could bring out the edge notes, if they had a keyboard shortcut. It came with 2.6.2.
 
 ## [2.6.3]

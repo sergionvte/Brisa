@@ -271,11 +271,12 @@ private struct UtilityCell: View {
 private struct AwakeDurations: View {
     var body: some View {
         let utilities = Utilities.shared
-        Picker("Durante", selection: Binding { utilities.duration } set: {
+        // Sin `labelsHidden`, que con el tema puesto deja en blanco también los nombres.
+        Picker(selection: Binding { utilities.duration } set: {
             utilities.duration = $0
             if !utilities.isAwake { utilities.toggleAwake() }
-        }) { ForEach(Utilities.Duration.allCases) { Text($0.title) } }
-            .pickerStyle(.inline).labelsHidden()
+        }) { ForEach(Utilities.Duration.allCases) { Text($0.title) } } label: { EmptyView() }
+            .pickerStyle(.inline)
     }
 }
 

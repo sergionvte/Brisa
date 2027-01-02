@@ -46,6 +46,8 @@ struct Note: Codable, Equatable, Identifiable, Sendable {
     var id = UUID()
     var content = Content()
     var tint = Tint.amber
+    /// Lo que la señala en vez del punto de color. El color sigue siendo el del cursor y las viñetas.
+    var emoji: String?
     var modified = Date.now
     var link: Link?
     /// Lo que se le estaba dando a Notas para crearla. Si no contestó, pudo quedar allí: al verla se reconoce en vez de repetirla.
@@ -56,6 +58,18 @@ struct Note: Codable, Equatable, Identifiable, Sendable {
     /// Tiene algo que Notas todavía no.
     var canFormat: Bool { !isReadOnly && link?.freedom != .textOnly }
     var isPending: Bool { !isReadOnly && !content.isBlank && content != link?.here }
+}
+
+extension Note {
+    /// El título o, si no tiene, su primera línea.
+    var heading: String {
+        let title = content.title.trimmingCharacters(in: .whitespacesAndNewlines)
+        return title.isEmpty ? content.text.split(separator: "\n", maxSplits: 1).first.map { $0.trimmingCharacters(in: .whitespaces) } ?? "" : title
+    }
+    /// El último emoji de lo escrito. Las cifras y signos que también pueden dibujarse así no cuentan si no lo están.
+    static func emoji(in text: String) -> String? {
+        text.last { $0.unicodeScalars.first?.properties.isEmoji == true && $0.unicodeScalars.contains { $0.properties.isEmojiPresentation || $0.value == 0xFE0F } }.map(String.init)
+    }
 }
 
 extension Note.Content {
@@ -77,6 +91,7 @@ extension NoteBook {
             if let note = read() { return note }
             // Lo único que puede ser nuevo sin afectar al texto.
             fields["tint"] = Note.Tint.amber.rawValue
+            fields["emoji"] = nil
             return read()
         }
         book.deleted = all["deleted"] as? [String] ?? []
@@ -136,7 +151,28 @@ struct NoteBook: Codable, Equatable, Sendable {
         (notes[index].content, notes[index].modified) = (content, .now)
     }
     mutating func paint(_ id: Note.ID, _ tint: Note.Tint) {
-        if let index = notes.firstIndex(where: { $0.id == id }) { notes[index].tint = tint }
+        if let index = notes.firstIndex(where: { $0.id == id }) { (notes[index].tint, notes[index].emoji) = (tint, nil) }
+    }
+    mutating func paint(_ id: Note.ID, emoji: String) {
+        if let index = notes.firstIndex(where: { $0.id == id }) { notes[index].emoji = emoji }
+    }
+
+    /// Las que se llaman como otra de antes: la segunda lleva un 2. Es solo para distinguirlas; la nota no cambia.
+    var numbers: [Note.ID: Int] {
+        var seen: [String: Int] = [:], numbers: [Note.ID: Int] = [:]
+        for note in notes {
+            let count = seen[note.heading.lowercased(), default: 0] + 1
+            seen[note.heading.lowercased()] = count
+            if count > 1 { numbers[note.id] = count }
+        }
+        return numbers
+    }
+    func names(untitled: String) -> [Note.ID: String] {
+        let numbers = numbers
+        return Dictionary(uniqueKeysWithValues: notes.map { note in
+            let name = note.heading.isEmpty ? untitled : note.heading
+            return (note.id, numbers[note.id].map { "\(name) #\($0)" } ?? name)
+        })
     }
     /// La pone en ese sitio entre las que asoman; las que no asoman no se mueven.
     mutating func move(_ id: Note.ID, to row: Int) {
@@ -198,7 +234,7 @@ struct NoteBook: Codable, Equatable, Sendable {
                 continue
             }
             if old.isPending && old.content != remote.content {
-                let copy = Note(content: .init(title: copyName(old.content.title), text: old.content.text, runs: old.content.runs), tint: old.tint)
+                let copy = Note(content: .init(title: copyName(old.content.title), text: old.content.text, runs: old.content.runs), tint: old.tint, emoji: old.emoji)
                 notes.insert(copy, at: index + 1)
             }
             (notes[index].content, notes[index].link, notes[index].isReadOnly, notes[index].modified) = (remote.content, link, remote.isReadOnly, old.link!.stamp == remote.stamp ? old.modified : .now)

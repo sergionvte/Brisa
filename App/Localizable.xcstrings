@@ -1561,6 +1561,16 @@
         }
       }
     },
+    "Cambiar color o emoji": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Change color or emoji"
+          }
+        }
+      }
+    },
     "Cambiar de canción": {
       "localizations": {
         "en": {
@@ -1761,12 +1771,12 @@
         }
       }
     },
-    "Color": {
+    "Color o emoji…": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Color"
+            "value": "Color or emoji…"
           }
         }
       }
@@ -2687,6 +2697,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hide the icons"
+          }
+        }
+      }
+    },
+    "Escribe o pega otro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Type or paste another"
           }
         }
       }
@@ -6367,6 +6387,16 @@
           "stringUnit": {
             "state": "translated",
             "value": "Everything pushed"
+          }
+        }
+      }
+    },
+    "Todos los emojis": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All emoji"
           }
         }
       }
