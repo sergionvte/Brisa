@@ -293,7 +293,7 @@ es=dict(ids=IDS,stage='Trackpad con el gesto elegido y lo que hace',h2t='Del col
  h2o='También limpia y ordena',io='Siempre ves lo que va a pasar antes de que pase.',
  tidy=[('clean','Limpiar','Quita cachés, registros y restos de apps que ya no tienes. Antes ves qué se va y cuánto espacio ganas.'),
   ('organize','Organizar','Pon en orden Descargas, Escritorio o Documentos, con cada tipo de archivo en su carpeta. Si no te convence, lo deshaces.')],
- h2c='Hecha para gastar poco',light=['Las utilidades apagadas no gastan nada. Las encendidas esperan, casi sin trabajo para el procesador, hasta que las usas.','Brisa ocupa unos 19 MB al arrancar con la Mac, y entre 45 y 66 MB con la ventana cerrada después de usarla. Con la ventana cerrada no escribe nada en el disco.',f'Medido en un MacBook con M2. <a href="{B}README.es.md#consumo">Ver todas las mediciones</a>.'],
+ h2c='Hecha para gastar poco',light=['Las utilidades apagadas no gastan nada. Las encendidas esperan, casi sin trabajo para el procesador, hasta que las usas.','Brisa ocupa unos 19 MB al arrancar con la Mac, y entre 45 y 66 MB con la ventana cerrada después de usarla. Con la ventana cerrada no escribe nada en el disco.',f'Medido en una MacBook con M2. <a href="{B}README.es.md#consumo">Ver todas las mediciones</a>.'],
  h3c='Lo que trabaja el procesador cada vez',scale='La línea entera es un segundo de un núcleo.',
  cost=[('Preparar 1,000 archivos para ordenarlos',C['organize']),('Cambiar de ventana',C['windows']),('Abrir el panel de la barra de menús',C['panel']),('Abrir y cerrar una nota',C['note']),('Abrir la ventana y analizar la Mac',C['window'])],
  h2g='Así fue creciendo',
